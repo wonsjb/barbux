@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <floppy.h>
 #include <mutex.h>
+#include <vfs.h>
+#include <devfs.h>
 
 void gestion_disque();
 void shell_lanceur();
@@ -93,10 +95,17 @@ void shell_lanceur()
     Vortex * Init;
    // test_floppy();
     current->priority=100;
-    printk("Montage de la fat...\n");
+/*    printk("Montage de la fat...\n");
     i=fat12_mount(NULL);
     if(i==0) printk("Montage OK\n");
-    else printk("Montage ECHEC\n");
+    else printk("Montage ECHEC\n");*/
+
+    printk("Montage de / ...\n");
+    vfs_init();
+    printk("Montage de /devfs ...\n");
+    vfs_mount("/devfs",devfs_mount);
+    printk("Montage de /floppy ...\n");
+    vfs_mount("/floppy",fat12_mount);
 	
     printk("recherche du shell...");
     i=openf("/login",&Init, 1);
@@ -122,11 +131,44 @@ void shell_lanceur()
     while (1); 
 }
 
+int test_open(int param,struct process * p,int type)
+{
+    printk("open : %d\n",param);
+}
+
+int fake_open(struct process * p,char * name,int type,struct vfs_rep * vfs)
+{
+    printk("fakeopen : %s\n",name);
+}
+    
+
+int fake_mount(struct vfs_rep * racine)
+{
+    racine->open = fake_open;
+}
+
 void test_divers()
 {
 
+    int i;
     vfs_init();
+
+    vfs_mount("/devfs",devfs_mount);
+    vfs_mount("/fake",fake_mount);
     
+    devfs_register("coucou",test_open,1);
+    devfs_register("coucou2",test_open,2);
+    devfs_register("coucou3",test_open,3);
+    
+    vfs_open(current,"/devfs/coucou",0);
+    vfs_open(current,"/devfs/coucou3",0);
+    vfs_open(current,"/devfs/",0);
+
+    vfs_open(current,"/",0);
+    
+    vfs_open(current,"/fake/prout/caca",0);
+
+   printk("mlop coucou\n");
     
     while (1); 
 }

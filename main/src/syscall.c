@@ -6,8 +6,21 @@
 #include <fat12.h>
 #include <floppy.h>
 #include <mem.h>
+#include <string.h>
 #define SYSTEM 3
 int process_en_attente;
+
+static char buffer_name[256];
+//#define STRACE
+
+#ifdef STRACE 
+#define SYSENTRY printk("Entree dans %s\n",__FUNCTION__);
+#define SYSEND printk("Sortie de %s\n",__FUNCTION__);
+#else
+#define SYSENTRY ;
+#define SYSEND ;
+#endif
+
 
 int do_sleep(unsigned long time)
 {
@@ -42,9 +55,10 @@ int do_usleep(unsigned long time)
 int do_putchar(char ch)
 {
     get_system_cr3();
+    SYSENTRY;
     
     putchar(current->console,ch);
-    
+    SYSEND; 
     get_user_cr3();
 }
 
@@ -52,17 +66,22 @@ char do_getchar(int block)
 {
     char a;
     get_system_cr3();
-   
+    SYSENTRY;
+  
     a=getchar_clavier(current->console);
+    
     if (a == -1 && block)
     {
 	process_en_attente = 1;
 	current->state=STOPPED;
 	current->ttl = 0;
 	wait_for_clavier(current);
+	SYSEND;
 	get_user_cr3();
 	return 2; // on rexecute le getchar quand le buffer n'est plus vide
     }
+
+    SYSEND;
     get_user_cr3();
     
     return a;
@@ -85,6 +104,7 @@ int do_console_create()
 {
     int i;
     get_system_cr3();
+    SYSENTRY;
     i=add_console();
     set_owner(i,current->uid);
     get_user_cr3();
@@ -95,6 +115,7 @@ int do_console_destroy(int console)
 {
     int i;
     get_system_cr3();
+    SYSENTRY;
     if((current->uid != 0)&&(current->uid != get_owner(console))) return -1; 
     i=del_console(console);
     get_user_cr3();
@@ -106,8 +127,14 @@ int do_exec(char * file,int console,int block)
     int i;
     struct process * gest;
     
+    strncpy(buffer_name,file,250);
     get_system_cr3();
-  
+    SYSENTRY;
+    
+//    i = exec_fat_12(current, file , console , block , NULL);
+    i = vfs_exec(current, buffer_name , console , block);
+    
+    /*
     
     if(disque_a.used)
     {
@@ -132,12 +159,19 @@ int do_exec(char * file,int console,int block)
     
     wake_up(gest);                        // Reveil du process de d7  
 	   
+    */
+    
+    if(block && i>0)
+    {
+	current->state=STOPPED;
+	process_en_attente=1;
+	current->ttl=0;
+	get_user_cr3();
+	return 31;
+    }
     
     get_user_cr3();
-    
-    if(block) return 31;
-    
-    return 26;   
+    return i;   
     
 
 }
@@ -145,6 +179,7 @@ int do_exec(char * file,int console,int block)
 void do_exit(int ret)
 {
     get_system_cr3();
+    SYSENTRY;
     
     if(current->wait_for_wait == 0)
     {
@@ -173,6 +208,7 @@ int do_kill(int pid)
 {
     struct process * p;
     get_system_cr3();
+    SYSENTRY;
     p=get_process(pid);
     if(p==NULL) return -2;
     if((current->uid !=0) && (current->uid!=p->uid)) return -1;
@@ -185,6 +221,7 @@ int do_getpid(void)
 {
     int i;
     get_system_cr3();
+    SYSENTRY;
     i=current->pid;
     get_user_cr3();
     return i;
@@ -194,6 +231,7 @@ int do_getuid(void)
 {
     int i;
     get_system_cr3();
+    SYSENTRY;
     i=current->uid;
     get_user_cr3();
     return i;
@@ -202,6 +240,7 @@ int do_getuid(void)
 int do_setuid(int uid)
 {
     get_system_cr3();
+    SYSENTRY;
     if(current->uid != 0)
     {
 	get_user_cr3();
@@ -216,6 +255,7 @@ int do_setuid(int uid)
 int do_addpriority(int incr)
 {
     get_system_cr3();
+    SYSENTRY;
     if (current->uid !=0 && incr <0)
     {
 	get_user_cr3();
@@ -232,6 +272,7 @@ int do_socket(int type, unsigned short port)
 {
     int i;
     get_system_cr3();
+    SYSENTRY;
     i=get_first_libre(current->fichier);
     if (i==-1)
     {
@@ -249,7 +290,9 @@ int do_open(char * file, int type)
     int i;
     struct process * gest;
     
+    strncpy(buffer_name,file,250);
     get_system_cr3();
+    SYSENTRY;
    
     i=get_first_libre(current->fichier);
 
@@ -260,7 +303,9 @@ int do_open(char * file, int type)
     }
 
 
-    i=open_fat_12(current,file,type);
+//    i=open_fat_12(current,file,type,NULL);
+    i=vfs_open(current,buffer_name,type);
+    
     get_user_cr3();
     return i;
     
@@ -303,6 +348,7 @@ int do_read(int fd, char * dest,int nb)
     }
     
     get_system_cr3();	
+    SYSENTRY;
 //    printk("entree dans read %d,%x,%d \n",fd,dest,nb);
     if(current->fichier[fd] == NULL) 
     {	
@@ -354,6 +400,7 @@ int do_write(int fd, char * src,int nb)
     }
     
     get_system_cr3();
+    SYSENTRY;
     
     if(current->fichier[fd] == NULL) 
     {
@@ -417,6 +464,7 @@ int do_close(int fd)
 {
     int i;
     get_system_cr3();
+    SYSENTRY;
     if(fd<0 || fd > (NB_FICHIER-1)) 
     {
 	get_user_cr3();
@@ -446,6 +494,7 @@ void * do_page_alloc(void * dest)
 {
   void * addr;
   get_system_cr3();
+    SYSENTRY;
   addr = kpage_alloc(dest, current->pid);
   get_user_cr3();
   return addr;
@@ -454,6 +503,7 @@ void * do_page_alloc(void * dest)
 void do_page_free(void * dest)
 {
   get_system_cr3();
+    SYSENTRY;
   kpage_free(dest, current->pid);
   get_user_cr3();
 }
@@ -697,6 +747,7 @@ int do_ioctl(int fd,int call,void * param)
     }
     
     get_system_cr3();	
+    SYSENTRY;
     
     if(current->fichier[fd] == NULL) 
     {	

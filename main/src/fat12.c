@@ -4,7 +4,7 @@
 #include <process.h>
 #include <io.h>
 #include <string.h>
-
+#include <kalloc.h>
 
 /***************************************/
 /* Définitions                         */
@@ -78,6 +78,18 @@ int fat12_mount(struct vfs_rep * racine)
 	  LoadFat(1);
 	  IsFatLoaded = 1;
 	  SecIndex = 33;
+	 
+	  if(racine!=NULL)
+	  {
+	    racine->open=open_fat_12;
+	    racine->exec=exec_fat_12;
+	    racine->umount=fat12_umount;
+
+	    racine->kill = NULL;
+
+	    racine->owner = current->uid;
+	  }
+	  
 	  return 0;
 	}
       else
@@ -988,20 +1000,25 @@ int close_fat_12(struct fichier * fich)
 
 static char bu[256];
 
-int open_fat_12(struct process * p, char * name, int param)
+int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
 {
     int i,j;
+//    printk("open !!!%s\n",name);
     i=get_first_libre(p->fichier);
     if(i==-1)
     {
 	return -6;
     } 
-    get_cr3(p->context->cr3); 
-    strncpy(bu,name,255);
-    get_system_cr3();
     p->fichier[i]=kalloc(sizeof(struct fichier));
     p->fichier[i]->nb=i;
-    j=openf(bu,&(p->fichier[i]->data), param);
+
+    if(vfs==NULL)
+    {
+	get_cr3(p->context->cr3);
+	strncpy(bu,name,255);
+	get_system_cr3();
+	j=openf(bu,&(p->fichier[i]->data), param);
+    } else j=openf(name,&(p->fichier[i]->data), param);
 
     //printk("openf a dit %d!!!\n",j);
 
@@ -1017,5 +1034,52 @@ int open_fat_12(struct process * p, char * name, int param)
 
     //p->state=SYSTEM;
     ((Vortex*)p->fichier[i]->data)->ID=i;
+
+//    printk("fin de open ... %d\n",i);
+    return i;
+}
+
+int exec_fat_12(struct process * p, char * name,int console,int block, struct vfs_rep * vfs)
+{
+    char * buf;
+    int i;
+    Vortex * newp;
+    struct process * proc;
+//    printk("demande de exec... %s,%d,%d\n", name,console,block);
+
+    if(vfs==NULL)
+    {
+	get_cr3(p->context->cr3);
+	strncpy(bu,name,255);
+	get_system_cr3();
+	i=openf(bu,&newp, 1);
+    } else i=openf(name,&newp, 1);
+
+    //printk("test %x\n",newp);
+    //printk("test %x\n",newp);
+
+    if (i!=1)
+    {
+        return -1;
+//        disque_a.p->state=SYSTEM;
+    }
+    //printk("ouverture d'un fichier de %d",newp->Taille);
+    buf = kalloc(newp->f12.taille);
+    //printk("ouverture d'un fichier de %d",newp->Taille);
+
+    readf(newp,buf,newp->f12.taille);
+
+    i=user_process(buf,newp->f12.taille,console);
+
+    proc = get_process(i);
+    proc->parent=p;
+
+    proc->signal_parent=block;
+
+
+    closef(&newp);
+    kfree(buf);
+//    printk(" retour %d\n",i);
+
     return i;
 }

@@ -13,25 +13,65 @@
 #include <kalloc.h>
 #include <string.h>
 
+static struct heure hp = {19,30,0};
+static struct date dp = {19,2,1981};
+
 struct vfs_rep * root;
 struct vfs_rep * vfs_get_rep_null(char * file,struct vfs_rep * racine);
+static struct vfs_rep * getbyint(struct vfs_rep * racine,int n);
 
 int vfs_generic_close(struct fichier * fich)
 {
+    int i = fich->nb;
+    struct process * own = fich->owner;
+
+    kfree(fich);
+
+    own->fichier[i]=NULL;
+    
     return 0;
 }
 
-int vfs_generic_read(void * dest,int nb,struct fichier * fich)
-{
-    return 0;    
-}
-
 static char bu[256];
+
+int vfs_generic_read(char * dest,int nb,struct fichier * fich)
+{
+    int i=0;
+    struct vfs_fichier send;
+    struct vfs_rep * rep;
+
+//    printk("vfs_generic_read : %x %d\n",dest,nb);
+    
+    while (nb>=sizeof(struct vfs_fichier))
+    {
+	rep = getbyint(fich->data,fich->pos);
+	if (rep==NULL) return i;
+	strcpy(send.nom,rep->name);
+	send.taille = 0;
+	send.heuremodif=hp ;
+	send.datemodif=dp ;
+	send.dernieraccess=dp ;
+	send.heurecreation=hp ;
+	send.datecreation=dp ;
+
+	get_cr3(fich->owner->context->cr3);
+	memcpy(dest+i,&send,sizeof(struct vfs_fichier));
+	get_system_cr3();
+	
+	fich->pos++;
+	i+=sizeof(struct vfs_fichier);
+	nb-=sizeof(struct vfs_fichier);
+    }
+    return i;    
+}
 
 int vfs_generic_open(struct process * p,char * name,int type,struct vfs_rep * vfs)
 {
     int i;
     struct vfs_rep * j;
+    
+//    printk("vfs_generic_open!!!\n");
+    
     i=get_first_libre(p->fichier);
     if(i==-1)
     {
@@ -43,13 +83,21 @@ int vfs_generic_open(struct process * p,char * name,int type,struct vfs_rep * vf
     p->fichier[i]=(struct fichier*)kalloc(sizeof(struct fichier));
     p->fichier[i]->nb=i;
     j=vfs_get_rep_null(name,root);
-
-
+    
     if(j==NULL)
     {
-        kfree(p->fichier[i]);
-        p->fichier[i]=NULL;
-        return -ENOFILE;
+	// encore une derniere chance, au cas ou c'est le "/"
+	while(name[0]=='/') name++;
+	if(strlen(name)!=0)
+	{   // et non, c'est pas lui
+	    kfree(p->fichier[i]);
+	    p->fichier[i]=NULL;
+	    return -ENOFILE;
+	} else
+	{
+	    // et oui, c'est lui
+	    j=root;
+	}
     }
 
     p->fichier[i]->data = j;
@@ -61,6 +109,8 @@ int vfs_generic_open(struct process * p,char * name,int type,struct vfs_rep * vf
     p->fichier[i]->write = NULL;
     p->fichier[i]->ioctl = NULL;
 
+    p->fichier[i]->owner = p;
+    
     return i;
     
 }
@@ -90,6 +140,19 @@ static int get_size(char * file)
 
     return i;
 }
+
+static struct vfs_rep * getbyint(struct vfs_rep * racine,int n)
+{
+    struct vfs_rep * tmp=racine->fils;
+    while(n>0)
+    {
+	if(tmp==NULL) return NULL;
+	tmp=tmp->next;
+	n--;
+    }
+    return tmp;
+}
+    
 
 static struct vfs_rep * getnbyname(struct vfs_rep * racine,char * file,int n)
 {
@@ -154,6 +217,7 @@ struct vfs_rep * vfs_get_rep(char * file,struct vfs_rep * racine)
     char * curr = file;
     struct vfs_rep * tmp,*tmp2;
 
+//    printk("vfs_get_rep : entrée file=%s\n",file);
     tmp=racine->fils;
     if (tmp==NULL) return racine;
     
@@ -161,7 +225,8 @@ struct vfs_rep * vfs_get_rep(char * file,struct vfs_rep * racine)
 
     i=get_size(curr);
 
-    
+   
+//    printk("vfs_get_rep : %s + %d => %s\n",file,i,curr);
     
     if(i==-1)
     {
@@ -171,6 +236,7 @@ struct vfs_rep * vfs_get_rep(char * file,struct vfs_rep * racine)
     }
     
     tmp2 = getnbyname(racine,curr,i);
+//    printk(" tmp2 : %x\n",tmp2);
     if(tmp2==NULL) return racine;
     
     return vfs_get_rep(curr+i,tmp2);
@@ -205,7 +271,7 @@ int vfs_get_chaine_taille(char * file,struct vfs_rep * racine)
     tmp2 = getnbyname(racine,curr,i);
     if(tmp2==NULL) return j;
     
-    return j+vfs_get_chaine_taille(curr+i,tmp2);
+    return i+j+vfs_get_chaine_taille(curr+i,tmp2);
     
 }
 
@@ -257,6 +323,7 @@ int vfs_mount(char * dest, int (*mount)(struct vfs_rep * racine))
 	    tmp2->name = (char*)kalloc(i+1);
 	    memcpy(tmp2->name,curr,i);
 	    tmp2->name[i]=0;
+//	    printk("creation du noeud %s\n",tmp2->name);
 	    tmp2->pere=tmp;
 	    tmp2->fils=NULL;
 	    tmp2->next=NULL;
@@ -276,6 +343,7 @@ int vfs_mount(char * dest, int (*mount)(struct vfs_rep * racine))
 	tmp2 = (struct vfs_rep *)kalloc(sizeof(struct vfs_rep));
 	tmp2->name = (char*)kalloc(strlen(curr)+1);
 	strcpy(tmp2->name,curr);
+//	printk("creation de la feuille %s\n",tmp2->name);
 	tmp2->pere=tmp;
 	tmp2->fils=NULL;
 	tmp2->next=NULL;
@@ -333,5 +401,16 @@ int vfs_open(struct process * p,char * name,int type)
     
     tmp = vfs_get_rep(name,root);
     i=vfs_get_chaine_taille(name,root);
-    tmp->open(p,name+i-1,type,tmp);
+    tmp->open(p,name+i,type,tmp);
 }
+
+int vfs_exec(struct process * p,char * name,int console,int block)
+{
+    struct vfs_rep * tmp;
+    int i;
+
+    tmp = vfs_get_rep(name,root);
+    i=vfs_get_chaine_taille(name,root);
+    tmp->exec(p,name+i,console, block,tmp);
+}
+

@@ -6,7 +6,7 @@
 struct devfs_file
 {
     char * name;
-    int (*open)(int param);
+    int (*open)(int param,struct process * p,int type);
     int count;
     int param;
     

@@ -5,6 +5,8 @@
 #define NB_FICHIER 10
 #define BLOCK_FLAG 0x00000001
 
+struct process;
+
 struct fichier
 {
     int (*write)(void * src,int nb,struct fichier * fich);
@@ -17,6 +19,7 @@ struct fichier
     int pos;
     int state;
     int timeout;
+    struct process * owner;
     int nb;
 };
 

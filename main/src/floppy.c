@@ -549,12 +549,14 @@ const static DmaChannel dmainfo[] = {
  * address, also setting the physical in the integer pointed at
  */
 
-char _dma_buffer[512];
+//char _dma_buffer[512];
 
 long alloc_dma_buffer(int size)
 {
 
-    return((long)_dma_buffer);
+    //printk("dma_buffer : %x\n",_dma_buffer);
+    //return((long)_dma_buffer);
+    return 0xFE00;
 
 }
 
@@ -711,7 +713,7 @@ void gestion_disque()
 	    {
 		int i,j;
 
-		i=open_fat_12(disque_a.p,disque_a.buf,disque_a.param);
+		i=open_fat_12(disque_a.p,disque_a.buf,disque_a.param,NULL);
 		
 /*		
 //		printk("hum un joli open ?\n");
@@ -809,6 +811,12 @@ void gestion_disque()
  
 	    case 5:
 	    {
+		int i;
+
+		i=exec_fat_12(disque_a.p, disque_a.buf,disque_a.fd,disque_a.nb, NULL);
+
+		/*
+		
 		char * buf;
 		int i;
 		int * p;
@@ -847,7 +855,7 @@ void gestion_disque()
 		closef(&newp);
 		kfree(buf);
 		
-		
+		*/
 		disque_a.retour=i;
 		disque_a.p->state=SYSTEM;
 		

@@ -5,6 +5,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <erreur.h>
+#include <fichier.h>
 
 static struct devfs_file * devfs_root;
 
@@ -61,14 +62,27 @@ int devfs_unregister(char * name)
 
 int devfs_open(struct process * p,char * name,int type,struct vfs_rep * vfs)
 {
-    printk("devfs test: ___ %s ___\n",name);
+//    printk("devfs test: ___ %s ___\n",name);
     struct devfs_file * tmp;
 
+    while (*name == '/') name++;
+
+    if(strlen(name)==0)
+    {
+
+	// ouverture du repertoire pour un ls
+	
+	int i;
+
+	
+	return i;
+    }
+    
     tmp = get_from_name(name);
     
     if(tmp==NULL) return -ENOFILE;
     
-    return tmp->open(tmp->param);
+    return tmp->open(tmp->param,p,type);
     
 }
 

@@ -21,6 +21,7 @@ struct vfs_rep
 
     int (*open)(struct process * p,char * name,int type,struct vfs_rep * vfs);  // fonction open dans ce repertoire
     int (*kill)(struct process * p,char * name,struct vfs_rep * vfs);  // fonction kill dans ce repertoire
+    int (*exec)(struct process * p,char * name,int console,int block ,struct vfs_rep * vfs);  // fonction exec dans ce repertoire
     int (*umount)(struct vfs_rep * vfs);
 
     int owner;				// pid du process qui a monté le fs
@@ -57,6 +58,7 @@ typedef struct vfs_fichier
 
 
 int vfs_open(struct process * p,char * name,int type);
+int vfs_exec(struct process * p,char * name,int console,int block);
 int vfs_umount(char * dest);
 int vfs_mount(char * dest, int (*mount)(struct vfs_rep * racine));
 int vfs_init();
