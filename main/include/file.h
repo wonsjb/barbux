@@ -1,6 +1,8 @@
 #ifndef __FILE_H
 #define __FILE_H
 
+#include <mutex.h>
+
 struct filett 
 {
     void * tete;
@@ -9,6 +11,8 @@ struct filett
    
 struct _file 
 {
+    mutex_t mutex;
+    mutex_t queue;
     struct filett *deb;
     struct filett *fin;
 };

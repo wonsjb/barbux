@@ -1,6 +1,8 @@
 #include<bstdarg.h>
 #include <process.h>
 #include <stdio.h>
+#include <mutex.h>
+
 #define BUFFER_SIZE 10
 
 typedef struct console
@@ -25,6 +27,7 @@ typedef struct console
 console * Console;
 console * derniere_console_utilisee;
 static int current_console;
+mutex_t mutex_printk;
 
 static console * get_console(int i);
 
@@ -128,6 +131,7 @@ int set_current_console(int i)
 
 void init_console()
 {
+    mutex_init(&mutex_printk);
     Console = (console*)kalloc(sizeof(console));
     Console->x=1;
     Console->y=1;
@@ -385,11 +389,14 @@ int printk(const char *fmt, ...)
     va_list args;
     int i;
 
+    mutex_lock(mutex_printk);
+
     va_start(args, fmt);
     i = vsprintf(buf, fmt, args);
     va_end(args);
 
     text(get_current_console(),buf);
+    mutex_unlock(mutex_printk);
     return i;
 }
 

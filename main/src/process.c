@@ -2,6 +2,9 @@
 #include <process.h>
 #include <memprocess.h>
 #include <stdio.h>
+
+#include <file.h>
+
 #define LATCH (1193180/HZ)
 
 int _pilesys[1024];
@@ -131,8 +134,27 @@ struct process * create_process(int kernel)
 //    printk("creation de %d %x %x %x\n",i,tmp->prev,tmp,tmp->suiv);
     return tmp;
 }
+
+static file file_process;
+
+void process_garbage()
+{
+    file_process = creer_file();
     
+    while(1)
+    {
+	do_delete_process((int)file_read(file_process));
+    }
+    
+}
+
 int delete_process(int i)
+{
+    file_write(file_process,(void*) i);
+    return 0;
+}
+    
+int do_delete_process(int i)
 {
     struct process * tmp;
     tmp = get_process(i);
@@ -206,10 +228,15 @@ void schedule(struct process_context * old)
 void do_switch_task(struct process_context ebx)
 {
     
+    //text(0,"0");
     if (current->state==UNINTERRUPTIBLE) goto fin;  // process systeme non interruptible
+  //  text(0,"1");
     if (ebx.cs == 0x10 && !current->kernel && current->state!=SYSTEM_SLEEP) goto fin; // en appel systeme
+  //  text(0,"2");
     if (current->kernel && current->state==STOPPED && self_sleep == 0) goto fin; // un process systeme va bientot se coucher, on le laisse faire
+  //  text(0,"3");
     if (!current->kernel && current->state==SYSTEM_SLEEP && self_sleep == 0) goto fin; // un process user va bientot se coucher, on le laisse faire
+ //   text(0,"4");
    
     
     schedule(&ebx);
@@ -281,10 +308,10 @@ int kernel_thread(void(*func)(void), void * pile)
     outb(inb_p(0x21)|0x01,0x21); // pas de timer pendant un kernel_thread
 //    printk("entre dans create_process");
     p=create_process(1);
-    //    printk("process %d : %x\n",p->pid,p);
-//     printk("sortie de create_process");
+//    printk("process %d : %x\n",p->pid,p);
     p->context->eip=(int)func;
     p->context->esp=(int)pile;
+    p->context->ebp=(int)pile;
     p->context->ss=0x18;
     p->context->ds=0x18;
     p->context->es=0x18;
@@ -298,6 +325,8 @@ int kernel_thread(void(*func)(void), void * pile)
     p->semaphore = 0;
     p->priority=50;
     create_fichier(p->fichier);    
+//    printk("creation de process: pile=%x\n",p->context->esp);
+//    printk("sortie de create_process\n");
     outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timer
     return p->pid;
 }
@@ -465,6 +494,12 @@ void init_scheduling()
     add_idt(0x68,&switch_task_2);
     outb(inb_p(0x21)&~0x01,0x21);
  //   __asm__("sti");
+}
+
+
+void init_scheduling2()
+{
+    kernel_thread(process_garbage,kalloc(4096*4)+4094*4);
 }
 
 void relatch()

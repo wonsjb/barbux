@@ -5,10 +5,12 @@
 #include <fat12.h>
 #include <stdio.h>
 #include <floppy.h>
+#include <mutex.h>
 
 void gestion_disque();
 void shell_lanceur();
 void color_lanceur();
+void fonction3();
 
 int kernelc()
 {
@@ -18,26 +20,36 @@ int kernelc()
     char b='1';
     char *  mlop= "01";
 
+    
+    current = NULL;
+
 //    while(1);
+    init_kalloc();
     init_video();
     clear();
     init_console();
     printk(BARBUX_BANNER);
-    
-    init_interrupt(); 
+
+   init_interrupt(); 
     init_scheduling();
     
     __asm__("sti");
     __asm__("int $0x20");  // les threads ne marchent bien qu'apres
 			   // un coup de scheduling
-    init_net();
+    init_scheduling2();
     init_clavier();
 
-    //    init_hd();
+  //  while(1);
     
+   // kernel_thread(fonction3,0x60000);
+    
+    init_net();
+
+    //    init_hd();
+   
     pid_gestion_disque=kernel_thread(gestion_disque,0x60000);
 
-    //kernel_thread(shell_lanceur,0x70000);
+    kernel_thread(shell_lanceur,0x70000);
 
     kernel_idle();
     
@@ -76,7 +88,7 @@ void shell_lanceur()
     int i,j;
     char * buf;
     Vortex * Init;
-    test_floppy();
+   // test_floppy();
     current->priority=100;
     printk("Montage de la fat...\n");
     i=mount(0);
@@ -109,13 +121,19 @@ void shell_lanceur()
 
 void fonction3()
 {
-  //  text(0,"      deux\n");
-  //  printk("process %d lance\n",current->pid);
+    mutex_t mut;
+    printk("coucou1\n");
+    mutex_init(&mut);
+    printk("mutex :%x state:%d wait:%x\n",mut,mut->state,mut->wait);
+ 
     
-/*    __asm__("
-    movl $0x40,%ebx
-    movl $3,%eax
-    int $0x69");*/
+    mutex_lock(mut);
+    printk("mutex :%x state:%d wait:%x\n",mut,mut->state,mut->wait);
+    mutex_lock(mut);
+    printk("mutex :%x state:%d wait:%x\n",mut,mut->state,mut->wait);
+    
+    while(1);
+    
     
     while (1); 
 }

@@ -1,5 +1,6 @@
 #include "kalloc.h"
 #include "mem.h"
+#include <mutex.h>
 
 // Implantation du heap
 #define START_ADDR 0x20000000
@@ -14,7 +15,27 @@ typedef struct memheader
   int state;
 } memheader;
 
+mutex_t mutex_mem;
+
+int init_kalloc()
+{
+    mutex_init(&mutex_mem);
+}
+
+
+void * do_kalloc(int size,int mutex);
+
 void * kalloc(int size)
+{
+    return do_kalloc(size,1);
+}
+
+void * kalloc_mutex(int size)
+{
+    return do_kalloc(size,0);
+}
+
+void * do_kalloc(int size,int mutex)
 {
   // D'abord, on va chercher la prochaine zone allocable
   // Dans le doute, on demande une page en START_ADDR
@@ -22,6 +43,8 @@ void * kalloc(int size)
   int p;
   memheader * current;
   memheader * next;
+  
+  if(mutex == 1) mutex_lock(mutex_mem);
 
   current = START_ADDR;
   
@@ -38,6 +61,7 @@ void * kalloc(int size)
   
   if((result < 0x1000)&&(result != 2))
     {
+    if(mutex==1) mutex_unlock(mutex_mem);
       return NULL;
     }
   // Bon, on a qelque chose de propre, maintenant. On peut commencer à faire tourner l'algo
@@ -60,6 +84,7 @@ void * kalloc(int size)
 	      if((Res < 0x1000)&&(Res != 2))
 		{
 		  // Erreur, on sort
+    if(mutex==1) mutex_unlock(mutex_mem);
 		  return NULL;
 		}
 	    }
@@ -73,6 +98,7 @@ void * kalloc(int size)
 	  next->state = FREE;
 	  current->state = 0x0;
 	  // Fini! On renvoie l'adresse correcte!!
+    if(mutex==1) mutex_unlock(mutex_mem);
 	  return (void *)(((unsigned int)current)+12);
 	}
       
@@ -90,6 +116,7 @@ void * kalloc(int size)
 		  if((Res < 0x1000)&&(Res != 2))
 		    {
 		      // Erreur, on sort
+    if(mutex==1) mutex_unlock(mutex_mem);
 		      return NULL;
 		    }
 		}
@@ -107,12 +134,14 @@ void * kalloc(int size)
 		  current->state = 0;
 		  inter->state = FREE;
 		  // Et on renvoie l'addresse de la structure
+    if(mutex==1) mutex_unlock(mutex_mem);
 		  return (void *)(((unsigned int)current)+12);
 		}
 	      else
 		{
 		  // Pas assez de place, on va plutôt tout garder ici
 		  current->state = 0x0;
+    if(mutex==1) mutex_unlock(mutex_mem);
 		  return (void *)(((unsigned int)current)+12);
 		}
 	    }
@@ -120,6 +149,7 @@ void * kalloc(int size)
       // On passe à la prochaine
       current = current->next;
     }
+    if(mutex==1) mutex_unlock(mutex_mem);
 }
 
 
@@ -133,9 +163,12 @@ void * kalloc2(int size)
   // Dans le doute, on demande une page en START_ADDR
   int result;
   int p;
+  int mutex=1;
   memheader * current;
   memheader * next;
 
+  if(mutex == 1) mutex_lock(mutex_mem);
+  
   current = START_ADDR;
   
   result = kpage_alloc((void *)START_ADDR, 0);
@@ -151,6 +184,7 @@ void * kalloc2(int size)
   
   if((result < 0x1000)&&(result != 2))
     {
+    if(mutex==1) mutex_unlock(mutex_mem);
       return NULL;
     }
   // Bon, on a qelque chose de propre, maintenant. On peut commencer à faire tourner l'algo
@@ -174,6 +208,7 @@ void * kalloc2(int size)
 	      if((Res < 0x1000)&&(Res != 2))
 		{
 		  // Erreur, on sort
+    if(mutex==1) mutex_unlock(mutex_mem);
 		  return NULL;
 		}
 	    }
@@ -187,6 +222,7 @@ void * kalloc2(int size)
 	  current->state = 0x0;
 	  printk("Ajout d'une structure de %x a %x\n", current, next);
 	  // Fini! On renvoie l'adresse correcte!!
+    if(mutex==1) mutex_unlock(mutex_mem);
 	  return (void *)(((unsigned int)current)+12);
 	}
       
@@ -205,6 +241,7 @@ void * kalloc2(int size)
 		  if((Res < 0x1000)&&(Res != 2))
 		    {
 		      // Erreur, on sort
+    if(mutex==1) mutex_unlock(mutex_mem);
 		      return NULL;
 		    }
 		}
@@ -222,12 +259,14 @@ void * kalloc2(int size)
 		  current->state = 0;
 		  inter->state = FREE;
 		  // Et on renvoie l'addresse de la structure
+    if(mutex==1) mutex_unlock(mutex_mem);
 		  return (void *)(((unsigned int)current)+12);
 		}
 	      else
 		{
 		  // Pas assez de place, on va plutôt tout garder ici
 		  current->state = 0x0;
+    if(mutex==1) mutex_unlock(mutex_mem);
 		  return (void *)(((unsigned int)current)+12);
 		}
 	    }
@@ -237,12 +276,27 @@ void * kalloc2(int size)
       current = current->next;
     }
 }
-   
+
+void do_kfree(void * p,int mutex);
+
 void kfree(void * p)
+{
+    do_kfree(p,1);
+}
+
+void kfree_mutex(void * p)
+{
+    do_kfree(p,0);
+}
+
+void do_kfree(void * p,int mutex)
 {
   // Bon, on va chercher la structure. C'est là qu'on risque de faire un joyeux seg-fault si on se gourre
   memheader * addr;
   addr = (memheader *)((int)p - 12);
+
+  if(mutex == 1) mutex_lock(mutex_mem);
+  
   // Maintenant, le moment de vérité. Est-ce qu'on retrouve des "choses"?
   if(addr->state == 0x0)
     {
@@ -297,6 +351,7 @@ void kfree(void * p)
 	  kpage_free(c, 0);
 	}
     }
+    if(mutex==1) mutex_unlock(mutex_mem);
 }
 
 

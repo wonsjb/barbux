@@ -215,13 +215,14 @@ int arp_new(struct eth_dev * dev,unsigned char* buf)
 void gestion_arp()
 {
   struct demande_arp * demande;
-  file_arp = creer_file();
+//  file_arp = creer_file();
 
     while(1)
     {
 	current->state=UNINTERRUPTIBLE;
-	while (file_vide(file_arp))
+	while (1)//file_vide(file_arp))
 	{
+//	    printk("je suis le process arp\n");
 	    go_to_sleep(0);  // no timeout
 	}
 
@@ -355,22 +356,24 @@ static int wake_from_ip(unsigned int ip)
 
 int init_arp()
 {
-    void * stack;
-    stack = kalloc(1024*4);
-    printk("stack:%x\n", stack);
-    file_arp = creer_file();
+    char * stack;
+    
+    stack = (char*) kalloc(4096*4);
+    printk("stack:%x, taille:%x\n", stack,kalloc(2));
+//    file_arp = creer_file();
     
 
-    printk("Allocation\n");
+ //   printk("Allocation\n");
     table_arp = kalloc(100 * sizeof(struct arp_entry));
-    printk("Au revoir\n");
+ //   printk("Au revoir\n");
     taille_table = 100;
     memset(table_arp, 0, 100*sizeof(struct arp_entry));
 
-    printk("Entrée\n");
+  //  printk("Entrée %d\n",current->pid);
 
-    pid_gestion_arp=kernel_thread(gestion_arp,stack);
-    printk("Sortie\n");
+//    memset(stack,0,1024*4);
+    pid_gestion_arp=kernel_thread(gestion_arp,stack+4090*4);
+  //  printk("Sortie, %d\n",pid_gestion_arp);
 
     liste_attente = NULL;
     

@@ -301,11 +301,11 @@ void gestion_ip()
 
 int init_ip()
 {
-    void * stack;
+    char * stack;
     buffer_ip=kalloc(0x2000);
     printk("buffer_ip: %x\n", buffer_ip);
     // A FAIRE : trouver le bug du kalloc: ça foire pour *4
-    stack = kalloc(1024*4);
+    stack = (char*) kalloc(4096*4);
     file_ip = creer_file();
     //printk("stack: %x\n", stack);
     printk("Je suis sorti\n");
@@ -314,7 +314,7 @@ int init_ip()
     if(stack == 0) goto nomem;
 
     printk("1\n");
-    pid_gestion_ip = kernel_thread(gestion_ip, stack);
+    pid_gestion_ip = kernel_thread(gestion_ip, stack+4090*4);
     printk("2\n");
 
     if (init_tcp()<0) goto notcp;

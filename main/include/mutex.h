@@ -1,0 +1,38 @@
+#ifndef __MUTEX_H
+#define __MUTEX_H
+
+#define LOCKED 0
+#define UNLOCKED 1
+
+struct filett_mutex
+{
+    struct process * tete;
+    struct filett_mutex *corps;
+};
+
+struct _file_mutex
+{
+    struct filett_mutex *deb;
+    struct filett_mutex *fin;
+};
+
+typedef struct filett_mutex filet_mutex;
+
+/* déclaration: file ma_file */
+typedef struct _file_mutex *file_mutex;
+
+
+typedef struct mutex_struct 
+{
+    int sem;
+    int state;
+    file_mutex wait;
+}* mutex_t;
+
+int mutex_init(mutex_t * mutex);
+int mutex_destroy(mutex_t mutex);
+int mutex_lock(mutex_t mutex);
+int mutex_unlock(mutex_t mutex);
+
+#endif
+
