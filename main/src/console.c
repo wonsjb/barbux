@@ -17,6 +17,8 @@ mutex_t mutex_printk;
 static int super_cons;
 int tty_open(int param,struct process * p,int type);
 
+int console_initialized = 0;
+
 int set_owner(int i,int pid)
 {
     console * c;
@@ -150,6 +152,8 @@ void init_console()
     Console->pending=NULL;
     Console->echo = 0;
     Console->clavier = creer_file(ALL_READ | WRITE_NO_BLOC,10);
+
+    console_initialized = 1;
 }
 
 int video_close(struct fichier * file)
@@ -594,5 +598,4 @@ int tprintk(const char *fmt, ...)
     mutex_unlock(mutex_printk);
     return i;
 }
-
 

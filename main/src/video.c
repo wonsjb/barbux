@@ -1,5 +1,6 @@
 #include <io.h>
 #include <stdio.h>
+#include <mem.h>
 #define VIDEO ((char*) 0xb8000)
 
 char * video = VIDEO;
@@ -63,3 +64,15 @@ void cursorxy(int x,int y)
     a=(char)((s) & 0xff);
     outb(a,0x3d5);
 }
+
+void early_print (const char *str)
+{
+	char *vidmem = VIDEO;
+
+	while (*str) {
+		*vidmem++ = *str++;
+		*vidmem++ = 0x02;	/* Great NetBSD & PenCube kernel msg color */
+	}
+}
+
+

@@ -13,12 +13,19 @@
 #include <kalloc.h>
 #include <net.h>
 #include <hdreg.h>
+#include <bstdarg.h>
+#include <vsprintf.h>
+
+#ifdef NEWMM
+#include <paging.h>
+#endif
 
 void gestion_disque();
 void shell_lanceur();
 void color_lanceur();
 void test_divers();
 void kernel_idle();
+void early_printk (const char *fmt, ...);
 
 int kernelc()
 {
@@ -26,7 +33,12 @@ int kernelc()
     
     current = NULL;
 
-//    while(1);
+    #ifdef NEWMM
+    /* RAM BitMAP testing */
+    rbmap_alloc_any ();
+    while(1);
+    #endif
+
     init_kalloc();
     init_video();
     clear();
@@ -96,9 +108,27 @@ void kernel_panic()
 
 void panic(char * s)
 {
-    printk("Kernel panic : %s\n",s);
+    if (console_initialized)
+    	printk("Kernel panic : %s\n",s);
+    else
+	early_printk ("Kernel panic : %s", s);
     for(;;);
 }
+
+static char buf[512];
+
+void early_printk (const char *fmt, ...)
+{
+    va_list args;
+
+    va_start(args, fmt);
+    vsprintf(buf, fmt, args);
+    va_end(args);
+
+    clear ();
+    early_print (buf);
+}
+
 //static char buffer[101];
 
 void shell_lanceur()

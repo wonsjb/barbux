@@ -54,4 +54,13 @@ int user_console_close(struct fichier * fich);
 void init_console_drivers();
 console * get_console(int i);
 
+/* Set to 1 when we can use printk() */
+extern int console_initialized;
+
+/* Very low level funcs. Use only if no console */
+/* Basic clear video memory */
+void early_clear ();
+/* Basic print string @ (0,0). Do not interpret \ chars */
+void early_print (const char *str);
+
 #endif
