@@ -794,6 +794,7 @@ int test_floppy(void)
    return 0;
 }
 
+#if 0
 struct disquette disque_a;
 
 int pid_gestion_disque;
@@ -867,7 +868,6 @@ void gestion_disque()
 		disque_a.retour=i;
 		disque_a.p->state=SYSTEM;
 		((Vortex*)disque_a.p->fichier[i]->data)->ID=i;*/
-
 		disque_a.retour=i;
 		disque_a.p->state=SYSTEM;
 		
@@ -989,4 +989,4 @@ void gestion_disque()
 	}
     }
 }
-
+#endif

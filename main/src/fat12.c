@@ -953,13 +953,16 @@ int stringlen(char * s)
   return i;
 }
 
+//static char bu[256];
+
 int read_fat_12(void * dest, int nb, struct fichier * fich)
 {
-    struct process * gest;
+/*   struct process * gest;
     if(disque_a.used !=0)
     {
 	return -4;
     }
+        printk("pipapluf, %x\n",fich->owner->context->cr3);
     disque_a.used=1;
     disque_a.ordre=2;
     disque_a.p=current;
@@ -971,12 +974,35 @@ int read_fat_12(void * dest, int nb, struct fichier * fich)
 	wake_up(gest);      			// Reveil du process de d7  
     
     return -2;
+*/
+    int i=0,j;
+    char * b;
+    char bu[512];
+    //printk("demande de read...\n");
 
+    while(i<nb)
+    {
+        j=readf(((Vortex*)fich->data),bu,((nb-i)<512)?(nb-i):512);
+        if (j==0) break;
+        b=(char*) dest;
+        b+=i;
+	get_cr3(fich->owner->context->cr3);
+        memcpy(b,bu,j);
+        get_system_cr3();
+        i+=j;
+
+       // printk("lecture de %d octet vers %x\n",j,b) ;
+    }
+
+    //printk("fin de demande de read...\n");
+    
+    return i;
+ 
 }
 
 int write_fat_12(void * dest, int nb, struct fichier * fich)
 {
-    struct process * gest;
+/*    struct process * gest;
     if(disque_a.used !=0)
     {
         return -4;
@@ -991,8 +1017,30 @@ int write_fat_12(void * dest, int nb, struct fichier * fich)
         gest = get_process(pid_gestion_disque); //
         wake_up(gest);                          // Reveil du process de d7  
 
-    return -2;
+    return -2;*/
+    int i=0,j;
+    char * b;
+    char bu[512];
+    //printk("demande de write...\n");
 
+    while(i<nb)
+    {
+        b=(char*)dest;
+        b+=i;
+
+
+        get_cr3(fich->owner->context->cr3);
+        memcpy(bu,b,((nb-i)<512)?(nb-i):512);
+        get_system_cr3();
+
+        j=writef(((Vortex*)fich->data),bu,((nb-i)<512)?(nb-i):512);
+        if (j==0) break;
+        i+=j;
+
+        // printk("ecriture de %d octet a partir de %x\n",j,b) ;
+    }
+
+    return i;
 
 }
 
@@ -1000,11 +1048,11 @@ int close_fat_12(struct fichier * fich)
 {
 }
 
-static char bu[256];
 
 int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
 {
     int i,j;
+    char bu[256];
 //    printk("open !!!%s\n",name);
     i=get_first_libre(p->fichier);
     if(i==-1)
@@ -1033,6 +1081,7 @@ int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
     p->fichier[i]->read = &read_fat_12;
     p->fichier[i]->close = &close_fat_12;
     p->fichier[i]->write = &write_fat_12;
+    p->fichier[i]->owner = p;
 
     //p->state=SYSTEM;
     ((Vortex*)p->fichier[i]->data)->ID=i;
@@ -1047,6 +1096,7 @@ int exec_fat_12(struct process * p, char * name,int console,int block, struct vf
     int i;
     Vortex * newp;
     struct process * proc;
+    char bu[256];
 //    printk("demande de exec... %s,%d,%d\n", name,console,block);
 
     if(vfs==NULL)

@@ -29,6 +29,8 @@ path [a-zA-Z/0-9]+
 
 "="	return (EQUAL);
 
+"#"  {  char c ; while ((c = input()) != '\n' && c != 0) ;}
+
 "section"	return(SECTION);
 "subsection"	return(SUBSECTION);
 

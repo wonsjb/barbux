@@ -47,6 +47,13 @@ section exec
 	console = 0;
 	uid = 0;
     }
+#    subsection console2
+#    {
+#	path = /floppy/login;
+#	console = 2;
+#	uid = 0;
+#    }
+
 }
 
 end

@@ -171,11 +171,12 @@ int do_exec(char * file,int console,int block)
     
     if(block && i>0)
     {
-	current->state=STOPPED;
+/*	current->state=STOPPED;
 	process_en_attente=1;
 	current->ttl=0;
 	get_user_cr3();
-	return 31;
+	return 31;*/
+	go_to_sleep(0);
     }
     
     get_user_cr3();
@@ -370,7 +371,6 @@ int do_read(int fd, char * dest,int nb)
 	get_user_cr3();
 	return -3;
     }
-
     i=current->fichier[fd]->read(dest,nb,current->fichier[fd]);
     if(i==-4 && current->fichier[fd]->block==0)
     {
@@ -605,15 +605,17 @@ int do_fcntl(int fd,int cmd)
     return 0;
 }
 
+
 int do_file()
 {
-    int i;
+/*    int i;
     get_system_cr3();
 //    printk("fin d'appel systeme disque\n");
     disque_a.used=0;
     i=disque_a.retour;
     get_user_cr3();
     return i;
+*/ return 0;
 }
 
 int do_get_free_sem()
@@ -680,7 +682,7 @@ int do_get_processes(struct procinfo * pi)
 
 int do_wait_child()
 {
-    int i;
+/*    int i;
     get_system_cr3();
     disque_a.used=0;
     i=disque_a.retour;
@@ -688,7 +690,8 @@ int do_wait_child()
     current->ttl=0;
     process_en_attente=1;
     get_user_cr3();
-    return 26;
+    return 26;*/
+    return 0;
 }
   
 int do_setxy(int x, int y)

@@ -54,7 +54,7 @@ int kernelc()
 
     init_hd();
    
-    pid_gestion_disque=kernel_thread(gestion_disque,(void*)0x60000);
+//    pid_gestion_disque=kernel_thread(gestion_disque,(void*)0x60000);
 
 
 //    kernel_thread(test_divers,0x80000);
