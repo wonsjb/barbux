@@ -652,12 +652,15 @@ int do_wait(int bloc)
 
 int do_rawip(int ip, char * data, int length)
 {
+  get_system_cr3();
   if(current->uid == 0)
     {
       // Ajout du paquet à la liste
       printk("Ecriture du paquet\n");
-      return length;
-    }
+      get_user_cr3();
+      return 1;
+      }
+  get_user_cr3();
   return 0;
 }
 

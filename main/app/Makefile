@@ -3,6 +3,7 @@ all:
 	make -C compteur
 	make -C pagetest
 	make -C testjb
+	make -C ping
 	make -C calc
 
 clean:
@@ -10,4 +11,5 @@ clean:
 	make -C compteur clean
 	make -C pagetest clean
 	make -C testjb clean
+	make -C ping clean
 	make -C calc clean
