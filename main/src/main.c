@@ -80,7 +80,7 @@ void shell_lanceur()
     else printk("Montage ECHEC\n");
 	
     printk("recherche du shell...");
-    i=openf("/login",&Init);
+    i=openf("/login",&Init, 1);
     if(i==1) printk("OK\n");
     else printk("ECHEC (code %d)\n",i);
 

@@ -113,6 +113,7 @@ struct disquette
     int used; // a 1 si utilisation en cours
     int retour;
     int nb; //taille a lire
+  int param;
 };
 extern int pid_gestion_disque;
 extern struct disquette disque_a;

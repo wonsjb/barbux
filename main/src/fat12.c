@@ -101,7 +101,7 @@ int mount(char mode)
     }
 }
 
-int openf(char * nom,Vortex ** vort)
+int openf(char * nom,Vortex ** vort, int type)
 {
   // Est-ce que la disquette est montée???
   if(IsFatLoaded != 1)
@@ -152,7 +152,7 @@ int openf(char * nom,Vortex ** vort)
 	  recnom[1] = '\0';
 	}
       // On ouvre le fichier précédent
-      numfile = openf(recnom,&fprec);
+      numfile = openf(recnom,&fprec, 1);
       if(numfile < 0) return numfile;
       if(recherchef12(&nom[cf+1], fprec, &((*vort)->f12)) == -1) return -3;
       closef(&fprec);

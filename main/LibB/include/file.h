@@ -77,7 +77,7 @@ typedef struct fichier12
 int mount(int mnt); // Appel système n°10
 
 // Ouvre un fichier
-int openf(char * file); // Appel système n°11
+int openf(char * file, int type); // Appel système n°11
 
 // Lit au plus nb octets à partir de la position courante
 int readf(int fd, char * data, int nb); // Appel système n°12

@@ -685,7 +685,7 @@ void gestion_disque()
 		get_system_cr3();
 		disque_a.p->fichier[i]=kalloc(sizeof(struct fichier));
 		//disque_a.p->fichier[i]->data = kalloc(sizeof(struct fichier12));
-		j=openf(bu,&(disque_a.p->fichier[i]->data));
+		j=openf(bu,&(disque_a.p->fichier[i]->data), disque_a.param);
 		
 //		printk("openf a dit %d!!!\n",j);
 		
@@ -772,7 +772,7 @@ void gestion_disque()
                 get_system_cr3();
 
 		//printk("test %x\n",newp);
-		i=openf(bu,&newp);
+		i=openf(bu,&newp, 1);
 		//printk("test %x\n",newp);
 		
 		if (i!=1)

@@ -74,7 +74,7 @@ int mount(char mode);
 // -4: trop de fichiers ouverts
 // -5: nom de fichier invalide
 
-int openf(char * nom,Vortex ** vort);
+int openf(char * nom,Vortex ** vort, int type);
 
 int writef(Vortex * f, char * data, int nb);
 

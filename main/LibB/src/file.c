@@ -20,13 +20,13 @@ int mount(int mnt)
 }
 
 // Ouvre un fichier
-int openf(char * file)
+int openf(char * file, int type)
 {
 #ifdef FAKE
   fakeopenf(file);
   return 0;
 #else
-  sys_open(file);
+  sys_open(file, type);
 #endif
 }
 

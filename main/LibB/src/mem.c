@@ -9,12 +9,12 @@
 // Alloue une page mémoire
 void * page_alloc(void * dest)
 {
-  return sys_page_alloc(dest);
+  return (void *)(sys_page_alloc(dest));
 }
 
 void * page_partage(void * clef, void * dest)
 {
-  return sys_page_partage(clef, dest);
+  return (void *)(sys_page_partage(clef, dest));
 }
 
 int getmemalloc() // Mémoire allouée

@@ -204,7 +204,7 @@ int do_mount(int mount)
 {
 }
 
-int do_open(char * file)
+int do_open(char * file, int type)
 {
     int i;
     struct process * gest;
@@ -237,6 +237,7 @@ int do_open(char * file)
     disque_a.p=current;
     disque_a.ordre=1;
     disque_a.buf=file;
+    disque_a.param=type;
 
     current->ttl=0;
     process_en_attente=1;

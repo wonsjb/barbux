@@ -34,7 +34,7 @@ void cuptime(char * com)
 
 void copen(char * com)
 {
-    int i = openf("/fille");
+    int i = openf("/fille", 1);
     printf("open a revoye %d !\n",i);
     return;
 }
@@ -136,7 +136,7 @@ void ckill(char * com)
 void cls(char * com)
 {
   fichier12 f12[5];
-  int f = openf(CurDir);
+  int f = openf(CurDir, 1);
   if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
   else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
   else if(f == ERR_FNOF) Erreur(4, "Fichier non trouvé");
@@ -219,7 +219,7 @@ void ccd(char * com)
       else
 	{
 	  fichier12 f12;
-	  int f = openf(CurDir);
+	  int f = openf(CurDir, 1);
 	  if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
 	  else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
 	  else if(f == ERR_FNOF) Erreur(4, "Fichier non trouvé");
@@ -278,7 +278,7 @@ void ccat(char * com)
       puts("On ouvre le fichier ");
       puts(file);
       puts("\n");
-      f = openf(file);
+      f = openf(file, 1);
       seek(f, 560, 0);
       if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
       else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
