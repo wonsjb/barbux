@@ -20,6 +20,9 @@ OBJS= blocksort.o  \
 
 all: libbz2.a
 
+libbbz2: $(OBJS)
+	cp *.o ../../LibB/obj/
+
 libbz2.a: $(OBJS)
 	rm -f libbz2.a
 	$(AR) cq libbz2.a $(OBJS)

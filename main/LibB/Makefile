@@ -1,9 +1,12 @@
 FLAGS = -O2 -W
 
 
-all: obj/console.o obj/file.o obj/mem.o obj/misc.o obj/process.o obj/syst.o obj/string.o obj/vsprintf.o obj/malloc.o
+all: obj/console.o obj/file.o obj/mem.o obj/misc.o obj/process.o obj/syst.o obj/string.o obj/vsprintf.o obj/malloc.o libbbz2
 	ar r obj/LibB.a obj/*.o
 #	ranlib obj/LibB.a
+
+libbbz2:
+	make -C ../src/bz2 libbbz2
 
 obj/console.o: src/console.c
 	gcc -c src/console.c -o obj/console.o -Iinclude/ ${FLAGS}
