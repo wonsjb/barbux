@@ -1,4 +1,5 @@
 all:
+	make -C bed
 	make -C colors
 	make -C compteur
 	make -C pagetest
@@ -13,6 +14,7 @@ all:
 			
 
 clean:
+	make -C bed clean
 	make -C colors clean
 	make -C compteur clean
 	make -C pagetest clean

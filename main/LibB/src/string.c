@@ -237,3 +237,45 @@ int atoi(char * s)
   return c;
 }
 */
+
+int memmove(void *dst,void*src,int len)
+{
+	int i=0;
+	if (dst && src)
+		for(;i<len;i++)
+			((char*)dst)[i]=((char*)src)[i];
+	return i;
+}
+
+int strlen(const char* s)
+{
+	int ret=0;
+	if (s)
+		for(;*s;s++,ret++);
+	return ret;
+}
+
+int strncpy(char *dst,const char *src,int len)
+{
+	int i=0;
+	if (dst && src)
+		for(;i<len;i++)
+			dst[i]=src[i];
+	return i;
+}
+
+char *strstr(const char *a,const char *b)
+{
+	int i;
+	const char *tmp;
+	for(tmp=a;*tmp;tmp++)
+		if (*tmp==*b) {
+			for(i=0;b[i];i++)
+				if (tmp[i]!=b[i])
+					break;
+			if (!b[i])
+				return (char*)tmp;
+		}
+	return NULL;
+}
+

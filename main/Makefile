@@ -22,7 +22,7 @@ OBJETS = $(patsubst %,$(OBJREP)%,$(OBJET))
 
 
 
-all: libb Shell Applications bochs
+all: libb bcurses Shell Applications bochs
 
 mrproper:
 	@co -f -q *,v
@@ -55,6 +55,10 @@ mrproper:
 libb: 
 	make -C LibB
 
+.PHONY: bcurses
+bcurses:
+	make -C bcurses
+
 Shell:
 	make -C shell
 
@@ -71,6 +75,7 @@ clean:
 	rm -f $(SRCREP)*.o
 	make -C src/bz2 clean
 	make -C LibB clean
+	make -C bcurses clean
 	make -C shell clean
 	make -C app clean
 	rm -f $(TMPREP)bootblock $(TMPREP)setupblock
@@ -88,7 +93,6 @@ floppy: $(KERREP)kernelimage
 	mcopy fille.txt a:fille
 	mcopy app/mainbin a:color
 	mcopy app/compteurbin a:compteur
-
 	utils/bootcpy tmp/bootblock /dev/fd0
 
 
@@ -106,6 +110,9 @@ bochs: $(KERREP)kernelimage
 	utils/d7mont etc
 	utils/d7mont fille.txt data/fille
 	utils/d7mont app/mainbin color
+	utils/d7mont app/bed/example data2/example
+	utils/d7mont app/bed/fille data2/fille
+	utils/d7mont app/bed/bed bed
 	utils/d7mont app/flag flag
 	utils/d7mont app/testjbin testjb
 	utils/d7mont app/pingbin ping

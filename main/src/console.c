@@ -1,4 +1,4 @@
-#include<bstdarg.h>
+#include <bstdarg.h>
 #include <process.h>
 #include <stdio.h>
 #include <mutex.h>
@@ -151,6 +151,7 @@ void init_console()
     Console->pos_ecrire=0;
     Console->pending=NULL;
     Console->echo = 0;
+    Console->scroll=1;
     Console->clavier = creer_file(ALL_READ | WRITE_NO_BLOC,10);
 
     console_initialized = 1;
@@ -256,6 +257,7 @@ int add_console()
     prev->suiv=curr;
     suiv->prev=curr;
     curr->echo=0;
+    curr->scroll=1;
     curr->clavier = creer_file(ALL_READ | WRITE_NO_BLOC,10);
     clear_console(i);
     sprintf(buf,"tty%d",i);
@@ -342,6 +344,8 @@ int set_console_xy(int i,int x,int y)
 void decale(console * c)
 {
     int i;
+    if (c->scroll==0)
+	    return;
     for(i=0;i<1920;i++)
     {
 	c->video[i]=c->video[i+80];
@@ -552,6 +556,12 @@ int user_console_ioctl(int call, void * param,struct fichier * fich)
 	case NOBLOCK:
 	    fich->block = 0;
 	    break;
+	case NOSCROLL :
+		cons->scroll=0;
+		break;
+	case SCROLL :
+		cons->scroll=1;
+		break;
     }
     
     return 0;

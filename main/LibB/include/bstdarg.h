@@ -14,4 +14,7 @@ typedef char *va_list;
 #define va_arg(VAR, TYPE)                                               \
          (VAR += __va_rounded_size (TYPE),                              \
 	          *((TYPE *) (VAR - __va_rounded_size (TYPE))))
+	 
+int vsprintf(char *buf, const char *fmt, va_list args);
+
 #endif

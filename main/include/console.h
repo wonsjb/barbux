@@ -25,6 +25,7 @@ typedef struct console
     struct process * read_bloc;
     int bloc;
     int echo;
+    int scroll;
     file clavier;
 } console; 
 

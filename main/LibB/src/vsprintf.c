@@ -62,13 +62,6 @@ typedef char* va_list;
         *((TYPE *) (VAR - __va_rounded_size (TYPE))))
   */  
 
-int strlen(const char* a)
-{
-    int i=0;
-    while((a[i])!=0) i++;
-    return i;
-}
-
 static char * number(char * str, int num, int base, int size, int precision
 	,int type)
 {
