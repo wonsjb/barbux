@@ -34,7 +34,7 @@ int kernelc()
     printk(BARBUX_BANNER);
 
     print_mem_infos ();
-
+    
     init_interrupt(); 
     init_scheduling();
     

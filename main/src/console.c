@@ -87,6 +87,7 @@ int putchar_clavier(char car,int i)
     int ival = (int) car;
     
 //    if(__debug==1)    printk("putchar %d dans %d => %x\n",ival,i,c);
+    if (c->echo==1) putchar(i,car);
 
     file_write(c->clavier,(void*)ival);
 
