@@ -3,8 +3,8 @@ FLAGS = -O2 -W -nostdinc -I../../LibB/include -I../../include -fno-builtin
 
 all: initbin
 
-initbin: start.o main.o init.lex.o init.y.o utils.o
-	ld -m elf_i386 -Ttext 0x1000000 -N -e stext start.o init.y.o init.lex.o main.o utils.o ../../LibB/obj/LibB.a  -ll -o main
+initbin: start.o main.o init.lex.o init.y.o utils.o network.o mount.o exec.o console.o
+	ld -m elf_i386 -Ttext 0x1000000 -N -e stext start.o init.y.o init.lex.o main.o utils.o network.o mount.o exec.o console.o ../../LibB/obj/LibB.a  -ll -o main
 	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr main initbin
 	cp initbin ..
 
@@ -32,3 +32,15 @@ init.y.o : init.tab.c
 
 utils.o : utils.c
 	gcc -c utils.c -o utils.o ${FLAGS}
+
+network.o: network.c
+	gcc -c network.c -o network.o ${FLAGS}
+
+mount.o: mount.c
+	gcc -c mount.c -o mount.o ${FLAGS}
+
+exec.o: exec.c
+	gcc -c exec.c -o exec.o ${FLAGS}
+
+console.o: console.c
+	gcc -c console.c -o console.o ${FLAGS}

@@ -40,6 +40,8 @@ int writestring(char * data, int nb);
 // Nettoie la console en cours
 void clear();
 
+int keymap(char * min, char * maj, char * altg);
+
 extern FILE * stdin;
 extern FILE * stdout;
 extern FILE * stderr;

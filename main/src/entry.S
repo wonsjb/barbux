@@ -29,12 +29,12 @@ str2:
     push %gs ;\
  \
     pushl %ebp ;\
-    pushl %esi ;\
-    pushl %edi ;\
 ;\
     pushl %eax ;\
     movl savecr3,%eax ;\
     pushl %eax ;\
+    pushl %esi ;\
+    pushl %edi ;\
     pushl %edx ;\
     pushl %ecx ;\
     pushl %ebx
@@ -45,12 +45,12 @@ str2:
     push %gs ;\
  \
     pushl %ebp ;\
-    pushl %esi ;\
-    pushl %edi ;\
 ;\
     pushl %eax ;\
     movl %cr3,%eax ;\
     pushl %eax ;\
+    pushl %esi ;\
+    pushl %edi ;\
     pushl %edx ;\
     pushl %ecx ;\
     pushl %ebx
@@ -60,12 +60,12 @@ str2:
 #define POPALL popl %ebx ;\
     popl %ecx ;\
     popl %edx ;\
+    popl %edi ;\
+    popl %esi ;\
     popl %eax ;\
     movl %eax,%cr3 ;\
 ;\
     popl %eax ;\
-    popl %edi ;\
-    popl %esi ;\
     popl %ebp ;\
     pop %gs ;\
     pop %fs ;\
@@ -307,10 +307,11 @@ system_call:
     push %gs 
 
     pushl %ebp 
-    pushl %esi 
-    pushl %edi 
     
     push %eax
+    
+    pushl %esi 
+    pushl %edi 
     push %edx
     push %ecx
     push %ebx
@@ -333,8 +334,8 @@ system_call:
     popl %edi
     popl %edi
     
-    popl %edi 
     popl %esi 
+    popl %ebp 
     popl %ebp 
     pop %gs 
     pop %fs 
@@ -398,6 +399,8 @@ system_calls:
     .long do_rawip
     .long do_ioctl
     .long do_socket
+    .long do_addip
+    .long do_keymap			/* 40 */	
 fin_system_calls:
 
 

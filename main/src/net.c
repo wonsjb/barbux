@@ -1,6 +1,16 @@
 #include <ip.h>
 #include <net.h>
 #include <string.h>
+#include <stdio.h>
+
+struct modules_eth
+{
+    struct eth_dev * eth;
+    char name[50];
+    int id;
+};
+
+static struct modules_eth * modules;
 
 unsigned short res_to_intel(unsigned short taille)
 {
@@ -75,11 +85,18 @@ struct eth_dev device_ne2k;
 
 int init_net()
 {
+    int i;
+    
     paquet_tmp = (unsigned char *) kalloc(1600);
     paquet_entrant = (unsigned char *) kalloc(0x10000);
+
+    modules=(struct modules_eth *) kalloc(20*sizeof(struct modules_eth));
+   
+    for(i=0;i<20;i++)
+    {
+	modules[i].eth = NULL;
+    }
     
-    device_ne2k.iobase = 0x280;
-    device_ne2k.irq = 9;
     
     if(init_ip()<0)
     {
@@ -93,12 +110,22 @@ int init_net()
 	goto noarp;
 	}
     
-   init_ne2k(&device_ne2k);
+    device_ne2k.iobase = 0x280;
+    device_ne2k.irq = 9;
+    init_ne2k(&device_ne2k);
+    
+    modules[0].eth = &device_ne2k;
+    strcpy(modules[0].name,"ne2k");
+    modules[0].id=0;
+   
 
 //   device_ne2k.ip = &device_ip;
 //    device_ip.eth = &device_ne2k;
 
-   add_dev_to_ip(&device_ne2k,ip_create(get_ip_int(10,0,0,2)));
+//   add_dev_to_ip(&device_ne2k,ip_create(get_ip_int(10,0,0,2),"eth0"));
+
+    
+//     do_add_ip("ne2k","eth0",0,get_ip_int(10,0,0,2));
     
     //testnet(&device_ne2k);
 //   while(1);
@@ -113,3 +140,17 @@ noip:
     
 }
 
+int do_add_ip(char * namedev, char * nameip, int id, unsigned int ip)
+{
+    int i;
+    for(i=0;i<20;i++)
+    {
+	if(modules[i].eth!=NULL)
+	    if(!strncmp(namedev,modules[i].name,50) && id == modules[i].id)
+	    {
+//		printk("net : %s, ip = %x\n",modules[i].name,ip);
+		return add_dev_to_ip(modules[i].eth,ip_create(ip,nameip));
+	    }
+    }
+    return -1;
+}

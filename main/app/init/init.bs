@@ -4,9 +4,11 @@ section network
 {
     subsection eth0
     {
-	ip=10.0.0.1;
-	gw=10.0.0.2;
+	ip=10.0.0.2;
+	gw=10.0.0.1;
 	mask=0.255.255.255;
+	module = ne2k;
+	id = 0;
     }
 }
 
@@ -26,35 +28,17 @@ section mount
     }
 }
 
-section consoles
+section console
 {
-    nb = 4;
+    nb = 1;
 }
 
 section exec
 {
     subsection console1
     {
-	path = /floppy/shell;
-	console = 1;
-	uid = 0;
-    }
-    subsection console2
-    {
-	path = /floppy/shell;
-	console = 2;
-	uid = 0;
-    }
-    subsection console3
-    {
-	path = /floppy/shell;
-	console = 3;
-	uid = 0;
-    }
-    subsection console4
-    {
-	path = /floppy/shell;
-	console = 4;
+	path = /floppy/login;
+	console = 0;
 	uid = 0;
     }
 }

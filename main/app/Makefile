@@ -6,6 +6,9 @@ all:
 	make -C ping
 	make -C calc
 	make -C init
+	make -C loadkeys
+	make -C loadkeys2
+			
 
 clean:
 	make -C colors clean
@@ -15,3 +18,5 @@ clean:
 	make -C ping clean
 	make -C calc clean
 	make -C init clean
+	make -C loadkeys clean
+	make -C loadkeys2 clean

@@ -40,6 +40,9 @@
 .global sys_netraw
 .global sys_ioctl
 .global sys_socket
+.global sys_addip
+.global sys_keymap
+
 			
 	SYSCALL(0, sys_sleep, 1)
 	SYSCALL(1, sys_usleep, 1)
@@ -80,4 +83,6 @@
 	SYSCALL(36, sys_netraw, 3)
 	SYSCALL(37, sys_ioctl, 3)
 	SYSCALL(38, sys_socket, 2)
+	SYSCALL(39, sys_addip, 4)
+        SYSCALL(40, sys_keymap, 3)
 	

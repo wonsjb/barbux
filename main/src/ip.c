@@ -142,11 +142,12 @@ struct ip_dev * get_ip_dev()
     return _vil_hack;
 }
 
-struct ip_dev * ip_create(int ip)
+struct ip_dev * ip_create(int ip, char * name)
 {
     struct ip_dev * dev;
     dev=(struct ip_dev*) kalloc(sizeof(struct ip_dev));
     dev->ip=ip;
+    strncpy(dev->name,name,49);
     _vil_hack=dev;
     return dev;
 }

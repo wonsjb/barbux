@@ -107,6 +107,12 @@ bochs: $(KERREP)kernelimage
 	utils/d7mont app/calcbin calc
 	utils/d7mont app/initbin init
 	utils/d7mont app/init/init.bs etc/init.bs
+	utils/d7mont app/loadkeysbin loadkeys
+	utils/d7mont app/loadkeys2bin keys
+	utils/d7mont app/keymaps/qwerty qwerty
+	utils/d7mont app/keymaps/azerty azerty
+	utils/d7mont app/keymaps/latin1.fr latin1.fr
+	utils/d7mont app/keymaps/latin1.us latin1.us
 	utils/d7mont app/compteurbin compteur
 	utils/d7mont app/compteurbin data/test/compteur
 	utils/bootcpy tmp/bootblock tmp/d7

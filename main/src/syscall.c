@@ -746,6 +746,20 @@ int do_wait(int bloc)
     return -1;
 }
 
+int do_addip(char * namedev, char * nameip, int id, unsigned int ip)
+{
+    char buf[50];
+    char buf2[50];
+    int i;
+    strncpy(buf, namedev,49);
+    strncpy(buf2, nameip,49);
+    get_system_cr3();
+//    printk("dev: %s, id=%d, name:%s, ip=%x\n",buf, id, buf2, ip);
+    i=do_add_ip(buf, buf2, id, ip);
+    get_user_cr3();
+    return i;
+}
+
 int do_rawip(int ip, char * data, int length)
 {
   get_system_cr3();
@@ -786,6 +800,17 @@ int do_ioctl(int fd,int call,void * param)
 
     i=current->fichier[fd]->ioctl(call,param,current->fichier[fd]);
 
+    get_user_cr3();
+    return i;
+}
+
+int do_keymap(char * min, char * maj, char * altg) {
+    int i;
+
+    get_system_cr3();
+    SYSENTRY;
+    i = load_keymap(min, maj, altg);
+    SYSEND;
     get_user_cr3();
     return i;
 }

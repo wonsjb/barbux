@@ -77,10 +77,10 @@ struct process_context
     int ebx;
     int ecx;
     int edx;
-    int cr3;
-    int eax;
     int edi;
     int esi;
+    int cr3;
+    int eax;
     int ebp;
     int gs;
     int fs;

@@ -96,3 +96,7 @@ int isatty ( int desc )
     if(desc<=2 && desc>=0) return 1;
     return 0;
 }
+
+int keymap(char * min, char * maj, char * altg) {
+    return sys_keymap(min,maj,altg);
+}

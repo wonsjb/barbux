@@ -10,6 +10,7 @@ struct ip_dev
 {
     unsigned int ip;
     struct eth_dev * eth;
+    char name[50];
 };
 
 // envoie d'un paquet ip sur le reseaux

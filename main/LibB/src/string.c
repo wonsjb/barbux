@@ -30,6 +30,17 @@ int memcpy(char * dest, char * src, int size)
   return size;
 }
 
+void * memset(void* s, int c, int n)
+{
+    char * buf = (char*) s;
+    int i;
+    for(i=0;i<n;i++)
+    {
+	buf[i]=(char) c;
+    }
+    return s;
+}
+
 int strcopy(char * dest, char * src)
 {
   int i;
@@ -55,6 +66,22 @@ int stringncmp(char * c1, char * c2, int max)
       c2++;
     }
   return 0;
+}
+
+int strcmp(char * c1, char * c2)
+{
+  while(*c1 != 0 && *c2 != 0)
+    {
+      if(*c1 < *c2)
+	return -1;
+      else if(*c1 > *c2)
+	return 1;
+      c1++;
+      c2++;
+    }
+  if(*c1==0 && *c2 == 0) return 0;
+  if(*c1==0) return -1;
+  return 1;
 }
 
 /*int atoi(char * str)

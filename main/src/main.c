@@ -104,7 +104,7 @@ void shell_lanceur()
     vfs_mount("/floppy",fat12_mount);
 	
     printk("recherche du shell...");
-    i=openf("/login",&Init, 1);
+    i=openf("/init",&Init, 1);
     if(i==1) printk("OK\n");
     else printk("ECHEC (code %d)\n",i);
 
