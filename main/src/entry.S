@@ -454,6 +454,7 @@ system_calls:
     .long do_getconsole
     .long do_wait			/* 35 */
     .long do_rawip
+    .long do_ioctl
 fin_system_calls:
 
 

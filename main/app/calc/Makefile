@@ -1,4 +1,4 @@
-FLAGS = -O2 -W -nostdinc -I../../LibB/include -fno-builtin
+FLAGS = -O2 -W -nostdinc -I../../LibB/include -I../../include -fno-builtin
 
 
 all: calcbin

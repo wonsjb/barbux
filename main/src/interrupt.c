@@ -129,7 +129,12 @@ void do_seg_fault(void * addr,unsigned long code,struct process_context ebb)
     current->ttl=0;
     affiche_process(&ebb);
     printk("adresse pointée : 0x%x   Code erreur : 0x%x\n",addr,code);
-    kernel_panic();
+    printk("Causé par %s\n",((code & 1)==1)?"une violation de protection":"une page non presente");
+    printk("Acces fautif : %s\n",((code & 2)==2)?"ecriture":"lecture");
+    printk("Acces en mode %s\n",((code & 4)==4)?"user":"superviseur");
+    printk("Faute %scausée par le bit reserved\n",((code & 8)==8)?"":"non ");
+    if ((code & 4)==0) kernel_panic();
+    reschedule = 1;
     return;
 }
 

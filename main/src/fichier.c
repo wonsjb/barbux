@@ -1,10 +1,12 @@
 #include <stdio.h>
+#include <process.h>
 #include <fichier.h>
 
 int user_console_read(void * buffer,int nb,struct fichier * fich);
 int user_console_write(void * buffer,int nb,struct fichier * fich);
+int user_console_ioctl(int call,void * param,struct fichier * fich);
 
-int create_fichier(struct fichier ** dest)
+int create_fichier(struct fichier ** dest,struct process * proc)
 {
     int i;
     struct fichier * fich;
@@ -18,7 +20,9 @@ int create_fichier(struct fichier ** dest)
     fich->block = 1;
     fich->timeout = 0;
     fich->read = user_console_read;
+    fich->ioctl = user_console_ioctl;
     fich->nb = 0;
+    fich->data = get_console(proc->console); 
     
     dest[0] = fich;
 
@@ -26,7 +30,9 @@ int create_fichier(struct fichier ** dest)
     fich->close = NULL;
     fich->read = NULL;
     fich->write = user_console_write;
+    fich->ioctl = user_console_ioctl;
     fich->nb = 1;
+    fich->data = get_console(proc->console); 
 
     dest[1] = fich;
  
@@ -34,7 +40,9 @@ int create_fichier(struct fichier ** dest)
     fich->close = NULL;
     fich->read = NULL;
     fich->write = user_console_write;
+    fich->ioctl = user_console_ioctl;
     fich->nb = 2;
+    fich->data = get_console(proc->console); 
 
     dest[2] = fich;
     

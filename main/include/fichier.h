@@ -1,6 +1,7 @@
 #ifndef FICHIER_H
 #define FICHIER_H
 
+
 #define NB_FICHIER 10
 #define BLOCK_FLAG 0x00000001
 
@@ -9,6 +10,7 @@ struct fichier
     int (*write)(void * src,int nb,struct fichier * fich);
     int (*read)(void * dest,int nb,struct fichier * fich);
     int (*close)(struct fichier * fich);
+    int (*ioctl)(int call, void * param,struct fichier * fich);
     void * data;
     int block;
     int pos;
@@ -17,7 +19,9 @@ struct fichier
     int nb;
 };
 
-int create_fichier(struct fichier ** dest);
+struct process;
+
+int create_fichier(struct fichier ** dest,struct process * proc);
 int detruire_fichier(struct fichier ** dest);
 
 #endif

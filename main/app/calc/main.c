@@ -2,7 +2,7 @@
 #include "console.h"
 #include "file.h"
 #include "string.h"
-
+#include <ioctl.h>
 
 int main()
 {
@@ -10,14 +10,14 @@ int main()
   char c;
   char d='+';
 
-  printf("coucou les gens\n\n\n");
-  printf("%d %d %d\n",fileno(stdin),fileno(stdout),fileno(stderr));
-  fprintf(stdin,"test1\n");
-  fprintf(stdout,"test2\n");
-  fprintf(stderr,"test3\n");
   
+  printf("Calculatrice - Barbux\n\nEntrer un calcul :\n");
+ 
+  ioctl(0,ECHO,NULL);
   
   yyparse();
+  
+  ioctl(0,NOECHO,NULL);
 
   
   return 0;

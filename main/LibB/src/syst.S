@@ -38,6 +38,7 @@
 .global sys_getconsole
 .global sys_wait
 .global sys_netraw
+.global sys_ioctl
 			
 	SYSCALL(0, sys_sleep, 1)
 	SYSCALL(1, sys_usleep, 1)
@@ -76,4 +77,5 @@
 	SYSCALL(34, sys_getconsole, 0)
 	SYSCALL(35, sys_wait, 1)
 	SYSCALL(36, sys_netraw, 3)
+	SYSCALL(37, sys_ioctl, 3)
 	

@@ -26,7 +26,7 @@ Input:
 
 Ligne:
     FIN
-  | Expression FIN    { printf("Resultat : %f\n",$1); }
+  | Expression FIN    { printf("Resultat : %d\n",$1); }
   ;
 
 Expression:
@@ -46,9 +46,9 @@ int yyerror(char *s) {
   printf("%s\n",s);
 }
 
-double pow(double i, double j)
+int pow(int i, int j)
 {
-    double k=1;
+    int k=1;
     int l;
     for(l=0;l<(int)j;l++)
     {

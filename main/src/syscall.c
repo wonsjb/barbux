@@ -660,3 +660,33 @@ int do_rawip(int ip, char * data, int length)
     }
   return 0;
 }
+
+int do_ioctl(int fd,int call,void * param)
+{
+    int i;
+
+
+    if(fd<0 || fd > (NB_FICHIER-1)) 
+    {
+	return -2;
+    }
+    
+    get_system_cr3();	
+    
+    if(current->fichier[fd] == NULL) 
+    {	
+	get_user_cr3();
+	return -2;
+    }
+    if(current->fichier[fd]->ioctl == NULL) 
+    {
+	get_user_cr3();
+	return -3;
+    }
+
+    i=current->fichier[fd]->ioctl(call,param,current->fichier[fd]);
+
+    get_user_cr3();
+    return i;
+}
+ 

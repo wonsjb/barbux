@@ -15,7 +15,7 @@ int mount(int mnt)
 #ifdef FAKE
   fakemount(mnt);
 #else
-  sys_mount(mnt);
+  return sys_mount(mnt);
 #endif
 }
 
@@ -26,7 +26,7 @@ int open(char * file, int type)
   fakeopenf(file);
   return 0;
 #else
-  sys_open(file, type);
+  return sys_open(file, type);
 #endif
 }
 
@@ -36,7 +36,7 @@ int read(int fd, char * data, int nb)
 #ifdef FAKE
   fakereadf(fd, data, nb);
 #else
-  sys_read(fd, data, nb);
+  return sys_read(fd, data, nb);
 #endif
 }
 
@@ -46,7 +46,7 @@ int write(int fd, char * data, int nb)
 #ifdef FAKE
   //fakewritef(fd, data, nb);
 #else
-    sys_write(fd, data, nb);
+    return sys_write(fd, data, nb);
 #endif
 }
 
@@ -56,7 +56,7 @@ int seek(int fd, int depl, int mode)
 #ifdef FAKE
   return 0;
 #else
-  sys_seek(fd, depl, mode);
+  return sys_seek(fd, depl, mode);
 #endif
 }
 
@@ -66,7 +66,7 @@ int close(int fd)
 #ifdef FAKE
   fakeclosef(fd);
 #else
-  sys_close(fd);
+  return sys_close(fd);
 #endif
 }
 
@@ -76,8 +76,12 @@ int pipe(int uid)
 #ifdef FAKE
   return 0;
 #else
-  sys_pipe(uid);
+  return sys_pipe(uid);
 #endif
 }
 
-
+// ioctl - control device
+int ioctl(int fd, int call, void * param)
+{
+    return sys_ioctl(fd,call,param);
+}

@@ -2,6 +2,7 @@
 #include <process.h>
 #include <stdio.h>
 #include <mutex.h>
+#include <ioctl.h>
 
 #define BUFFER_SIZE 10
 
@@ -24,6 +25,7 @@ typedef struct console
     int owner;
     struct process * read_bloc;
     int bloc;
+    int echo;
 } console;
 
 console * Console;
@@ -31,7 +33,7 @@ console * derniere_console_utilisee;
 static int current_console;
 mutex_t mutex_printk;
 
-static console * get_console(int i);
+console * get_console(int i);
 
 int set_owner(int i,int pid)
 {
@@ -106,6 +108,7 @@ int putchar_clavier(char car,int i)
         return -1;
     }
     c->buffer_clavier[c->pos_ecrire]=car;
+    if (c->echo==1) putchar(i,car);
     c->pos_ecrire++;
     if(c->pos_ecrire==BUFFER_SIZE) c->pos_ecrire = 0;
     c->touche_in_buffer++;
@@ -152,6 +155,7 @@ void init_console()
     Console->pos_lire=0;
     Console->pos_ecrire=0;
     Console->pending=NULL;
+    Console->echo = 0;
 }
 
 static int get_first_libre(console ** prevnew)
@@ -194,11 +198,12 @@ int add_console()
     curr->pending = NULL;
     prev->suiv=curr;
     suiv->prev=curr;
+    curr->echo=0;
     return i;
 }
 
 
-static console * get_console(int i)
+console * get_console(int i)
 {
     console * c = Console;
     if ((derniere_console_utilisee->numero)==i) return derniere_console_utilisee;
@@ -388,21 +393,20 @@ int user_console_read(char * buffer,int nb,struct fichier * fich)
 {
     int i;
     char c;
-    struct console * cons;
+    console * cons = (console*) fich->data;
     char * b;
     b=buffer;
-    cons=get_console(current->console);
     if (fich->block==1)
     {
 	for(i=0;i<nb;i++)
 	{
-	    c=getchar_clavier(current->console);
+	    c=getchar_clavier(cons->numero);
 	    if (c==-1) 
 	    {
 		cons->read_bloc = current;
 		cons->bloc = 1;
 		go_to_sleep(fich->timeout);
-		c=getchar_clavier(current->console);
+		c=getchar_clavier(cons->numero);
 	    }
 	    get_user_cr3();
 	    *b=c;
@@ -414,7 +418,7 @@ int user_console_read(char * buffer,int nb,struct fichier * fich)
     {
 	for(i=0;i<nb;i++)
 	{
-	    c=getchar_clavier(current->console);
+	    c=getchar_clavier(cons->numero);
 	    if (c==-1) return i;
 	    get_user_cr3();
 	    *b=c;
@@ -431,18 +435,34 @@ int user_console_write(char* buffer,int nb,struct fichier * fich)
     int i;
     char c;
     b=buffer;
+    console * cons = (console*) fich->data;
     for(i=0;i<nb;i++)
     {
 	get_user_cr3();
 	c=*b;
 	get_system_cr3();
-	if(putchar(current->console,c)==-1) return i;
+	if(putchar(cons->numero,c)==-1) return i;
 	b+=1;
     }
     return nb;
 }
     
-
+int user_console_ioctl(int call, void * param,struct fichier * fich)
+{
+    console * cons = (console*) fich->data;
+    
+    switch(call)
+    {
+	case NOECHO: 
+	    cons->echo = 0;
+	    break;
+	case ECHO:
+	    cons->echo = 1;
+	    break;
+    }
+    
+    return 0;
+}
 
 static char buf[512];
 

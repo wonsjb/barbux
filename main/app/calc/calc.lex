@@ -20,7 +20,7 @@ reel    {entier}("."{entier})?{exposant}?
 {blancs}  { /* On ignore */ }
 
 {reel}    {
-      yylval=atof(yytext);
+      yylval=atoi(yytext);
       return(NOMBRE);
     }
 

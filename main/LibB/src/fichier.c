@@ -19,7 +19,7 @@ FILE *freopen(const char * path, const char * mode, FILE * stream)
 
 size_t fread(void *ptr, size_t size, size_t nmemb, FILE *stream)
 {
-//    printf("%s : fonction non implémentée\n",__FUNCTION__);
+    //printf("%s : fonction non implémentée\n",__FUNCTION__);
 
     return read(stream->fichier,ptr,size*nmemb);
 }

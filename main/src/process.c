@@ -301,7 +301,7 @@ void create_init()
     init->state=RUNNING;
     init->prev=init;
     init->suiv=init;
-    create_fichier(init->fichier);    
+    create_fichier(init->fichier,init);    
     init->wait_fils=0;
     init->wait_for_wait=0;
     init->nb_fils=0;
@@ -334,7 +334,7 @@ int kernel_thread(void(*func)(void), void * pile)
     
     p->semaphore = 0;
     p->priority=50;
-    create_fichier(p->fichier);    
+    create_fichier(p->fichier,p);    
 //    printk("creation de process: pile=%x\n",p->context->esp);
 //    printk("sortie de create_process\n");
     p->wait_fils=0;
@@ -412,7 +412,7 @@ int user_process(void * prog , int taille,int console)
 
     p->console = console;
  
-    create_fichier(p->fichier);    
+    create_fichier(p->fichier,p);    
     p->priority=5;
     i=NettoieKernel(&M);
     p->state=RUNNING;

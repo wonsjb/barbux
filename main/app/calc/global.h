@@ -1,2 +1,2 @@
-#define YYSTYPE double
+#define YYSTYPE int
 extern YYSTYPE yylval;
