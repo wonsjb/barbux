@@ -274,12 +274,10 @@ struct heap_desc {
 	mutex_t mutex;
 } heap;
 
-#define HEAP_VIRT_ADDR	0x20000000
-/* XXX: Should depend of RAM size */
-#define MAX_HEAP_SIZE	(10 << 20)	/* 10 Megs */
-
 #define KALLOC_LOCK	0x1
 #define KALLOC_ZEROFILL	0x2
+
+#define HEAP_TABLES (PAGE_DIR (MAX_HEAP_SIZE))
 
 /* Min size in bytes, including mem_header */
 #define KALLOC_MIN_SIZE		32
@@ -291,6 +289,9 @@ void do_kfree (void *addr, int flags);
 
 int kalloc_init (void)
 {
+	int i;
+	uint32_t addr;
+
 	heap.start = (struct kalloc_header *) HEAP_VIRT_ADDR;
 	heap.size = PAGE_SIZE;
 	if (page_alloc ((pg_entry_t **) KERNEL_PG_DIR, heap.start))
@@ -304,6 +305,12 @@ int kalloc_init (void)
 		(void *) (((uint32_t) heap.start) + PAGE_SIZE),
 		PG_TABLE_ALLOC, PG_TABLE_ENTRIES - 1);	
 	
+	/* Alloc following tables */
+	for (i = 1, addr = HEAP_VIRT_ADDR + (PAGE_SIZE * PG_TABLE_ENTRIES); i < HEAP_TABLES; i++, addr += (PAGE_SIZE * PG_TABLE_ENTRIES)) {
+		page_table_alloc ((pg_entry_t **) KERNEL_PG_DIR, i + PAGE_DIR (HEAP_VIRT_ADDR));
+		pages_add_flags ((pg_entry_t **) KERNEL_PG_DIR, (void *) addr, PG_TABLE_ALLOC, PG_TABLE_ENTRIES);
+	}
+
 	return mutex_init (&(heap.mutex), UNLOCKED);
 }
 

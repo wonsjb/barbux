@@ -21,8 +21,6 @@ void paging_init (void);
  * 0 = succes, -1 virt addr already in use
  */
 int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page, int flags);
-/* Allocates a page table */
-void page_table_alloc (pg_entry_t **pg_dir, int table);
 /* Free a page table */
 void page_table_free (pg_entry_t **pg_dir, int table);
 /* Check if all pages in table are unused */

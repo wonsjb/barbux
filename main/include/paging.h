@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.8 2004/07/01 09:22:16 rmp91 Exp $ */
+/* $Id: paging.h,v 1.9 2004/07/03 17:35:18 rmp91 Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
@@ -67,6 +67,10 @@ void *page_map_any (pg_entry_t **pg_dir, void *page);
 void page_unmap (pg_entry_t **pg_dir, void *page);
 /* Free ALL virtual address space */
 void page_flush (pg_entry_t **pg_dir);
+
+/* Allocates a page table */
+void page_table_alloc (pg_entry_t **pg_dir, int table);
+
 
 /* ASM func */
 void pg_table_linear_fill (pg_entry_t *table, void *phys_addr, int flags, int count);

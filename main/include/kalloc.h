@@ -14,6 +14,10 @@ void kfree_mutex(void * p);
 
 #ifdef NEWMM
 
+#define HEAP_VIRT_ADDR	0x20000000
+/* XXX: Should depend of RAM size */
+#define MAX_HEAP_SIZE	(16 << 20)	/* 16 Megs */
+
 /* Allocates and zerofill kernel memory */
 void *kzalloc (int size);
 
