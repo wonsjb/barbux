@@ -102,7 +102,7 @@ int NettoieKernel(MemProc * memProc)
       #ifndef NEWMM
       err += kpartage_free(memProc->Out.StackEntry - i*0x1000, 0);
       #else
-      page_unmap ((pg_entry_t **) KERNEL_PG_DIR, memProc->Out.StackEntry + ( i * PAGE_SIZE));
+      page_unmap ((pg_entry_t **) KERNEL_PG_DIR, memProc->Out.StackEntry - ( i * PAGE_SIZE));
       #endif
     }
   return err;

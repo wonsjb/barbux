@@ -149,7 +149,7 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 	  uspace->mem[uspace->cur_section].size = size;
 	  uspace->cur_section++;
 	  for(i = 0; i < size; i++)
-	    {
+	  {
 	      #ifndef NEWMM
 	      if((m = kpage_alloc(base + i*0x1000, uspace->cr3)) == -1)
 	      #else
@@ -167,7 +167,11 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 			panic ("mm_add_section(): unable to map allocated pages in kernel address space");
 		  #endif
 		}
-	    }
+              #ifdef NEWMM
+              /* Add user bit */
+              page_add_flags ((pg_entry_t **) uspace->cr3, (void *) (base + (i * PAGE_SIZE)), PG_TABLE_US);
+	      #endif
+	   }
 	}
     }
   else
@@ -196,6 +200,10 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 	      #endif
 	      shared += 0x1000;
 	    }
+            #ifdef NEWMM
+            /* Add user bit */
+            page_add_flags ((pg_entry_t **) uspace->numprocess, (void *) (base + (i * PAGE_SIZE)), PG_TABLE_US);
+	    #endif
 	}
       d->next = uspace->first;
       uspace->first = d;

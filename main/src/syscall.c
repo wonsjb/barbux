@@ -12,6 +12,10 @@
 #include <console.h>
 #include <clavier.h>
 
+#ifdef NEWMM
+#include <paging.h>
+#endif
+
 #define SYSTEM 3
 int process_en_attente;
 
@@ -542,7 +546,16 @@ void * do_page_alloc(void * dest)
   void * addr;
   get_system_cr3();
     SYSENTRY;
+  #ifndef NEWMM
   addr = (void*) kpage_alloc(dest, mm_get_cr3(current->space));
+  #else
+  if (page_alloc ((pg_entry_t **) mm_get_cr3 (current->space), dest))
+	addr = (void *) 2;	/* Compat with kpage_alloc() */
+  else {
+	addr = dest;
+	page_add_flags ((pg_entry_t **) mm_get_cr3 (current->space), dest, PG_TABLE_US);
+  }
+  #endif
   get_user_cr3();
   return addr;
 }
@@ -551,7 +564,11 @@ void do_page_free(void * dest)
 {
   get_system_cr3();
     SYSENTRY;
+  #ifndef NEWMM
   kpage_free(dest, mm_get_cr3(current->space));
+  #else
+  page_free ((pg_entry_t **) mm_get_cr3(current->space), dest);
+  #endif
   get_user_cr3();
 }
 

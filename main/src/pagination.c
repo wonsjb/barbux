@@ -170,7 +170,7 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page)
 		
 	*p = 1;		/* Set present before all */
 	*p |= (pg_entry_t) (((pg_entry_t) phys_page) & PG_TABLE_ADDR);
-	*p |= PG_TABLE_RW | PG_TABLE_US;	/* User & RW */
+	*p |= PG_TABLE_RW;	/* User & RW */
 	flush_tlb ();
 
 	page_unmap (pg_get_cr3 (), page);
