@@ -142,9 +142,28 @@ int do_exec(char * file,int console,int block)
 
 }
 
-void do_exit(void)
+void do_exit(int ret)
 {
     get_system_cr3();
+    
+    if(current->wait_for_wait == 0)
+    {
+	current->state=MORT;
+	current->ttl=0;
+	reschedule=1;
+	return;
+    }
+    
+    current->ret_val = ret;
+    
+    mutex_lock(current->parent->mutex_wait);
+    current->parent->fils_waiting=current;
+    
+    current->parent->nb_fils--;
+    if (current->parent->wait_fils==1) mutex_unlock(current->parent->mutex_wait2);
+    
+    mutex_lock(current->parent->mutex_wait3);
+    
     current->state=MORT;
     current->ttl=0;
     reschedule=1;
@@ -183,7 +202,11 @@ int do_getuid(void)
 int do_setuid(int uid)
 {
     get_system_cr3();
-    if(current->uid != 0) return -1;
+    if(current->uid != 0)
+    {
+	get_user_cr3();
+	return -1;
+    }
     current->uid = uid;
     get_user_cr3();
     
@@ -195,6 +218,7 @@ int do_addpriority(int incr)
     get_system_cr3();
     if (current->uid !=0 && incr <0)
     {
+	get_user_cr3();
 	return -1;
     }
     get_user_cr3();
@@ -269,7 +293,7 @@ int do_read(int fd, char * dest,int nb)
 	return -3;
     }
 
-    i=current->fichier[fd]->read(dest,nb,fd);
+    i=current->fichier[fd]->read(dest,nb,current->fichier[fd]);
     if(i==-4 && current->fichier[fd]->block==0)
     {
 	get_user_cr3();
@@ -320,7 +344,7 @@ int do_write(int fd, char * src,int nb)
 	return -3;
     }
     
-    i=current->fichier[fd]->write(src,nb,fd);
+    i=current->fichier[fd]->write(src,nb,current->fichier[fd]);
     
     if(i==-4 && current->fichier[fd]->block==0)
     {
@@ -371,9 +395,21 @@ int do_close(int fd)
 {
     int i;
     get_system_cr3();
-    if(fd<0 || fd > (NB_FICHIER-1)) return -2;
-    if(current->fichier[fd] == NULL) return -2;
-    if(current->fichier[fd]->close == NULL) return -3;
+    if(fd<0 || fd > (NB_FICHIER-1)) 
+    {
+	get_user_cr3();
+	return -2;
+    }
+    if(current->fichier[fd] == NULL) 
+    {
+	get_user_cr3();
+	return -2;
+    }
+    if(current->fichier[fd]->close == NULL) 
+    {
+	get_user_cr3();
+	return -3;
+    }
     i=current->fichier[fd]->close(current->fichier[fd]);
     current->fichier[fd]=NULL;
     get_user_cr3();
@@ -583,3 +619,34 @@ int do_getconsole()
   get_user_cr3();
   return c;
 }
+
+int do_wait(int bloc)
+{
+    int i;
+    get_system_cr3();
+    if(bloc == 0 && current->fils_waiting==NULL)
+    {
+	get_user_cr3();
+	return 0x80000000;
+    }
+    if(current->fils_waiting!=NULL)
+    {
+	i=current->fils_waiting->ret_val;
+	mutex_unlock(current->mutex_wait3);
+	mutex_unlock(current->mutex_wait);
+	get_user_cr3();
+	return i;
+    }
+    if(bloc == 1 && current->fils_waiting==NULL)
+    {
+	current->wait_fils=1;
+	mutex_lock(current->mutex_wait2);
+	i=current->fils_waiting->ret_val;
+	current->wait_fils=0;
+	mutex_unlock(current->mutex_wait);
+	mutex_unlock(current->mutex_wait3);
+	get_user_cr3();
+	return i;
+    }
+}
+	

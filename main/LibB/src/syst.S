@@ -44,7 +44,7 @@
 	SYSCALL(4, sys_geterreur, 1)
 	SYSCALL(5, sys_console_create, 0)
 	SYSCALL(6, sys_exec, 3)
-	SYSCALL(7, sys_exit, 0)
+	SYSCALL(7, sys_exit, 1)
 	SYSCALL(8, sys_getpid, 0)
 	SYSCALL(9, sys_getuid, 0)
 	SYSCALL(10, sys_setuid, 1)

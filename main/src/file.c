@@ -7,9 +7,8 @@ file creer_file()
     file f;
     f=(file *) kalloc(sizeof(struct _file));
     if (f==NULL) return NULL;
-    mutex_init(&(f->mutex));
-    mutex_init(&(f->queue));
-    mutex_lock(f->queue);
+    mutex_init(&(f->mutex),UNLOCKED);
+    mutex_init(&(f->queue),LOCKED);
     f->deb=NULL;
     f->fin=NULL;
     return(f);

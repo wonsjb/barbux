@@ -150,7 +150,9 @@ void process_garbage()
 
 int delete_process(int i)
 {
-    file_write(file_process,(void*) i);
+    //file_write(file_process,(void*) i);
+    do_delete_process(i);
+    
     return 0;
 }
     
@@ -300,6 +302,14 @@ void create_init()
     init->prev=init;
     init->suiv=init;
     create_fichier(init->fichier);    
+    init->wait_fils=0;
+    init->wait_for_wait=0;
+    init->nb_fils=0;
+    init->fils_waiting=NULL;
+    mutex_init(&(init->mutex_wait),UNLOCKED);
+    mutex_init(&(init->mutex_wait2),LOCKED);
+    mutex_init(&(init->mutex_wait3),LOCKED);
+    
 }
 
 int kernel_thread(void(*func)(void), void * pile)
@@ -327,6 +337,16 @@ int kernel_thread(void(*func)(void), void * pile)
     create_fichier(p->fichier);    
 //    printk("creation de process: pile=%x\n",p->context->esp);
 //    printk("sortie de create_process\n");
+    p->wait_fils=0;
+    p->wait_for_wait=0;
+    p->nb_fils=0;
+    p->fils_waiting=NULL;
+    mutex_init(&(p->mutex_wait),UNLOCKED);
+    mutex_init(&(p->mutex_wait2),LOCKED);
+    mutex_init(&(p->mutex_wait3),LOCKED);
+ 
+    current->nb_fils++;
+    
     outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timer
     return p->pid;
 }
@@ -396,6 +416,17 @@ int user_process(void * prog , int taille,int console)
     p->priority=5;
     i=NettoieKernel(&M);
     p->state=RUNNING;
+
+    p->wait_fils=0;
+    p->wait_for_wait=0;
+    p->nb_fils=0;
+    p->fils_waiting=NULL;
+    mutex_init(&(p->mutex_wait),UNLOCKED);
+    mutex_init(&(p->mutex_wait2),LOCKED);
+    mutex_init(&(p->mutex_wait3),LOCKED);
+ 
+    current->nb_fils++;
+    
     outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timer
     return p->pid;
 }

@@ -72,12 +72,12 @@ int defiler_mutex(file_mutex f)
 }
 
 
-int mutex_init(mutex_t * mutex)
+int mutex_init(mutex_t * mutex,int m_state)
 {
     if (current == NULL)
     {
 	*mutex=(mutex_t)kalloc_mutex(sizeof(struct mutex_struct));
-	(*mutex)->state=UNLOCKED;
+	(*mutex)->state=m_state;
 	(*mutex)->wait = creer_file_mutex();
     } else
     {
@@ -85,7 +85,7 @@ int mutex_init(mutex_t * mutex)
 	current->state=UNINTERRUPTIBLE;
 	*mutex=(mutex_t)kalloc_mutex(sizeof(struct mutex_struct));
   //      printk("process %d: creation %x\n",current->pid,*mutex);
-	(*mutex)->state=UNLOCKED;
+	(*mutex)->state=m_state;
 	(*mutex)->wait = creer_file_mutex();
 	current->state=state;
     }

@@ -2,6 +2,7 @@
 /* fat12.h            */
 /**********************/
 
+#include <fichier.h>
 
 // Une entrée standard de fichier
 
@@ -97,6 +98,6 @@ int readf(Vortex * f, char * data, int nb);
 // Ferme proprement le fichier
 void closef(Vortex ** nf);
 
-int read_fat_12(void * dest, int nb, int fd);
-int write_fat_12(void * dest, int nb, int fd);
-int close_fat_12(void * dest, int nb, int fd);
+int read_fat_12(void * dest, int nb, struct fichier * fich);
+int write_fat_12(void * dest, int nb, struct fichier * fich);
+int close_fat_12(void * dest, int nb, struct fichier * fich);

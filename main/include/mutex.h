@@ -29,7 +29,7 @@ typedef struct mutex_struct
     file_mutex wait;
 }* mutex_t;
 
-int mutex_init(mutex_t * mutex);
+int mutex_init(mutex_t * mutex,int state);
 int mutex_destroy(mutex_t mutex);
 int mutex_lock(mutex_t mutex);
 int mutex_unlock(mutex_t mutex);

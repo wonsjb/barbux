@@ -123,7 +123,7 @@ void fonction3()
 {
     mutex_t mut;
     printk("coucou1\n");
-    mutex_init(&mut);
+    mutex_init(&mut,UNLOCKED);
     printk("mutex :%x state:%d wait:%x\n",mut,mut->state,mut->wait);
  
     

@@ -3,6 +3,7 @@
 
 #include<sched.h>
 #include<fichier.h>
+#include<mutex.h>
 
 struct semaphore
 {
@@ -127,6 +128,14 @@ struct process
     struct procmem implant;
     void * pilesys;
     void * pilesave;
+    int nb_fils;
+    struct process * fils_waiting;
+    int wait_fils;
+    mutex_t mutex_wait;
+    mutex_t mutex_wait2;
+    mutex_t mutex_wait3;
+    int ret_val;
+    int wait_for_wait;
 };
 
 

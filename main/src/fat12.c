@@ -910,7 +910,7 @@ int stringlen(char * s)
   return i;
 }
 
-int read_fat_12(void * dest, int nb, int fd)
+int read_fat_12(void * dest, int nb, struct fichier * fich)
 {
     struct process * gest;
     if(disque_a.used !=0)
@@ -921,7 +921,7 @@ int read_fat_12(void * dest, int nb, int fd)
     disque_a.ordre=2;
     disque_a.p=current;
     disque_a.buf=dest;
-    disque_a.fd=fd;
+    disque_a.fd=fich->nb;
     disque_a.nb=nb;
 //    printk("read_fat_12!!!\n");
         gest = get_process(pid_gestion_disque); //
@@ -931,7 +931,7 @@ int read_fat_12(void * dest, int nb, int fd)
 
 }
 
-int write_fat_12(void * dest, int nb, int fd)
+int write_fat_12(void * dest, int nb, struct fichier * fich)
 {
     struct process * gest;
     if(disque_a.used !=0)
@@ -942,7 +942,7 @@ int write_fat_12(void * dest, int nb, int fd)
     disque_a.ordre=3;
     disque_a.p=current;
     disque_a.buf=dest;
-    disque_a.fd=fd;
+    disque_a.fd=fich->nb;
     disque_a.nb=nb;
 
         gest = get_process(pid_gestion_disque); //
@@ -953,6 +953,6 @@ int write_fat_12(void * dest, int nb, int fd)
 
 }
 
-int close_fat_12(void * dest, int nb, int fd)
+int close_fat_12(void * dest, int nb, struct fichier * fich)
 {
 }

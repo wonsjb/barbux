@@ -11,7 +11,7 @@ LINKFLAGS = -m elf_i386 -Ttext 0x10200 -N -e stext
 
 
 
-all: libb Shell bochs
+all: libb Shell Applications bochs
 
 
 libb: 
@@ -20,6 +20,8 @@ libb:
 Shell:
 	make -C shell
 
+Applications:
+	make -C app
 
 tarball: clean
 	tar -cjf ../barbux.tar.bz2 ./
@@ -68,6 +70,7 @@ bochs: $(KERREP)kernelimage
 	utils/d7mont fille.txt data/fille
 	utils/d7mont app/mainbin color
 	utils/d7mont app/flag flag
+	utils/d7mont app/testjbin testjb
 	utils/d7mont app/compteurbin compteur
 	utils/d7mont app/compteurbin data/test/compteur
 	utils/bootcpy tmp/bootblock tmp/d7

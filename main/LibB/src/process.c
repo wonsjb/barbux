@@ -14,7 +14,12 @@ int exec(char * file, int console, int block)
 // Termine proprement un processus
 int quit()
 {
-  return sys_exit();
+  return sys_exit(0);
+}
+
+void exit(int ret)
+{
+    sys_exit(ret);
 }
 
 // Tue un processus. Seul uid0 peut tuer un process d'uid differente

@@ -19,7 +19,7 @@ mutex_t mutex_mem;
 
 int init_kalloc()
 {
-    mutex_init(&mutex_mem);
+    mutex_init(&mutex_mem,UNLOCKED);
 }
 
 

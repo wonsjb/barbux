@@ -13,6 +13,8 @@ struct fichier
     int block;
     int pos;
     int state;
+    int timeout;
+    int nb;
 };
 
 int create_fichier(struct fichier ** dest);

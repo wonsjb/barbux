@@ -22,6 +22,8 @@ typedef struct console
     char current_couleur;
     struct process * pending;
     int owner;
+    struct process * read_bloc;
+    int bloc;
 } console;
 
 console * Console;
@@ -107,6 +109,7 @@ int putchar_clavier(char car,int i)
     c->pos_ecrire++;
     if(c->pos_ecrire==BUFFER_SIZE) c->pos_ecrire = 0;
     c->touche_in_buffer++;
+    if (c->bloc==1) wake(c->read_bloc->pid);
     return 0;
 }
 
@@ -131,7 +134,7 @@ int set_current_console(int i)
 
 void init_console()
 {
-    mutex_init(&mutex_printk);
+    mutex_init(&mutex_printk,UNLOCKED);
     Console = (console*)kalloc(sizeof(console));
     Console->x=1;
     Console->y=1;
@@ -165,7 +168,7 @@ static int get_first_libre(console ** prevnew)
     (*prevnew)=c->prev;
     return i;
 }
-	
+
 
 int add_console()
 {
@@ -380,6 +383,66 @@ int text(int i,char* a)
     }
     return 0;
 }
+
+int user_console_read(char * buffer,int nb,struct fichier * fich)
+{
+    int i;
+    char c;
+    struct console * cons;
+    char * b;
+    b=buffer;
+    cons=get_console(current->console);
+    if (fich->block==1)
+    {
+	for(i=0;i<nb;i++)
+	{
+	    c=getchar_clavier(current->console);
+	    if (c==-1) 
+	    {
+		cons->read_bloc = current;
+		cons->bloc = 1;
+		go_to_sleep(fich->timeout);
+		c=getchar_clavier(current->console);
+	    }
+	    get_user_cr3();
+	    *b=c;
+	    get_system_cr3();
+	    b+=1;
+	}
+	return nb;
+    } else
+    {
+	for(i=0;i<nb;i++)
+	{
+	    c=getchar_clavier(current->console);
+	    if (c==-1) return i;
+	    get_user_cr3();
+	    *b=c;
+	    get_system_cr3();
+	    b+=1;
+	}
+	return nb;
+    }
+}
+
+int user_console_write(char* buffer,int nb,struct fichier * fich)
+{
+    char * b;
+    int i;
+    char c;
+    b=buffer;
+    for(i=0;i<nb;i++)
+    {
+	get_user_cr3();
+	c=*b;
+	get_system_cr3();
+	if(putchar(current->console,c)==-1) return i;
+	b+=1;
+    }
+    return nb;
+}
+    
+
 
 static char buf[512];
 

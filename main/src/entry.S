@@ -72,7 +72,7 @@ str2:
     pop %es ;\
     pop %ds
 
-#define KERSEG \ 
+#define KERSEG \
     pushl %eax ;\
     movw $0x18, %ax ;\
     movw %ax, %ds ;\
@@ -451,7 +451,8 @@ system_calls:
     .long do_wait_child
     .long do_page_free
     .long do_setxy
-    .long do_getconsole 
+    .long do_getconsole
+    .long do_wait			/* 35 */
 fin_system_calls:
 
 

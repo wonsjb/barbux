@@ -1,18 +1,49 @@
 #include <stdio.h>
 #include <fichier.h>
 
+int user_console_read(void * buffer,int nb,struct fichier * fich);
+int user_console_write(void * buffer,int nb,struct fichier * fich);
+
 int create_fichier(struct fichier ** dest)
 {
     int i;
+    struct fichier * fich;
     for(i=0;i<NB_FICHIER;i++)
     {
 	dest[i]=NULL;
     }
+    fich = (struct fichier *) kalloc(sizeof(struct fichier));
+    fich->write = NULL;
+    fich->close = NULL;
+    fich->block = 1;
+    fich->timeout = 0;
+    fich->read = user_console_read;
+    fich->nb = 0;
+    
+    dest[0] = fich;
+
+    fich = (struct fichier *) kalloc(sizeof(struct fichier));
+    fich->close = NULL;
+    fich->read = NULL;
+    fich->write = user_console_write;
+    fich->nb = 1;
+
+    dest[1] = fich;
+    
 
 }
 
 int detruire_fichier(struct fichier ** dest)
 {
+    int i;
+    for(i=0;i<NB_FICHIER;i++)
+    {
+	if (dest[i]!=NULL)
+	{
+	    if(dest[i]->close!=NULL)dest[i]->close(dest[i]);
+	    kfree(dest[i]);
+	}
+    }
 }
 
 int get_first_libre(struct fichier ** dest)

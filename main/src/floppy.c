@@ -692,6 +692,7 @@ void gestion_disque()
 		strncpy(bu,disque_a.buf,255);
 		get_system_cr3();
 		disque_a.p->fichier[i]=kalloc(sizeof(struct fichier));
+		disque_a.p->fichier[i]->nb=i;
 		//disque_a.p->fichier[i]->data = kalloc(sizeof(struct fichier12));
 		j=openf(bu,&(disque_a.p->fichier[i]->data), disque_a.param);
 		
