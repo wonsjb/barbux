@@ -13,7 +13,8 @@ savecx:
 .long 0
 savecr3:
 .long 0
-
+savecr2:
+.long 0
 
 str1:
 .ascii "hello world %d"
@@ -313,9 +314,25 @@ clavier:
     iret
 
 seg_fault:
+    movl %eax,saveax
+    movl (%esp),%eax
+    movl %eax,savebx
+    movl %cr2,%eax
+    movl %eax,savecr2
+    
+    movl 8(%esp),%eax
+    cmpl %eax,0x10
+    jne 1f
+    
     push %ss
     push %esp
-    movl %eax,saveax
+    jmp 2f
+1:
+    movl 20(%esp),%eax
+    pushl %eax
+    movl 20(%esp),%eax
+    pushl %eax
+2:
     movl 20(%esp),%eax
     pushl %eax
     movl 20(%esp),%eax
@@ -325,7 +342,11 @@ seg_fault:
     movl saveax,%eax
     
     PUSHALL2
+    pushl savebx
+    pushl savecr2
     call do_seg_fault
+    popl %eax
+    popl %eax
     jmp switch_task_2
 
 system_calls:

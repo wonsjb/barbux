@@ -147,6 +147,7 @@ int delete_process(int i)
 void schedule(struct process_context * old)
 {
     struct process * p;
+    //text(0,"+");
     current->time++;
     current->ttl--;
     if (current->ttl<=0)
@@ -182,11 +183,12 @@ void schedule(struct process_context * old)
 	memcpy((char*)current->context,(char*)old,sizeof(struct process_context));
 	memcpy((char*)old,(char*)p->context,sizeof(struct process_context));
 	
-//	affiche_process(p->context);
+//if(p->pid==101)	affiche_process(p->context);
 	//	if(current->pid != p->pid && (current->pid == 1 || p->pid == 1))
-        // printk("Switch !!! %d -> %d time = %d jiffies = %d\n",current->pid,p->pid,current->time,jiffies);
+//        if(current->pid!=0) printk("Switch !!! %d -> %d time = %d jiffies = %d\n",current->pid,p->pid,current->time,jiffies);
 	current=p;
     }
+  //  text(0,"-");
 }
 
 void do_switch_task(struct process_context ebx)
@@ -285,7 +287,7 @@ int user_process(void * prog , int taille,int console)
     int i;
 
     outb(inb_p(0x21)|0x01,0x21); // pas de timer pendant un kernel_thread
-
+//    printk("creation d'un programme de taille %d\n",taille);
     
     
     p=create_process(0);
@@ -304,7 +306,6 @@ int user_process(void * prog , int taille,int console)
     current = p;
 
     CreateMemProcess(&M);
-    
     
     current = save_current;
     

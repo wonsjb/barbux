@@ -119,7 +119,7 @@ void double_fault()
 
 void seg_fault();
 
-void do_seg_fault(struct process_context ebb)
+void do_seg_fault(void * addr,unsigned long code,struct process_context ebb)
 {
     get_system_cr3();
     printk("Erreur de segmentation,process numero %d killed\n",current->pid);
@@ -127,6 +127,7 @@ void do_seg_fault(struct process_context ebb)
     current->state=MORT;
     current->ttl=0;
     affiche_process(&ebb);
+    printk("adresse pointée : 0x%x   Code erreur : 0x%x\n",addr,code);
     kernel_panic();
     return;
 }

@@ -742,16 +742,19 @@ void gestion_disque()
                 strncpy(bu,disque_a.buf,255);
                 get_system_cr3();
 
+		//printk("test %x\n",newp);
 		i=openf(bu,&newp);
-
+		//printk("test %x\n",newp);
+		
 		if (i!=1)
 		{
 		    disque_a.retour=-1;
 		    disque_a.p->state=SYSTEM;
 		    break;
 		}
-
+		//printk("ouverture d'un fichier de %d",newp->Taille);
 		buf = kalloc(newp->Taille);
+		//printk("ouverture d'un fichier de %d",newp->Taille);
 
 		readf(newp,buf,newp->Taille);
 
