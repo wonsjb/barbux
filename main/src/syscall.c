@@ -297,12 +297,56 @@ int do_read(int fd, char * dest,int nb)
 int do_write(int fd, char * src,int nb)
 {
     int i;
+    if(fd<0 || fd > (NB_FICHIER-1)) 
+    {
+	return -2;
+    }
+    
     get_system_cr3();
-    if(fd<0 || fd > (NB_FICHIER-1)) return -2;
-    if(current->fichier[fd] == NULL) return -2;
-    if(current->fichier[fd]->write == NULL) return -3;
+    
+    if(current->fichier[fd] == NULL) 
+    {
+	get_user_cr3();
+	return -2;
+    }
+    if(current->fichier[fd]->write == NULL) 
+    {
+	get_user_cr3();
+	return -3;
+    }
+    
     i=current->fichier[fd]->write(src,nb,fd);
+    
+    if(i==-4 && current->fichier[fd]->block==0)
+    {
+        get_user_cr3();
+        return i;
+    }
+    if(i==-4 && current->fichier[fd]->block==1)
+    {
+        current->ttl=0;
+        process_en_attente=1;
+        current->state=RUNNING;
+        get_user_cr3();
+        return 15;
+    }
+    if(i==-2)
+    {
+        current->ttl=0;
+        process_en_attente=1;
+        current->state=STOPPED;
+        get_user_cr3();
+        return 26;
+    }
+ 
+    
+    
+    
+    
     get_user_cr3();
+    
+    
+    
     return i;
 }
 

@@ -253,7 +253,7 @@ int readf(Vortex * nf, char * data, int nb)
 
 int writef(Vortex * nf, char * data, int nb)
 {
-
+    return 0;
 }
 
 int seekf(Vortex * nf, int dec, int from)
@@ -651,6 +651,24 @@ int read_fat_12(void * dest, int nb, int fd)
 
 int write_fat_12(void * dest, int nb, int fd)
 {
+    struct process * gest;
+    if(disque_a.used !=0)
+    {
+        return -4;
+    }
+    disque_a.used=1;
+    disque_a.ordre=3;
+    disque_a.p=current;
+    disque_a.buf=dest;
+    disque_a.fd=fd;
+    disque_a.nb=nb;
+
+        gest = get_process(pid_gestion_disque); //
+        wake_up(gest);                          // Reveil du process de d7  
+
+    return -2;
+
+
 }
 
 int close_fat_12(void * dest, int nb, int fd)

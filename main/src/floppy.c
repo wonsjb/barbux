@@ -730,6 +730,35 @@ void gestion_disque()
 		disque_a.p->state=SYSTEM;
 		break;
 	    }
+
+            case 3:
+            {
+                int i=0,j;
+                char * b;
+                //printk("demande de write...\n");
+
+                while(i<disque_a.nb)
+                {
+                    b=disque_a.buf;
+		    b+=i;
+					  
+		    
+		    get_cr3(disque_a.p->context->cr3);
+		    memcpy(bu,b,((disque_a.nb-i)<1000)?(disque_a.nb-i):1000);
+		    get_system_cr3();
+							   
+		    j=writef(((Vortex*)disque_a.p->fichier[disque_a.fd]->data),bu,((disque_a.nb-i)<1000)?(disque_a.nb-i):1000);
+                    if (j==0) break;
+                    i+=j;
+
+                    // printk("ecriture de %d octet a partir de %x\n",j,b) ;
+                }
+
+                disque_a.retour=i;
+                disque_a.p->state=SYSTEM;
+                break;
+            }
+ 
 	    case 5:
 	    {
 		char * buf;
