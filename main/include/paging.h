@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.4 2004/06/24 13:52:47 rmp91 Exp $ */
+/* $Id: paging.h,v 1.5 2004/06/25 14:21:43 rmp91 Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
@@ -20,6 +20,8 @@ typedef uint32_t pg_entry_t;
 
 /* Allocate virtual page. 0 on success, -1 on error */
 int page_alloc (pg_entry_t **pg_dir, void *virt_page);
+/* Allocate virtual page. 0 on success, -1 on error */
+int page_alloc2 (pg_entry_t **pg_dir, void *virt_page, void **phys_page);
 /* Allocates a page, use any virtual address available.
  * If phys_page != NULL, copy address of physical in  */
 void *page_alloc_any (pg_entry_t **pg_dir, void **phys_page);
@@ -43,8 +45,10 @@ void page_unshare (pg_entry_t **pg_dir, void *page);
 void page_add_flags (pg_entry_t **pg_dir, void *page, int flags);
 /* Remove flags from page with logical AND */
 void page_rm_flags (pg_entry_t **pg_dir, void *page, int flags);
+/* Map a physical page at a given virtual address */
+int page_map (pg_entry_t **pg_dir, void *phys_addr, void *virt_addr);
 /* Map a physical at the first free virtual location */
-void *page_map (pg_entry_t **pg_dir, void *page);
+void *page_map_any (pg_entry_t **pg_dir, void *page);
 /* Unmap a virtual page. Remove entry but keeps physical page allocated */
 void page_unmap (pg_entry_t **pg_dir, void *page);
 

@@ -8,6 +8,15 @@
 #include <mem.h>
 #include <string.h>
 
+/* While working... */
+#ifdef NEWMM
+#undef NEWMM
+#endif
+
+#ifdef NEWMM
+#include <paging.h>
+#endif
+
 struct cr3stack
 {
   int cr3place;
@@ -95,16 +104,24 @@ struct Space * mm_create_space(int max_section)
       max_free++;
     }
   s->cr3 = s->cr3place*0x2000 + 0x100000;
+  #ifndef NEWMM
   // allocate this cr3, and the tt
   s->phys_cr3 = kpage_alloc((void *)s->cr3, 0);
   s->phys_meminfo = kpage_alloc((void *)s->cr3 + 0x1000, 0);
+  #else
+  page_alloc2 ((pg_entry_t **) KERNEL_PG_DIR, (void *) s->cr3, (void **) &(s->phys_cr3));
+  #endif
   return s;
 }
 
 int mm_delete_space(struct Space * uspace)
 {
+  #ifndef NEWMM
   kpage_free((void *)uspace->cr3, 0);
   kpage_free((void *)uspace->cr3 + 0x1000, 0);
+  #else
+  page_free ((pg_entry_t **) KERNEL_PG_DIR, (void *) (uspace->cr3));
+  #endif
   kfree(uspace);
   return 0;
 }
@@ -128,7 +145,11 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 	  uspace->cur_section++;
 	  for(i = 0; i < size; i++)
 	    {
+	      #ifndef NEWMM
 	      if((m = kpage_alloc(base + i*0x1000, uspace->cr3)) == -1)
+	      #else
+              if ((page_alloc2 ((pg_entry_t **) KERNEL_PG_DIR, (void *) (i * 0x1000), (void **) &m))) 
+              #endif
 		{
 		  return -1;
 		}
