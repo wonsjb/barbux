@@ -128,7 +128,7 @@ static int put_in_table(unsigned int ip,struct adresse_mac mac, unsigned int tim
     }
 }
 
-struct adresse_mac ip2mac(unsigned int ip)
+struct adresse_mac ip2mac(unsigned int ip,struct eth_dev * dev)
 {
     struct arp_entry * arp;
     
@@ -146,8 +146,10 @@ struct adresse_mac ip2mac(unsigned int ip)
         dem->ip = ip;
 
         add_to_liste(dem);
-
+        who_has(ip, dev);
+	//printk("dodo\n");
         go_to_sleep(1000);
+	//printk("fin\n");
     }
     
     remove_from_liste(dem);

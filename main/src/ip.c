@@ -134,9 +134,10 @@ int ip_new(struct eth_dev * hdev, unsigned char* buf)
     unsigned short taille_ip;
     unsigned short csav, csap;
     struct paquet_ip * buf_ip = (struct paquet_ip *)buf;
-    int ip_source;
+    unsigned int ip_source, ip_dest;
     struct ip_dev * dev;
     ip_source = buf_ip->ip_source;
+    ip_dest=buf_ip->ip_dest;
     printk("paquet ip\n");
 
     taille = res_to_intel(buf_ip->lg_totale);
@@ -152,9 +153,10 @@ int ip_new(struct eth_dev * hdev, unsigned char* buf)
 
 // printk("checksum reçut :%x  calculé :%x longueur:%d\n",csav,csap,taille_ip);
 // printk("%x %x %d\n",buf_ip->lg_entete,buf_ip->version,sizeof(struct paquet_ip));
-    if(is_attached(hdev,ip_source)==1)
+    //printk("ip_source : %x hdev: %x\n",ip_source,hdev->ip);
+    if(is_attached(hdev,ip_dest)==1)
     {
-	dev=get_device(hdev,ip_source);
+	dev=get_device(hdev,ip_dest);
         switch(buf_ip->protocole)
 	{
 	    case ICMP_PROTOCOL:
@@ -205,8 +207,9 @@ int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protoc
 
     memcpy(buffer_ip, &tmp, sizeof(struct paquet_ip));
     memcpy(buffer_ip+sizeof(struct paquet_ip),buf, 0x0800);
-   
-    mac = ip2mac(ip);
+//printk("avant ip2mac :ip %x\n",ip);
+    mac = ip2mac(ip,dev->eth);
+//printk("apres  ip2mac \n");
 	
     send_paquet(dev->eth,buffer_ip, MIN(1000,taille)+sizeof(struct paquet_ip),mac,0x0800);
     
