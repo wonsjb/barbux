@@ -13,6 +13,32 @@ LINKFLAGS = -m elf_i386 -Ttext 0x10200 -N -e stext
 
 all: libb Shell Applications bochs
 
+mrproper:
+	@co -f -q *,v
+	@cd LibB && co -f -q *,v
+	@cd LibB/include && co -f -q *,v
+	@cd LibB/src && co -f -q *,v
+	@cd app && co -f -q *,v
+	@cd app/colors && co -f -q *,v
+	@cd app/compteur && co -f -q *,v
+	@cd app/obs && co -f -q *,v
+	@cd app/pagetest && co -f -q *,v
+	@cd app/skel && co -f -q *,v
+	@cd app/testjb && co -f -q *,v
+	@cd doc && co -f -q *,v
+	@cd doc/lan && co -f -q *,v
+	@cd doc/lan2 && co -f -q *,v
+	@cd doc/lan2/lanfin && co -f -q *,v
+	@cd include && co -f -q *,v
+	@cd shell && co -f -q *,v
+	@cd src && co -f -q *,v
+	@cd src/bz2 && co -f -q *,v
+	@cd tmp && co -f -q *,v
+	@cd tmp/d7r && co -f -q *,v
+	@cd utils && co -f -q *,v
+	@cd utils/src && co -f -q *,v
+	@mkdir -p obj LibB/obj $(KERREP)
+	@make clean
 
 libb: 
 	make -C LibB
@@ -30,7 +56,11 @@ clean:
 	rm -f $(KERREP)*
 	rm -f $(OBJREP)*
 	rm -f $(TMPREP)d7
+	rm -f $(SRCREP)*.o
 	make -C src/bz2 clean
+	make -C LibB clean
+	make -C shell clean
+	make -C app clean
 
 ftp: tarball
 	scp ../barbux.tar.bz2 wons@ulysse.iie.cnam.fr:~/html/barbux/barbux.tar.bz2
