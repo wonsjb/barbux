@@ -1,17 +1,17 @@
-# $Id: Makefile,v 1.16 2004/07/11 10:19:06 barbux Exp $
+# $Id: Makefile,v 1.17 2004/07/12 08:26:14 rmp91 Exp $
 
 SUBDIRS=lib app kernel
 
-.PHONY: all subdirs ${SUBDIRS} barbux
+.PHONY: all subdirs ${SUBDIRS} barbux bochs
 
-all: subdirs barbux
+all: bochs
 
 subdirs: ${SUBDIRS}
 
 ${SUBDIRS}:
 	make -C $@
 
-barbux:
+barbux: subdirs
 	cp -f utils/d7 tmp/d7
 	utils/d7mont kernel/vmbarbux kernel 
 	utils/d7mont app/shell/shellbin shell
@@ -43,7 +43,9 @@ barbux:
 	utils/d7mont app/compteurbin data/test/compteur
 	utils/d7mont app/e2infobin e2info
 	utils/d7mont app/fdiskbin fdisk
-	utils/bootcpy kernel/boot/boot tmp/d7        
+	utils/bootcpy kernel/boot/boot tmp/d7
+
+bochs: barbux
 	cp tmp/d7 ~/.bochs/kernelimage.fd0
 	bochs -q 	
 

@@ -1,11 +1,11 @@
-# $Id: flags.mk,v 1.2 2004/07/11 10:19:14 barbux Exp $
+# $Id: flags.mk,v 1.3 2004/07/12 08:26:15 rmp91 Exp $
 
 TOPDIR?=..
 INCLUDE_DIR?=${TOPDIR}/include
 
-CFLAGS=-DNEWMM -Wall -pipe -fno-builtin #-fno-zero-initialized-in-bss
+CFLAGS=-Wall -pipe -fno-builtin #-fno-zero-initialized-in-bss
 AS=as
-AS_FLAGS=-D__ASSEMBLY__ -DNEWMM
+AS_FLAGS=-D__ASSEMBLY__
 AS86=as86
 AS86_FLAGS=
 AR=ar
