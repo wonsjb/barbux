@@ -228,6 +228,22 @@ int do_mount(int mount)
 {
 }
 
+int do_socket(int type, unsigned short port)
+{
+    int i;
+    get_system_cr3();
+    i=get_first_libre(current->fichier);
+    if (i==-1)
+    {
+	get_user_cr3();
+	return -1;
+    }
+    
+    i=socket_create(type, port);
+    get_user_cr3();
+    return i;
+}
+
 int do_open(char * file, int type)
 {
     int i;
@@ -698,4 +714,4 @@ int do_ioctl(int fd,int call,void * param)
     get_user_cr3();
     return i;
 }
- 
+

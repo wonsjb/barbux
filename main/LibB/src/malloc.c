@@ -25,6 +25,7 @@ void * malloc(int size)
   current = START_ADDR;
   
   result = page_alloc((void *)START_ADDR);
+
   if(result > 0x1000)
     {
       // Le Heap était vide. Donc on écrit la structure de démarrage

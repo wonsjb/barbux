@@ -13,6 +13,20 @@ file_mutex creer_file_mutex()
     return(f);
 }
 
+int destroy_file_mutex(file_mutex f)
+{
+    struct process * proc;
+    while(!file_vide_mutex(f))
+    {
+	proc = dernier_mutex(f);
+	defiler_mutex(f);
+	wake(proc->pid);
+    }
+    kfree_mutex(f);
+    return 0;
+}
+	
+
 /*file_vide(mafile) */
 int file_vide_mutex(file_mutex f)
 {
@@ -100,9 +114,8 @@ int mutex_destroy(mutex_t mutex)
     
     state=current->state;
     current->state=UNINTERRUPTIBLE;
+    destroy_file_mutex(mutex->wait);
     kfree_mutex(mutex);
-
-
     current->state=state;
     return 0;
     

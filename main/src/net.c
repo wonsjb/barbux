@@ -35,7 +35,7 @@ void decode_paquet(struct eth_dev * dev,unsigned char * buf, int taille)
 	if(pack->protocol == 0x0008)
 	{
 	    i=((taille_ip(buf+ptr)&0xff00)+0x100);
-	    ip_new(dev, buf+ptr+4+6+6+2);
+	    ip_new_safe(dev, buf+ptr+4+6+6+2);
 	    nb-=i;
 	    ptr+=i;
 	    continue;

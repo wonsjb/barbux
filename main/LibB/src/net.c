@@ -11,3 +11,8 @@ int netraw(int ip, char * data, int length)
 {
   return sys_netraw(ip, data, length);
 }
+
+int socket(int type, unsigned short port)
+{
+    return sys_socket(type, port);
+}

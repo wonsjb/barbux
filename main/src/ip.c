@@ -3,6 +3,7 @@
 #include<arp.h>
 #include <file.h>
 #include <process.h>
+#include <stdio.h>
 
 // Pile des appels IP
 struct demande_ip
@@ -15,7 +16,15 @@ struct demande_ip
 };
 
 static int pid_gestion_ip;
+static int pid_gestion_ip_recv;
 static file file_ip;
+static file file_ip_recv;
+
+struct ip_recv
+{
+    struct eth_dev * hdev;
+    unsigned char* buf;
+};
 
 
 static unsigned short cksum(unsigned short * addr, int len) 
@@ -181,7 +190,7 @@ int ip_new(struct eth_dev * hdev, unsigned char* buf)
 		new_tcp(buf + taille_ip*4, taille - taille_ip*4);
 	    break;
 	    case UDP_PROTOCOL:
-		new_udp(buf + taille_ip*4, taille - taille_ip*4);
+		new_udp(buf + taille_ip*4, taille - taille_ip*4,dev,buf_ip->ip_source);
 	    break;
 	}
     } else
@@ -261,6 +270,98 @@ unsigned int get_ip_str(char * ip)
     return i;
 }
 
+static unsigned char ** _ip_buffer;
+static char * _state_ip_buffer;
+static struct ip_recv * _ip_recv;
+static int _nb_ip_buffer;
+
+#define IP_FREE 0
+#define IP_USED 1
+
+int init_ip_buffer(int nb)
+{
+    int i;
+    _ip_buffer=(unsigned char **) kalloc(nb*sizeof(char*));
+    _nb_ip_buffer = nb;
+    _state_ip_buffer = (char *) kalloc(nb*sizeof(char));
+    _ip_recv = (struct ip_recv *) kalloc(nb*sizeof(struct ip_recv));
+
+    for(i=0;i<nb;i++)
+    {
+	_ip_buffer[i]=(unsigned char *) kalloc(0x10000);
+	_state_ip_buffer[i]=IP_FREE;
+    }
+    return 0;
+}
+	
+    
+    
+
+unsigned char * get_ip_buffer(struct ip_recv ** str)
+{
+    int i;
+    for(i=0;i<_nb_ip_buffer;i++)
+    {
+	if (_state_ip_buffer[i]==IP_FREE)
+	{
+	    _state_ip_buffer[i]=IP_USED;
+	    *str = &(_ip_recv[i]);
+	    return _ip_buffer[i];
+	}
+    }
+    return NULL;
+}
+
+int free_ip_buffer(unsigned char* buff)
+{
+    int i;
+    for(i=0;i<_nb_ip_buffer;i++)
+    {
+	if (_ip_buffer[i]==buff)
+	{
+	    _state_ip_buffer[i]=IP_FREE;
+	    return 0;
+	}
+    }
+    return -1;
+}
+
+void gestion_ip_recv()
+{
+    struct ip_recv * recv;
+    while(1)
+    {
+	recv=(struct ip_recv *) file_read(file_ip_recv);
+	ip_new(recv->hdev, recv->buf);
+	free_ip_buffer(recv->buf);
+    }
+}
+
+int ip_new_safe(struct eth_dev * hdev, unsigned char* buf)
+{
+    struct ip_recv * recv;
+    unsigned char * buff;
+
+    buff = get_ip_buffer(&recv);
+
+    if(buff == NULL) return 0;   // plus de place? c pe un flood, on ignore ...
+
+    recv->hdev=hdev;
+
+    memcpy(buff,buf,0x10000);
+
+    recv->buf = buff;
+
+    file_write(file_ip_recv,recv);
+
+    return 0;
+}
+    
+    
+    
+    
+    
+
 void gestion_ip()
 {
   struct demande_ip * demande;
@@ -287,12 +388,16 @@ void gestion_ip()
 
 int init_ip()
 {
-    char * stack;
+    char * stack,*stack2;
     buffer_ip=kalloc(0x2000);
   //  printk("buffer_ip: %x\n", buffer_ip);
     // A FAIRE : trouver le bug du kalloc: ça foire pour *4
     stack = (char*) kalloc(4096*4);
+    stack2 = (char*) kalloc(4096*4);
     file_ip = creer_file();
+    file_ip_recv = creer_file();
+    init_ip_buffer(50);  // avec 50 buffers ip, ya de quois voir venir ...
+    
     //printk("stack: %x\n", stack);
   //  printk("Je suis sorti\n");
 
@@ -300,6 +405,7 @@ int init_ip()
     if(stack == 0) goto nomem;
 
     pid_gestion_ip = kernel_thread(gestion_ip, stack+4090*4);
+    pid_gestion_ip_recv = kernel_thread(gestion_ip_recv, stack2+4090*4);
 
     if (init_tcp()<0) goto notcp;
     if (init_udp()<0) goto noudp;

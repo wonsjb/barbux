@@ -10,6 +10,12 @@ int main()
   char c;
   char d='+';
 
+  char * bss = 0x01003814;
+
+  for(i=0;i<28;i++)
+  {
+      bss[i]=0;
+  }
   
   printf("Calculatrice - Barbux\n\nEntrer un calcul :\n");
  

@@ -176,9 +176,9 @@ int arp_new(struct eth_dev * dev,unsigned char* buf)
   struct paquet_arp * ptr;
     struct demande_arp * ptr2;
     int i;
-    printk("buf: %x\n", buf);
+//    printk("buf: %x\n", buf);
     ptr=(struct paquet_arp *)buf;
-    printk("rep:%d\n", ptr->req_rep);
+//    printk("rep:%d\n", ptr->req_rep);
 //    printk("paquet arp !!!\n");
 
     if(ptr->req_rep==REQUETE)

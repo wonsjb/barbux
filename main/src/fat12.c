@@ -954,7 +954,7 @@ int write_fat_12(void * dest, int nb, struct fichier * fich)
 
 }
 
-int close_fat_12(void * dest, int nb, struct fichier * fich)
+int close_fat_12(struct fichier * fich)
 {
 }
 

@@ -1,15 +1,195 @@
 #include<ip.h>
+#include <process.h>
+#include <udp.h>
+#include <stdio.h>
 
+static unsigned short cksum(unsigned short * addr, int len)
+{
+    int nleft = len;
+    int sum = 0;
+    unsigned short *w = addr;
+    unsigned short answer = 0;
+
+    while (nleft >1)
+    {
+        sum = sum + *w++;
+        nleft = nleft - 2;
+    }
+
+    if (nleft == 1)
+    {
+        *(unsigned char *) (&answer) = * (unsigned char *) w;
+        sum = sum + answer;
+    }
+
+    sum = (sum >> 16) + (sum & 0xffff);
+    sum = sum + (sum >> 16);
+    answer = ~sum;
+
+    return answer;
+}
+
+
+static inline unsigned short ip_fast_csum(unsigned char * iph,unsigned int ihl)
+{
+        unsigned int sum;
+    
+        __asm__ __volatile__(
+            "movl (%1), %0      ;\n"
+            "subl $4, %2        ;\n"
+            "jbe 2f             ;\n"
+            "addl 4(%1), %0     ;\n"
+            "adcl 8(%1), %0     ;\n"
+            "adcl 12(%1), %0    ;\n"
+"1:         adcl 16(%1), %0     ;\n"
+            "lea 4(%1), %1      ;\n"
+            "decl %2            ;\n"
+            "jne 1b             ;\n"
+            "adcl $0, %0        ;\n"
+            "movl %0, %2        ;\n"
+            "shrl $16, %0       ;\n"
+            "addw %w2, %w0      ;\n"
+            "adcl $0, %0        ;\n"
+            "notl %0            ;\n"
+"2:                             ;\n"
+        /* Since the input registers which are loaded with iph and ipl
+           are modified, we must also specify them as outputs, or gcc
+           will assume they contain their original values. */
+        : "=r" (sum), "=r" (iph), "=r" (ihl)
+        : "1" (iph), "2" (ihl));
+        return(sum);
+}
+
+static unsigned short htons(unsigned short port)
+{
+    unsigned short p;
+    p=(((port&0xff)<<8)&0xff00)|(((port&0xff00)>>8)&0xff);
+    return p;
+}
+
+static struct udp_request * list_udp_request;
+
+int init_list_udp_request()
+{
+    list_udp_request=NULL;
+}
+
+int add_udp_request(struct udp_request * token)
+{
+    // insertion en tête
+    
+    token->next = list_udp_request;
+    list_udp_request = token;
+}
+
+int remove_udp_request(struct udp_request * token)
+{
+    struct udp_request * tmp = list_udp_request;
+    struct udp_request * tmp2 = NULL;
+    while(tmp!=NULL)
+    {
+	if (tmp==token)  //trouvé!
+	{
+	    if(tmp2==NULL)   // c'est le premier que l'on enlève
+	    {
+		list_udp_request = tmp->next;
+		return 0;
+	    }		// sinon, tmp2 pointe sur celui avant tmp
+	    tmp2->next = tmp->next;
+	    return 0;
+	}
+	tmp2=tmp;
+	tmp = tmp->next;
+    }
+    return -1;  // not found
+}
+
+static struct udp_request * get_udp_request(unsigned short port)
+{
+    struct udp_request * tmp = list_udp_request;
+    while(tmp!=NULL)
+    {
+	if (tmp->port==port)  //trouvé!
+	{
+	    return tmp;
+	}
+	tmp = tmp->next;
+    }
+    return NULL; // pas trouvé
+}
+
+static int nb_udp_drop;
 
 // fonction de callback appelée par le noyeau quand un paquet udp est arrivé
-int new_udp(unsigned char * buf, int taille)
+int new_udp(unsigned char * buf, int taille,struct ip_dev * dev, unsigned int ipsource)
 {
-    printk("paquet udp\n");
+    struct entete_udp * entete;
+    struct udp_request * req;
+    struct paquet_udp * paquet;
+    unsigned short av, ap;
+  //  struct udp_cksum * ck;
+    unsigned char * ck;
+//    printk("paquet udp\n");
+
+    ck = (buf-8);
+    
+    entete = (struct entete_udp *) buf;
+
+    av = entete->checksum;
+    entete->checksum = 0;
+/*
+    ck.ip_source = ipsource;
+    ck.ip_dest = dev->ip;
+    ck.zero = 0;
+    ck.proto = 17;
+    ck.taille = htons(htons(entete->longueur));
+    ck.port_source =  entete->port_source;
+    ck.port_dest =  entete->port_dest;
+    ck.longueur =  entete->longueur;
+    ck.checksum =  entete->checksum;
+*/ 
+    
+    
+    
+//    printk("ip : %x %x %d %d %d %d %d %d %d \n",ck.ip_source,ck.ip_dest,ck.zero,ck.proto,htons(ck.taille),htons(ck.port_source),htons(ck.port_dest),htons(ck.longueur),ck.checksum);
+    
+//    ap = ip_fast_csum(ck,htons(entete->longueur)/4+2);
+//    ap = cksum(&ck,htons(entete->longueur)+8);
+
+//    printk("av = %x  ap = %x\n",av,ap);
+
+//    printk("t %d from %d to %d cksum %x\n",htons(entete->longueur)-8,htons(entete->port_source),htons(entete->port_dest),entete->checksum);
+
+    req = get_udp_request(htons(entete->port_dest));
+    
+    if (req==NULL) 
+    {
+	nb_udp_drop++;
+	printk("dropped ... (%d times)\n",nb_udp_drop);
+	return -1; // drop si le port n'est pas connu
+    }
+    
+    paquet = (struct paquet_udp *) kalloc(sizeof(struct paquet_udp) + htons(entete->longueur)-8);
+    
+    
+    paquet->taille = htons(entete->longueur)-8;
+    paquet->port = htons(entete->port_source);
+    paquet->ip = ipsource;
+    
+    memcpy(paquet->data,buf+8,htons(entete->longueur)-8);
+
+//    printk("je vais writer");
+    file_write(req->sock->file_udp,paquet);
+//    printk("   fait !!!\n");
+    
+    
     return 0;
 }
 
 int init_udp()
 {
+    nb_udp_drop=0;
+    init_list_udp_request();
     return 0;
 }
 
@@ -17,3 +197,98 @@ int kill_udp()
 {
     return 0;
 }
+
+static char rw_buffer[256];
+#define MIN(a,b) (a<b)?a:b
+
+int read_udp(void * dest, int nb, struct fichier * fich)
+{
+    struct udp_socket * sock;
+    struct paquet_udp * paquet;
+    char * buf;
+    int i,j,pos;
+    sock = (struct udp_socket *) fich->data;
+
+    paquet = file_read(sock->file_udp);
+
+    
+
+    i=MIN(nb,sizeof(struct paquet_udp) - 4 + paquet->taille);
+    buf = (unsigned char *) paquet;
+    pos=0;
+    
+    while(i>0)
+    {
+	j=MIN(i,256);
+//	printk("j: %d\n",j);
+	memcpy(rw_buffer,buf+pos,j);
+	get_cr3(current->context->cr3);
+	memcpy(dest+pos,rw_buffer,j);
+	get_system_cr3();
+	i-=j;
+	pos+=j;
+    }
+
+    return j;
+
+}
+
+int write_udp(void * dest, int nb, struct fichier * fich)
+{
+    
+}
+
+int close_udp(struct fichier * fich)
+{
+    struct udp_socket * sock;
+    struct udp_request * req;
+
+    sock = (struct udp_socket *) fich->data;
+    
+    req = sock->request;
+
+    remove_udp_request(req);
+    kfree(req);
+
+    destroy_file(sock->file_udp);
+    kfree(sock);
+}
+
+int ioctl_udp(int call, void * param,struct fichier * fich)
+{
+/*    switch(call)
+    {
+	case SIOCINQ:
+	    // *param = taille du prochain paquet dans la queue
+
+	case SIOCOUTQ:
+	    // *param = nombre d'octets dans la queue de sortie
+    }*/
+}
+
+int open_sock_udp(struct fichier * fich,unsigned short port)
+{
+    struct udp_socket * sock;
+    struct udp_request * req;
+    req = get_udp_request(port);
+    if(req != NULL)
+    {
+	return -1;
+    }
+
+   // printk("requete UDP, port %d\n",port);
+    sock = (struct udp_socket *) kalloc(sizeof(struct udp_socket));
+    fich->read = read_udp;
+    fich->write = write_udp;
+    fich->close = close_udp;
+    fich->ioctl = ioctl_udp;
+    sock->file_udp = creer_file();
+    fich->data = sock;
+    req = (struct udp_request *) kalloc(sizeof(struct udp_request));
+    req->port=port;
+    req->sock = sock;
+    sock->request=req;
+    add_udp_request(req);
+    return 0;
+}
+

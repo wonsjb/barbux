@@ -455,6 +455,7 @@ system_calls:
     .long do_wait			/* 35 */
     .long do_rawip
     .long do_ioctl
+    .long do_socket
 fin_system_calls:
 
 

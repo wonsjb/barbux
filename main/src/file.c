@@ -14,6 +14,19 @@ file creer_file()
     return(f);
 }
 
+int destroy_file(file f)
+{
+    while(!file_vide(f))
+    {
+	defiler_unsafe(f);
+    }
+    mutex_destroy(f->mutex);
+    mutex_destroy(f->queue);
+    kfree(f);
+    return 0;
+}
+    
+
 /*file_vide(mafile) */
 int file_vide(file f)
 {
