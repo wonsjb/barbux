@@ -67,15 +67,13 @@ struct e820_map {
 };
 
 struct mem_info {
-	uint32_t lowmem;	/* Low memory size, given by int 0x15, func 0x801 */
-	uint32_t highmem;	/* High memory size, given by int 0x15, func 0x801 */
+	uint32_t lowmem;	/* Low memory size */
+	uint32_t highmem;	/* High memory size */
 	struct e820_map map;	/* Memory map given by int 0x15, func 0xe820 */
-	uint16_t old_mem_size;	/* RAM size using old int 0x15, func 0x88 */
 	uint32_t phys_pages;	/* Total physical pages */
 	uint32_t avail_pages;	/* Currently available pages */
+	uint16_t src;		/* Where did meminfo comes ? */
 };
-
-
 
 /* Saved data from real mode */
 struct realdata {
@@ -83,6 +81,8 @@ struct realdata {
 	struct e820_entry e820[MAX_E820_ENTRIES];
 	uint32_t e801_low_sz;
 	uint32_t e801_high_sz;
+	uint32_t old_low_sz;
+	uint32_t old_high_sz;
 };
 
 extern struct mem_info minfo;

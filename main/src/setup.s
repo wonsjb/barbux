@@ -57,10 +57,10 @@ e820_bcl:
     mov edx, #SMAP		; Memory map 
     mov ecx, #20		; Entry size (8 + 8 + 4) bytes 
     int #0x15			; Here we go! 
-    jc e820_error		; Failed 
+    jc e820_fail		; Failed 
     
     cmp eax, #SMAP		; Should return "SMAP" if success 
-    jne e820_error
+    jne e820_fail
     
     pop cx
     cmp cl, #MAX_E820_ENTRIES	; Last ? 
@@ -73,7 +73,7 @@ e820_bcl:
     jne e820_bcl
     jmp e820_end    
 
-e820_error:
+e820_fail:
     xor cx, cx
 
 e820_end:
@@ -102,6 +102,8 @@ e801_res:
     jne e801_cxdx
     cmp dx, #0
     jne e801_cxdx
+    cmp bx, #0
+    je e801_cxdx		; No data, save 0 (error)
     mov cx, ax
     mov dx, bx
 
@@ -112,6 +114,19 @@ e801_cxdx:
     stosd
 
     mov ax, dx
+    shl eax, #6			; 64k units
+    stosd
+
+
+old_meminfo:
+    int #0x12
+    and eax, #0x0000ffff
+    stosd
+
+    xor ax, ax
+    mov ah, #0x88
+    int #0x15
+    and eax, #0x0000ffff
     stosd
 
 pic:
