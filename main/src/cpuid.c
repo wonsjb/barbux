@@ -1,4 +1,4 @@
-/* $Id: cpuid.c,v 1.3 2004/07/05 07:41:30 rmp91 Exp $
+/* $Id: cpuid.c,v 1.4 2004/07/06 13:20:44 rmp91 Exp $
  *
  * CPU Identification routines
  * 
@@ -18,8 +18,14 @@ static const char *features[32] = { "FPU", "VME", "DE", "PSE", "TSC", "MSR", "PA
 				NULL, "DS", "ACPI", "MMX", "FXSR", "SSE", "SSE2", "SS", "HTT", "TM", NULL, "PBE"
 				};
 
-static const char *features2[32] = { "SSE3", NULL, NULL, "MONITOR", "DS-CPL", NULL, NULL, "EIST", "TM2", NULL,
+static const char *intel_features2[32] = { "SSE3", NULL, NULL, "MONITOR", "DS-CPL", NULL, NULL, "EIST", "TM2", NULL,
 				"CID", NULL, NULL, NULL, "xPTR", NULL,
+				};
+
+static const char *amd_features2[32] = { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+				NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, "MP",
+				"NX", NULL, "AMDMMX", NULL, NULL, NULL, NULL, NULL, NULL, "LM",
+				"3DNOW2", "3DNOW"
 				};
 
 static const char *intel_486[] = {
@@ -70,6 +76,48 @@ static const char *intel_p4[] = {
 		"Pentium 4 (Foster)"
 };
 
+
+static const char *amd_486[] = {
+		"Am486 or Am5x86"
+};
+
+static const char *amd_k56[] = {
+		"K5 Model 0",
+		"K5 Model 1",
+		"K5 Model 2",
+		"K5 Model 3",
+		NULL,
+		NULL,
+		"K6 Model 6",
+		"K6 Model 7",
+		"K6-2",
+		"K6-III"
+};
+
+static const char *amd_k7[] = {
+		NULL,
+		"Athlon Model 1",
+		"Athlon Model 2",
+		"Duron Model 3",
+		"Athlon Model 4",
+		NULL,
+		"Athlon MP, Athlon XP, Duron or Mobile Athlon 4",
+		"Duron or Mobile Duron Model 7",
+		"Athlon XP or Athlon MP Model 8",
+		NULL,
+		"Athlon XP-M, Athlon MP-M, Athlon XP or Athlon MP" 
+};
+
+static const char *amd_64[] = {
+	NULL,
+	NULL,
+	NULL,
+	NULL,
+	"Athlon 64",
+	"Opteron"
+};
+
+
 void identify_cpu (void)
 {
 	memset (&cpuinfos, 0, sizeof (struct cpuinfo));
@@ -105,12 +153,15 @@ void use_cpuid (void)
 
 	do_cpuid (0x0, regs);
 
-	cpuinfos.max_cpuid = (uint8_t) regs[0];
+	cpuinfos.max_cpuid = (uint8_t) (regs[0] & 0xff);
 
 	p = (uint32_t *) &(cpuinfos.vendor_str);
 	*p++ = regs[1];
 	*p++ = regs[3];
 	*p++ = regs[2];
+
+	do_cpuid (0x80000000, regs);
+	cpuinfos.max_ext_cpuid = (uint8_t) (regs[0] & 0xff);
 
 	if (cpuinfos.max_cpuid >= 1) {
 		do_cpuid (0x1, regs);
@@ -118,19 +169,22 @@ void use_cpuid (void)
 		cpuinfos.stepping = regs[0] & 0xf;
 		cpuinfos.model = (regs[0] >> 4) & 0xf;
 		cpuinfos.family = (regs[0] >> 8) & 0xf;
-		cpuinfos.type = (regs[0] >> 12) & 0x3;
+		
 		cpuinfos.x86 = cpuinfos.family;
 		
 		cpuinfos.features = regs[3];
-		cpuinfos.features2 = regs[2];
 
 		cpuinfos.brand_id = regs[1] & 0xff;
 		cpuinfos.cflush_sz = (regs[1] >> 8) & 0xff;
-		cpuinfos.ht_count = (regs[1] >> 16) & 0xff;
 		cpuinfos.apic_id = (regs[1] >> 24) & 0xff;
 
 		if (!strcmp (cpuinfos.vendor_str, "GenuineIntel")) {
+			cpuinfos.vendor = CPU_VENDOR_INTEL;
 			cpuinfos.vendor_name = "Intel";
+			cpuinfos.type = (regs[0] >> 12) & 0x3;
+			cpuinfos.ht_count = (regs[1] >> 16) & 0xff;
+			cpuinfos.features &= INTEL_FEAT_MASK;
+			cpuinfos.features2 = regs[2] & INTEL_FEAT2_MASK;
 
 			switch (cpuinfos.family) {
 				case 4:
@@ -149,6 +203,29 @@ void use_cpuid (void)
 					break;
 			};
 		}
+
+		else if (!strcmp (cpuinfos.vendor_str, "AuthenticAMD")) {
+			cpuinfos.vendor = CPU_VENDOR_AMD;
+			cpuinfos.vendor_name = "AMD";
+			cpuinfos.features &= AMD_FEAT_MASK;
+
+			switch (cpuinfos.family) {
+				case 4:
+					cpuinfos.model_name = amd_486[cpuinfos.model];
+					break;
+				case 5:
+					cpuinfos.model_name = amd_k56[cpuinfos.model];
+					break;
+				case 6:
+					cpuinfos.model_name = amd_k7[cpuinfos.model];
+					break;
+				case 15:
+					cpuinfos.model_name = amd_64[cpuinfos.model];
+					break;
+				default:
+					break;
+			}
+		}
 	}
 }
 
@@ -166,42 +243,65 @@ void print_cpuinfo (struct cpuinfo c)
 	if (c.max_cpuid >= 1) {
 		int i, count;
 		uint32_t val;
+		const char **feat_table;
 
 		printk ("CPU: Family %d, Model %d, Stepping %d\n", c.family, c.model, c.stepping);
+		printk ("CPU: Ext cpuid support: %d\n", c.max_ext_cpuid);
 
+		feat_table = features;
 		printk ("CPU: Features: ");
 		for (count = 15, i = 0, val = c.features; i < 32; i++, val >>= 1) {
-			if (!(val & 0x1) || !features[i])
+			if (!(val & 0x1) || !feat_table[i])
 				continue;
-			count += strlen (features[i]);
+			count += strlen (feat_table[i]);
 
 			if (count >= 80) {
 				printk ("\nCPU: Features: ");
-				count = 15 + strlen (features[i]);
+				count = 15 + strlen (feat_table[i]);
 			}
-			printk (features[i]);
+			printk (feat_table[i]);
 
 			printk (" ");
 			count++;
 		}
 
-		for (i = 0, val = c.features2; i < 32; i++, val >>= 1) {
-			if (!(val & 0x1) || !features2[i])
-				continue;
-			count += strlen (features2[i]);
+		if (cpuinfos.vendor == CPU_VENDOR_INTEL
+			|| cpuinfos.vendor == CPU_VENDOR_AMD) {
 
-			if (count >= 80) {
-				printk ("\nCPU: Features: ");
-				count = 15 + strlen (features2[i]);
+			switch (cpuinfos.vendor) {
+				case CPU_VENDOR_INTEL:
+					feat_table = intel_features2;
+					val = c.features2;
+					break;
+
+				case CPU_VENDOR_AMD:
+					feat_table = amd_features2;
+					val = c.features2 & AMD_FEAT2_MASK;
+					break;
+
+				default:
+					break;
 			}
-			printk (features2[i]);
 
-			printk (" ");
-			count++;
+			for (i = 0; i < 32; i++, val >>= 1) {
+				if (!(val & 0x1) || !feat_table[i])
+					continue;
+				count += strlen (feat_table[i]);
+
+				if (count >= 80) {
+					printk ("\nCPU: Features: ");
+					count = 15 + strlen (feat_table[i]);
+				}
+				printk (feat_table[i]);
+
+				printk (" ");
+				count++;
+			}
 		}
 		printk ("\n");
 
-		if (CPU_HAS_FEATURE (cpuinfos, CPUID_FEAT_HTT) && cpuinfos.ht_count > 0)
+		if (cpuinfos.vendor == CPU_VENDOR_INTEL &&
+			CPU_HAS_FEATURE (cpuinfos, CPUID_FEAT_HTT) && cpuinfos.ht_count > 0)
 			printk ("CPU: Intel Hyper Threading Technology: %d logical CPUs\n", cpuinfos.ht_count);
 	}
 }
