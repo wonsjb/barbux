@@ -100,18 +100,6 @@ int main()
   hd_desc = open(periph, 0);
   read(hd_desc, &s0, 512);
   close(hd_desc);
-  printf("ICI boudiou\n");
-  tmp = open("/devfs/hda1",1);
-  a[0] = 1;
-  a[1] = 1;
-  a[2] = 1;
-  a[3] = 1;
-  a[4] = 1;
-  a[5] = 1;
-  a[6] = 1;
-  a[0] = 1;
-  write(tmp,a ,512);
-  close(tmp);
 
   if(s0.part1.tete_debut == 0)
   {
