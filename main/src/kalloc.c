@@ -1,9 +1,10 @@
 #include "kalloc.h"
 #include "mem.h"
 #include <mutex.h>
+#include <console.h>
 
 // Implantation du heap
-#define START_ADDR 0x20000000
+#define START_ADDR (void*)0x20000000
 #define LIMIT 10000000
 #define FREE 0x1
 #define NULL 0x0
@@ -19,7 +20,7 @@ mutex_t mutex_mem;
 
 int init_kalloc()
 {
-    mutex_init(&mutex_mem,UNLOCKED);
+    return mutex_init(&mutex_mem,UNLOCKED);
 }
 
 
@@ -150,6 +151,7 @@ void * do_kalloc(int size,int mutex)
       current = current->next;
     }
     if(mutex==1) mutex_unlock(mutex_mem);
+    return NULL;
 }
 
 
@@ -275,6 +277,7 @@ void * kalloc2(int size)
       printk("coucou, %x %x\n", current, current->next);
       current = current->next;
     }
+  return NULL;
 }
 
 void do_kfree(void * p,int mutex);

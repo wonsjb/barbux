@@ -60,12 +60,12 @@ static inline int strncmp(char * a,char * b,int n)
 }
 
 
-static inline int memcpy(char * dest, char * src, int nb)
+static inline int memcpy(void * dest, void * src, int nb)
 {
     int i;
     for(i=0;i<nb;i++)
     {
-        dest[i]=src[i];
+        ((char*)dest)[i]=((char*)src)[i];
     }
     return i;
 }

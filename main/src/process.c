@@ -6,6 +6,7 @@
 #include <kalloc.h>
 #include <file.h>
 #include <string.h>
+#include <console.h>
 
 #define LATCH (1193180/HZ)
 
@@ -129,6 +130,8 @@ struct process * create_process(int kernel)
 
 static file file_process;
 
+int do_delete_process(int i);
+
 void process_garbage()
 {
     file_process = creer_file();
@@ -158,7 +161,7 @@ int do_delete_process(int i)
     tmp->suiv->prev=tmp->prev;
     detruire_fichier(tmp->fichier);
     if(tmp->pid >= 100)
-	FreeMemProcess(tmp->pid, tmp->meminfo);
+	FreeMemProcess(tmp->pid, (unsigned int)tmp->meminfo);
     kfree(tmp->context);
     if (tmp->pilesave!=NULL) kfree(tmp->pilesave);
     kfree(tmp);
@@ -348,10 +351,7 @@ int user_process(void * prog , int taille,int console)
 {
     struct process * p;
     struct MemProc M;
-    unsigned int * po;
-    unsigned int * r;
     struct process * save_current;
-    char  * a;
     int i;
 
     outb(inb_p(0x21)|0x01,0x21); // pas de timer pendant un kernel_thread
