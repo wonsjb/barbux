@@ -270,7 +270,9 @@ struct kalloc_header {
 
 struct heap_desc {
 	struct kalloc_header *start;
+	struct kalloc_header *end;
 	uint32_t size;
+	uint32_t max_free_size;
 	mutex_t mutex;
 } heap;
 
@@ -310,6 +312,9 @@ int kalloc_init (void)
 		page_table_alloc ((pg_entry_t **) KERNEL_PG_DIR, i + PAGE_DIR (HEAP_VIRT_ADDR));
 		pages_add_flags ((pg_entry_t **) KERNEL_PG_DIR, (void *) addr, PG_TABLE_ALLOC, PG_TABLE_ENTRIES);
 	}
+	
+	heap.end = heap.start;
+	heap.max_free_size = 0;
 
 	return mutex_init (&(heap.mutex), UNLOCKED);
 }
@@ -353,40 +358,43 @@ void *do_kalloc (int size, int flags)
 		mutex_lock (heap.mutex);
 
 	/* Ok now find a place */
-	
-	for (kh = heap.start; kh->next; kh = kh->next) {
-		int sz;
-		if (kh->flags & KALLOC_HEADER_USED)
-			continue;
+	if (size > heap.max_free_size)
+		kh = heap.end;
+	else {
+		for (kh = heap.start; kh->next; kh = kh->next) {
+			int sz;
+			if (kh->flags & KALLOC_HEADER_USED)
+				continue;
 
-		sz = (int) ((uint32_t) (kh->next)) - ((uint32_t) kh);
+			sz = (int) ((uint32_t) (kh->next)) - ((uint32_t) kh);
 
-		if (sz < size)
-			continue;
+			if (sz < size)
+				continue;
 
-		/* There is enough place here */
-		if (sz > size + KALLOC_MIN_SIZE) {
-			kh2 = (struct kalloc_header *) (((uint32_t) kh) + size);
+			/* There is enough place here */
+			if (sz > size + KALLOC_MIN_SIZE) {
+				kh2 = (struct kalloc_header *) (((uint32_t) kh) + size);
 
-			kh2->next = kh->next;
-			kh2->prev = kh;
-			kh2->next->prev = kh2;
-			kh->next = kh2;
+				kh2->next = kh->next;
+				kh2->prev = kh;
+				kh2->next->prev = kh2;
+				kh->next = kh2;
 
-			kh2->flags &= ~(KALLOC_HEADER_USED);
+				kh2->flags &= ~(KALLOC_HEADER_USED);
+			}
+			else
+				size = sz;
+
+			kh->flags |= KALLOC_HEADER_USED;
+
+			if (flags & KALLOC_ZEROFILL)
+				memset4 (kh + 1, 0, size - sizeof (struct kalloc_header));
+			
+			if (flags & KALLOC_LOCK)
+				mutex_unlock (heap.mutex);
+
+			return (void *) (kh + 1);
 		}
-		else
-			size = sz;
-
-		kh->flags |= KALLOC_HEADER_USED;
-
-		if (flags & KALLOC_ZEROFILL)
-			memset4 (kh + 1, 0, size - sizeof (struct kalloc_header));
-		
-		if (flags & KALLOC_LOCK)
-			mutex_unlock (heap.mutex);
-
-		return (void *) (kh + 1);
 	}
 
 	/* We are at end because we found no gap */
@@ -394,20 +402,22 @@ void *do_kalloc (int size, int flags)
 	end_page = PG_ENTRY_TO_ADDR (((uint32_t) kh) + size + sizeof (struct kalloc_header));
 	while (beg_page < end_page) {
 		beg_page += PAGE_SIZE;
+		if (page_used ((pg_entry_t **) KERNEL_PG_DIR, (void *) beg_page))
+			continue;
 		if (page_alloc ((pg_entry_t **) KERNEL_PG_DIR, (void *) beg_page))
 			panic ("do_kalloc(): unable to increase heap size");
 		minfo.heap_pages++;
 	}
-	
 
 	kh2 = (struct kalloc_header *)  (((uint32_t) kh) + size);
 
 	memset1 (kh2, 0, sizeof (struct kalloc_header));
 
-
 	kh2->prev = kh;
 	kh->next = kh2;
 	kh->flags |= KALLOC_HEADER_USED;
+
+	heap.end = kh2;
 
 	if (flags & KALLOC_ZEROFILL)
 		memset4 (kh + 1, 0, size - sizeof (struct kalloc_header));
@@ -422,6 +432,7 @@ void *do_kalloc (int size, int flags)
 void do_kfree (void *addr, int flags)
 {
 	struct kalloc_header *kh;
+	int size;
 
 	kh = (struct kalloc_header *) (((uint32_t) addr) - sizeof (struct kalloc_header));
 
@@ -434,8 +445,11 @@ void do_kfree (void *addr, int flags)
 	/* Entry seems ok */
 	kh->flags &= ~(KALLOC_HEADER_USED);
 
+	size = (int) (kh->next - kh);
+
 	if (kh->prev && !(kh->prev->flags & KALLOC_HEADER_USED)) {
 		/* Previous entry is empty too, merge */
+		size += (int) (kh - kh->prev);
 		kh->prev->next = kh->next;
 		if (kh->next)
 			kh->next->prev = kh->prev;
@@ -444,9 +458,13 @@ void do_kfree (void *addr, int flags)
 
 	if (kh->next && !(kh->next->flags & KALLOC_HEADER_USED) && kh->next->next) {
 		/* Next is empty, merge */
+		size += (int) (kh->next - kh);
 		kh->next = kh->next->next;
 			kh->next->prev = kh;
 	}
+
+	if (size > heap.max_free_size)
+		heap.max_free_size = size;
 
 	if (flags & KALLOC_LOCK)
 		mutex_unlock (heap.mutex);
