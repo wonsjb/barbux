@@ -607,7 +607,16 @@ int read_floppy(char * buff,int sector,int nb)
     motor = FALSE;
 		
 }
-    
+
+int write_floppy(char * buff,int sector,int nb)
+{
+    int i;
+    DrvGeom geometry;
+    for(i=0;i<nb;i++) write_block(sector+i,buff+512*i);
+    motoroff();
+    outb_p(0x0c,FDC_DOR);  /* turn off floppy motor */
+    motor = FALSE;
+}   
 
 int test_floppy(void)
 {

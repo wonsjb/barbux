@@ -30,6 +30,7 @@ int SecIndex;
 /****************************************/
 void init_floppy();
 void read_floppy(char *,int i,int nb);
+void write_floppy(char *,int i,int nb);
 
 
 /****************************************/
@@ -368,7 +369,7 @@ void LoadSecteur(Vortex * f, int num)
 
 void SaveSecteur(Vortex * f, int num)
 {
-  // write_floppy(f->secteur, num, 1);
+  write_floppy(f->secteur, num, 1);
   f->Dirty = 0;
 }
 
