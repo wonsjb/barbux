@@ -149,19 +149,13 @@ void schedule(struct process_context * old)
     struct process * p;
     current->time++;
     current->ttl--;
-    if(current->pid==1) text(0,"a");
     if (current->ttl<=0)
     {
-    if(current->pid==1) text(0,"c");
 	p=current->suiv;
 	while(p->state!=RUNNING && p->state !=SYSTEM) 
 	{
-    if(current->pid==1) printk("p = %x,p->pid = %d ",p,p->pid);
-    if(current->pid==1) printk("p->suiv = %x   ",p->suiv);
-	    
 	    if(p->state==SLEEPING)
 	    {
-    if(current->pid==1) text(0,"h");
 		if (p->tts <= jiffies) 
 		{
 		    p->state=RUNNING;
@@ -171,21 +165,18 @@ void schedule(struct process_context * old)
 	    if(p->state == MORT)
 	    {
 		struct process * p2=p->suiv;
-		if(current->pid==1) text(0,"e");
 		delete_process(p->pid);
 		p=p2;
 		continue;
 	    }
 	    p=p->suiv;
 	}
-    if(current->pid==1) text(0,"f");
 	
 	if (p->state==SYSTEM)
 	{
 	    p->state = RUNNING;
 	    resystem = 1;
 	}
-    if(current->pid==1) text(0,"b");
 	
 	p->ttl=p->priority;
 	memcpy((char*)current->context,(char*)old,sizeof(struct process_context));
@@ -195,7 +186,6 @@ void schedule(struct process_context * old)
 	//	if(current->pid != p->pid && (current->pid == 1 || p->pid == 1))
         // printk("Switch !!! %d -> %d time = %d jiffies = %d\n",current->pid,p->pid,current->time,jiffies);
 	current=p;
-	if(current->pid == 1) printk("Switch vers 1, esp = %x\n",current->context->esp);
     }
 }
 

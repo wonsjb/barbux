@@ -187,12 +187,6 @@ int openf(char * nom,Vortex ** vort)
   return (1);
 }
 
-void * getpile(int sexe)
-{
-    return (&sexe);
-}
-    
-
 int readf(Vortex * nf, char * data, int nb)
 {
   // On vérifie que le numéro est valide
@@ -217,49 +211,38 @@ int readf(Vortex * nf, char * data, int nb)
       int nbr = 0; // Nombre réel d'octets lus
       int nfc = nf->Current;
       int nfs = nf->CurSecteur;
-	
-      printk("Entrée dans readf\n");
-      
+
       // On gère le dépassement de taille...
       if(nb > nf->Taille - nf->Current)
 	{
 	  nb = nf->Taille - nf->Current;
 	}
 
-      printk("readf 1\n");
       while(nbr < nb)
-	{  
-	// Combien faut-il lire?
+	{
+	  // Combien faut-il lire?
 	  int NbALire = 512 - (nfc%512);
-	struct process * test = 0x200010d8;
-	  printk("boucle: nbr %d ,nb %d\n",nbr,nb);
+
 	  if(NbALire > nb - nbr)
 	    {
 	      NbALire = nb - nbr;
 	    }
-	  printk("avant memcopy, pid100 = %d\n",test->suiv->pid);
 	  memcopy(c, nf->secteur+(nfc%512), NbALire * sizeof(char));
-	  printk("apres memcopy, pid100 = %d\n",test->suiv->pid);
 	  // On passe au prochain secteur
 	  nfc += NbALire;
 	  if(nfc%512 == 0)
 	  {
-	      printk("avant GetNextSecteur %x\n",getpile(2));	
-	      nfs = GetNextSecteur(nfs-31)+31;
-	      printk("apres GetNextSecteur %x\n",getpile(2));	
+		nfs = GetNextSecteur(nfs-31)+31;
 		if(nfs >= 0xff8) 
 		  {
 		    return nbr;
 		  }
-	//	printk("avant LoadSecteur %x\n",getpile(2));
 		LoadSecteur(nf, nfs);
-	//	printk("apres LoadSecteur %x\n",getpile(2));
 	  }
 	  nbr += NbALire;
 	  c += NbALire;
 	}
       
-      printk("readf 2\n");
       nf->Current = nfc;
 
       return nbr;
@@ -495,26 +478,20 @@ int recherchef12(char * s,Vortex * vort, fichier12 * f12)
   return -1;
 }
 
-static unsigned short tip;
 unsigned short GetNextSecteur(unsigned short secteur)
 {
-    printk("entree get next secteur\n");
-    if(secteur % 2 == 0)
+  unsigned short t;
+  if(secteur % 2 == 0)
     {
-      printk("get next secteur entry 1\n");
-      tip=Fat[(secteur * 3) / 2];
-      memcopy(&tip, &Fat[(secteur * 3) / 2], 2*sizeof(char));
-      printk("get next secteur entry 2\n");
-      tip = tip & 0x0fff;
+      memcopy(&t, &Fat[(secteur * 3) / 2], 2*sizeof(char));
+      t = t & 0x0fff;
     }
   else
     {
-      printk("get next secteur entry 3\n");
-      memcopy(&tip, &Fat[(secteur * 3) / 2], 2*sizeof(char));
-      printk("get next secteur entry 4\n");
-      tip = tip >> 4;
+      memcopy(&t, &Fat[(secteur * 3) / 2], 2*sizeof(char));
+      t = t >> 4;
     }
-  return tip;
+  return t;
 }
 
 /******************************************/

@@ -313,18 +313,6 @@ clavier:
     iret
 
 seg_fault:
-    push %ss
-    push %esp
-    movl %eax,saveax
-    movl 20(%esp),%eax
-    pushl %eax
-    movl 20(%esp),%eax
-    pushl %eax
-    movl 20(%esp),%eax
-    pushl %eax
-    movl saveax,%eax
-    
-    PUSHALL2
     call do_seg_fault
     jmp switch_task_2
 

@@ -123,7 +123,7 @@ void kfree(void * p)
 {
   // Bon, on va chercher la structure. C'est là qu'on risque de faire un joyeux seg-fault si on se gourre
   memheader * addr;
-//  return;
+  return;
   addr = (memheader *)((int)p - 12);
   // Maintenant, le moment de vérité. Est-ce qu'on retrouve des "choses"?
   if(addr->state == 0x0)
@@ -137,7 +137,7 @@ void kfree(void * p)
       
   //    printk("A priori, on a retrouvé nos petits\n");
 
-//      addr->state = FREE;
+      addr->state = FREE;
       prec = addr->previous;
       suiv = addr->next;
 
@@ -152,7 +152,7 @@ void kfree(void * p)
 	  addr = prec;
 	  min = ((unsigned int *)addr) + 12;
 	}
-/*      if(suiv == 0x0)
+      if(suiv == 0x0)
 	{
 	  // On est en fin de truc, donc on doit tout effacer
 	  addr->next = 0x0;
@@ -177,7 +177,7 @@ void kfree(void * p)
 	{
 //	  printk("On libère %x\n", c);
 	  kpage_free(c, 0);
-	}*/
+	}
     }
 }
 

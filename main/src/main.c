@@ -17,13 +17,11 @@ int kernelc()
     char a='0';
     char b='1';
     char *  mlop= "01";
-    char * test1;
-    char * test2;
+
     init_video();
     clear();
     init_console();
     printk(BARBUX_BANNER);
-
     
     init_interrupt(); 
     init_scheduling();
@@ -82,7 +80,7 @@ void shell_lanceur()
     else printk("Montage ECHEC\n");
 	
     printk("recherche du shell...");
-    i=openf("/login",&Init);
+    i=openf("/shell",&Init);
     if(i==1) printk("OK\n");
     else printk("ECHEC (code %d)\n",i);
 

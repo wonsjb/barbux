@@ -751,44 +751,26 @@ void gestion_disque()
 		    disque_a.p->state=SYSTEM;
 		    break;
 		}
-		printk("Sexe1");
+
 		buf = kalloc(newp->Taille);
-		printk("Sexe2, %d\n",newp->Taille);
-		
+
 		readf(newp,buf,newp->Taille);
-		printk("Sexe3");
 
 		i=user_process(buf,newp->Taille,disque_a.fd);
-		printk("Sexe4");
 		
 		proc = get_process(i);
 		proc->parent=disque_a.p;
 		
 		proc->signal_parent=disque_a.nb;
 		
-		printk("Sexe5");
 		
 		closef(&newp);
-		printk("Sexe6");
 		kfree(buf);
 		
-		printk("Sexe7");
 		
 		disque_a.retour=i;
-	printk("%x",disque_a.p);	
-	        printk("Sexe8");	
-	printk("%x",disque_a.p);	
-	        printk("Sexe9");	
-	printk("%x ",disque_a.p);	
-	printk("%x ",disque_a.p);	
-	printk("%x ",disque_a.p);	
-	printk("%x ",disque_a.p);	
-	printk("%x ",disque_a.p);	
-	printk("%x ",disque_a.p);	
-		
 		disque_a.p->state=SYSTEM;
-	printk("%x",disque_a.p);	
-	        printk("Sexe10");	
+		
 		break;
 	    }
 		
