@@ -6,6 +6,10 @@
 #include <process.h>
 #include <console.h>
 
+
+struct mem_info minfo;
+
+
 /************************************************************/
 /* Définitions                                              */
 /************************************************************/
@@ -481,3 +485,23 @@ unsigned int get_taille_memoire()
 {
     return taille_mem;
 }
+
+
+void e820_map_init (void)
+{
+	struct realdata *data = (struct realdata *) REALMODE_DATA;
+	int i;
+
+	minfo.map.n_entries = data->n_e820_entries;
+
+	/* FIXME: Use memcpy() instead of bourrinage */
+	for (i = 0; i < MAX_E820_ENTRIES; i++) {
+		minfo.map.entries[i].start = data->e820[i].start;
+		minfo.map.entries[i].size = data->e820[i].size;
+		minfo.map.entries[i].type = data->e820[i].type;
+	}
+
+	minfo.lowmem = data->e801_low_sz;
+	minfo.highmem = data->e801_high_sz;
+}
+

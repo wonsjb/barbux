@@ -1,4 +1,4 @@
-/* $Id: rbmap.c,v 1.1 2004/06/11 09:03:44 rmp91 Exp $
+/* $Id: rbmap.c,v 1.2 2004/06/14 08:27:12 rmp91 Exp $
  *
  * RAM BitMAP implementation
  *
@@ -9,21 +9,22 @@
 #include <types.h>
 #include <mem.h>
 #include <process.h>
+#include <stdio.h>
 
-/* Can we use this page ? */
-int bmap_is_usable (void *page);
+/* Check if page can be used */
+int rbmap_page_check (void *page);
 /* Mark page as used */
-void bmap_page_alloc (void *page);
+void rbmap_page_alloc (void *page);
 /* Mark page as free */
-void bmap_page_free (void *page);
+void rbmap_page_free (void *page);
 /* Allocates and link a new entry in the bmap index */
-rbmap_t *bmap_entry_alloc (int id);
+rbmap_t *rbmap_entry_alloc (int id);
 /* Free and unlink an entry from the bmap index */
-void bmap_entry_free (int id);
+void rbmap_entry_free (int id);
 /* Is the whole entry pointing on free pages ? */
-int bmap_is_empty_entry (int id);
-/* Process the page physical address to entry, offset and bit displacement */
-void bmap_page_addr (void *page, int *entry, int *offset, int *bit);
+int rbmap_is_empty_entry (int id);
+/* Process the page physical address to entry and table offset */
+void rbmap_page_addr (void *page, int *entry, int *offset);
 
 
 /* RAM BitMAP index */
@@ -34,7 +35,7 @@ static rbmap_t *rbmap[RAM_BITMAP_IDX_ENTRIES];
 static void *next_page = NULL;
 
 
-void rbmap_static_init (void)
+void rbmap_init (void)
 {
 	memset4 (rbmap, 0, RAM_BITMAP_IDX_ENTRIES);
 	
@@ -48,36 +49,32 @@ void rbmap_static_init (void)
 }
 
 
-void bmap_page_addr (void *page, int *entry, int *offset, int *bit)
+void rbmap_page_addr (void *page, int *entry, int *offset)
 {
 	uint32_t addr;
 	
 	addr = ((uint32_t) page) >> PAGE_SIZE_LOG;
 
-	if (bit)
-		*bit = addr & 0x7;
-	addr >>= 3;
-	
 	if (offset)
-		*offset = addr & (RAM_BITMAP_ENTRY_SIZE - 1);
+		*offset = addr & (RAM_BITMAP_PAGES_PER_ENTRY - 1);
 	addr >>= RAM_BITMAP_ENTRY_SIZE_LOG;
 
 	if (entry)
 		*entry = addr & (RAM_BITMAP_IDX_ENTRIES - 1);
 }
 
-int bmap_is_usable (void *page)
+int rbmap_is_free (void *page)
 {
-	int entry, offset, bit;
+	int entry, offset;
 
-	bmap_page_addr (page, &entry, &offset, &bit);
+	rbmap_page_addr (page, &entry, &offset);
 
-	if (! rbmap[entry] || ! (rbmap[entry])[offset] >> bit)
+	if (! rbmap[entry] || ! (rbmap[entry])[offset])
 		return 1;
 	return 0;
 }
 
-int bmap_is_empty_entry (int id)
+int rbmap_is_empty_entry (int id)
 {
 	int i;
 	int *p;
@@ -94,37 +91,46 @@ int bmap_is_empty_entry (int id)
 	return 1;
 }
 
-void bmap_page_alloc (void *page)
+void rbmap_page_alloc (void *page)
 {
-	int entry, offset, bit;
+	int entry, offset;
 	rbmap_t *p;
 
-	bmap_page_addr (page, &entry, &offset, &bit);
+	rbmap_page_addr (page, &entry, &offset);
 
 	if (! rbmap[entry])
-		p = bmap_entry_alloc (entry);
+		p = rbmap_entry_alloc (entry);
 	else
 		p = rbmap[entry];
 
-	p[offset] |= 1 << bit;
+	if (p[offset])
+		panic ("rbmap_page_alloc(): trying to allocate used page");
+
+	p[offset] = 1;
 }
 
-void bmap_page_free (void *page)
+void rbmap_page_free (void *page)
 {
-	int entry, offset, bit;
+	int entry, offset;
 	rbmap_t *p;
 	
-	bmap_page_addr (page, &entry, &offset, &bit);
+	if (page < (void *) DYNAMIC_RAM_OFFSET)
+		panic ("bmap_page_free(): attempting to free staticaly allocated page!");
+	
+	rbmap_page_addr (page, &entry, &offset);
 	
 	p = rbmap[entry];
 
-	p[offset] &= ~(1 << bit);
+	if (! p[offset])
+		panic ("rbmap_page_free(): attempting to free free page");
 
-	if (! p[offset] && bmap_is_empty_entry (entry))
-		bmap_entry_free (entry);
+	p[offset] = 0;
+
+	if (! p[offset] && rbmap_is_empty_entry (entry))
+		rbmap_entry_free (entry);
 }
 
-rbmap_t *bmap_entry_alloc (int id)
+rbmap_t *rbmap_entry_alloc (int id)
 {
 	if (rbmap[id])
 		panic ("rbmap_entry_alloc(): trying to realloc allocated entry!");
@@ -139,15 +145,168 @@ rbmap_t *bmap_entry_alloc (int id)
 	return (rbmap_t *) next_page;
 }
 
-void bmap_entry_free (int id)
+void rbmap_entry_free (int id)
 {
+	if (id == 0)
+		panic ("rbmap_entry_free(): trying to free static entry #0!");
+
 	if (! rbmap[id])
 		panic ("rbmap_entry_free(): attempting to free free entry!");
 	
-	bmap_page_free (rbmap[id]);
+	rbmap_page_free (rbmap[id]);
 
 	rbmap[id] = NULL;
 }
+
+int rbmap_page_check (void *page)
+{
+	int i;
+
+	if (page < (void *) DYNAMIC_RAM_OFFSET || page > (void *) (minfo.lowmem + minfo.highmem - PAGE_SIZE))
+		return 0;
+
+	for (i = 0; i < minfo.map.n_entries; i++) {
+		uint32_t beg, end;
+		
+		/* XXX: Casting 64 bit integers to 32 bits integer may no be safe */
+		beg = (uint32_t) minfo.map.entries[i].start;
+		end = beg + (uint32_t) minfo.map.entries[i].size;
+
+		/* Round up to page size */
+		beg = ((beg / PAGE_SIZE) + 1) * PAGE_SIZE;
+		end = (end / PAGE_SIZE) * PAGE_SIZE;
+
+		if (beg > (uint32_t) page || (end - PAGE_SIZE) < (uint32_t) page)
+			continue;
+
+		/* Area matched */
+		if (minfo.map.entries[i].type == E820_RAM)
+			return 1;		/* Page is in usable RAM area */
+		else
+			return 0;
+
+	}
+
+	return 0;
+}
+
+void * rbmap_find_free_page (void)
+{
+	int i;
+
+	/* TODO: count avail pages to speed up when full memory */
+
+	for (i = 0; i < minfo.map.n_entries; i++) {
+		uint32_t beg, end;
+		if (minfo.map.entries[i].type != E820_RAM)
+			continue;	/* Not usable, pass */
+		
+		/* XXX: Casting 64 bit integers to 32 bits integer may no be safe */
+		beg = (uint32_t) minfo.map.entries[i].start;
+		end = beg + (uint32_t) minfo.map.entries[i].size;
+
+		if (end < DYNAMIC_RAM_OFFSET)
+			continue;
+
+		/* Search only in dynamic ram area */
+		if (beg < DYNAMIC_RAM_OFFSET)
+			beg = DYNAMIC_RAM_OFFSET;
+
+		/* Do not allocate more than RAM size! */
+		if (end > minfo.lowmem + minfo.highmem)
+			end = minfo.lowmem + minfo.highmem;
+
+		/* Round up to page size */
+		beg = ((beg / PAGE_SIZE) + 1) * PAGE_SIZE;
+		end = (end / PAGE_SIZE) * PAGE_SIZE;
+
+		while (beg < end) {
+			if (rbmap_is_free ((void *) beg))
+				return (void *) beg;
+			beg += PAGE_SIZE;
+		}
+	}
+
+	return NULL;
+}
+
+
+int rbmap_alloc (void *page)
+{
+	if (!rbmap_page_check (page))
+		return -1;
+
+	if (!rbmap_is_free (page))
+		return -1;
+
+	rbmap_page_alloc (page);
+
+	return 0;
+}
+
+void rbmap_free (void *page)
+{
+	if (!rbmap_page_check (page))
+		panic ("rbmap_free(): trying to free unusable page!");
+
+	if (rbmap_is_free (page))
+		panic ("rbmap_free(): attempting to free free page!");
+
+	rbmap_page_free (page);
+}
+
+
+void *rbmap_alloc_any (void)
+{
+	void *phys_page = NULL;
+	
+	while (!phys_page) {
+		if (!(phys_page = rbmap_find_free_page ()))
+			panic ("page_alloc(): no more physical page available");
+
+		if (rbmap_alloc (phys_page))	/* Someone has allocated it before us */
+			phys_page = NULL;
+	}
+
+	return phys_page;
+}
+
+
+int rbmap_share (void *page)
+{
+	int entry, offset;
+	rbmap_t *p;
+	
+	rbmap_page_addr (page, &entry, &offset);
+
+	p = rbmap[entry];
+
+	if (! p[offset])
+		return -1;
+
+	p[offset]++;
+
+	return 0;
+}
+
+
+int rbmap_unshare (void *page)
+{
+	int entry, offset;
+	rbmap_t *p;
+	
+	rbmap_page_addr (page, &entry, &offset);
+
+	p = rbmap[entry];
+
+	if (! p[offset])
+		return -1;
+
+	p[offset]--;
+
+	return 0;
+}
+
 
 #endif	/* NEWMM */
 
