@@ -3,6 +3,10 @@
 ////////////////
 
 
+#ifdef NEWMM
+#include <mem.h>
+#endif
+
 
 void Mappage()
 {
@@ -67,9 +71,18 @@ void PageTables()
 
 void Pagination()
 {
+  #ifdef NEWMM
+
+  /* Initialize la partie statique de la RAM */
+  rbmap_static_init ();
+
+  #else
+  
   // Création de la table des zones
   TableZones();
-
+  
+  #endif	/* NEWMM */
+  
    // Mappage à l'identique des 4 premiers MO
   Mappage();
 

@@ -60,7 +60,12 @@ int kernelc()
 
     
 //  printk("coucou\n"); 
+    #ifndef NEWMM
     kernel_thread(shell_lanceur,(void*)0x70000);
+    #else
+    /* Ne pas appeller init si on veut voire les msgs du kernel */
+    printk ("Kernel idle.");
+    #endif	/* NEWMM */
 //  printk("coucou\n"); 
 
     kernel_idle();
