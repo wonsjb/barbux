@@ -117,7 +117,7 @@ void conv_nom_to_ascii(char * car, char * val) {
     } else if(!strcmp(car, "section")) {
 	*val = '§';
     } else if(!strcmp(car, "greater")) {
-//	*val = '>';
+	*val = '>';
     } else if(!strcmp(car, "numbersign")) {
 	*val = '#';
     } else if(!strcmp(car, "braceleft")) {
@@ -137,7 +137,7 @@ void conv_nom_to_ascii(char * car, char * val) {
     } else if(!strcmp(car, "currency")) {
 	*val = '¤';
     } else {
-//	printf("%s inconnu\n", car);
+	printf("%s inconnu\n", car);
     }
 }
 
@@ -233,6 +233,9 @@ int main()
 	maj[i] = 0;
 	altg[i] = 0;
     }
+    printf("Choix du clavier :\n");
+    printf("1. fr-latin1\n");
+    printf("2. us-latin1\n");
     read(0, &choix, 1);
     switch(choix) {
     case '1':
