@@ -1,6 +1,7 @@
 // String.c - Contient des fonctions cool pour gérer les chaines de caractères
 // Youpie!!
 #include "string.h"
+#include "stdio.h"
 
 
 int stringnlen(int n, char * str)
@@ -41,7 +42,7 @@ void * memset(void* s, int c, int n)
     return s;
 }
 
-int strcopy(char * dest, char * src)
+int strcpy(char * dest, char * src)
 {
   int i;
   for(i = 0; i < MAX_LEN; i++)
@@ -54,9 +55,42 @@ int strcopy(char * dest, char * src)
   return i;
 }
 
-int stringncmp(char * c1, char * c2, int max)
+int strcopy(char * dest, char * src)
+{
+    return strcpy(dest,src);
+}
+
+int memcmp(char * c1, char * c2, int max)
+{
+    int i;
+    for(i = 0; i < max; i++)
+    {
+	if(*c1 < *c2) return -1;
+	if(*c1 > *c2) return 1;
+	c1++;
+	c2++;
+    }
+    return 0;
+}
+    
+
+int strncmp(char * c1, char * c2, int max)
 {
   int i;
+  for(i = 0; i < max; i++)
+    {
+      if(*c1 < *c2) return -1;
+      if(*c1 > *c2) return 1;
+      if(*c1 == '\0' && *c2 == '\0') return 0;
+      c1++;
+      c2++;
+    }
+  return 0;
+}
+
+int stringncmp(char * c1, char * c2, int max)
+{
+ int i;
   for(i = 0; i < max; i++)
     {
       if(*c1 != *c2)
@@ -149,6 +183,33 @@ void crypt(char * str)
       str[i] = codes[copystr[i]];
     }
 }
+
+
+char *strchr(const char *s, int c)
+{
+    while(*s!=0)
+    {
+	if(*s==(char) c) return (char*) s;
+	s++;
+    }
+    return NULL;
+}
+
+char *strrchr(const char *s, int c)
+{
+    char * tmp = (char*) s;
+    while(*tmp!=0) tmp++;
+    tmp--;
+    while(tmp!=(char*) s)
+    {
+	if(*tmp==(char) c) return tmp;
+	tmp--;
+    }
+    if(*tmp==(char) c) return tmp;
+    return NULL;
+}
+	      
+
 /*
 int atoi(char * s)
 {

@@ -43,8 +43,8 @@ int kernelc()
     init_clavier();
 
   //  while(1);
-    vfs_init();
     printk("Montage de / ...\n");
+    vfs_init();
     printk("Montage de /devfs ...\n");
     vfs_mount("/devfs",devfs_mount);
     
@@ -99,7 +99,6 @@ void shell_lanceur()
     int i;
     char * buf;
     Vortex * Init;
-   // test_floppy();
     current->priority=100;
 
     printk("Montage de /floppy ...\n");

@@ -4,14 +4,27 @@
  *
  * ATA driver
  * with the help of Soren Schmidt, <sos@freebsd.dk>
- * @(#) $Id: hd.c,v 1.2 2004/03/04 21:09:40 barbux Exp $
+ * @(#) $Id: hd.c,v 1.3 2004/06/06 18:45:08 barbux Exp $
  */
-
+#include <process.h>
 #include <hdreg.h>
 #include <io.h>
 #include <stdio.h>
 #include <erreur.h>
+#include <mutex.h>
 
+
+struct idedev
+{
+    ide_device_t * device;
+    mutex_t mutex;
+};
+
+static struct idedev device_ide0;  // primary master
+static struct idedev device_ide1;  // primary slave
+static struct idedev device_ide2;  // secondary master
+static struct idedev device_ide3;  // secondary slave
+    
 
 
 void do_hd()
@@ -396,6 +409,7 @@ static int _ide_register_devices(ide_controller_t *ctrl)
   return 0;
 }
 
+
 int init_hd(void)
 {
   unsigned int i;
@@ -419,17 +433,63 @@ int init_hd(void)
 	}
     }
 
+  register_devices();
+  
   return 0;
 }
 
+int ide_open(int param, struct process * p,int type);
+
+static int register_devices(void)
+{
+    ide_device_t *dev;
+
+    dev = & (controllers[0].devices[0]);
+    if(dev->type != IDE_DEV_NOT_PRESENT) 
+    {
+	mutex_init(&(device_ide0.mutex),UNLOCKED);
+	device_ide0.device = dev;
+	devfs_register("hda", ide_open, 0);
+    }
+    
+    dev = & (controllers[0].devices[1]);
+    if(dev->type != IDE_DEV_NOT_PRESENT) 
+    {
+	mutex_init(&(device_ide1.mutex),UNLOCKED);
+	device_ide1.device = dev;
+	devfs_register("hdb", ide_open, 1);
+    }
+    
+    dev = & (controllers[1].devices[0]);
+    if(dev->type != IDE_DEV_NOT_PRESENT) 
+    {
+	mutex_init(&(device_ide2.mutex),UNLOCKED);
+	device_ide2.device = dev;
+	devfs_register("hdc", ide_open, 2);
+    }
+    
+    dev = & (controllers[1].devices[1]);
+    if(dev->type != IDE_DEV_NOT_PRESENT) 
+    {
+	mutex_init(&(device_ide3.mutex),UNLOCKED);
+	device_ide3.device = dev;
+	devfs_register("hdd", ide_open, 3);
+    }
+    
+    return 0;
+} 
+	
+    
+	    
 
 int _ide_io_polled_operation(ide_device_t *dev, int op_type, 
-				  int block_start, unsigned short *buffer)
+				  int block_start, unsigned short *buffer, struct process *owner)
 {
   int timeout, status = 0;
   int i;
   unsigned short cyl_lo, cyl_hi, sect, head;
   ide_controller_t *ctrl;
+  unsigned short addr;
   
   ctrl = dev->ctrl;
 
@@ -559,20 +619,115 @@ int _ide_io_polled_operation(ide_device_t *dev, int op_type,
       return -EIO;
     }
 
+  addr = ctrl->ioaddr;
   /* Read the data */
   if(op_type == IDE_READ)
     {
-      for(i = 0; i < 256; i++)
-	buffer[i] = inw(ctrl->ioaddr);
+        if(owner != NULL) get_cr3(owner->context->cr3);
+	for(i = 0; i < 256; i++) buffer[i] = inw(addr);
+        if(owner != NULL) get_system_cr3();
     }
   else if(op_type == IDE_WRITE)
     {
-      for (i = 0; i < 256; i++)
-	outw(buffer[i], ctrl->ioaddr);
+      if(owner != NULL) get_cr3(owner->context->cr3);
+      for (i = 0; i < 256; i++)	outw(buffer[i], addr);
+      if(owner != NULL) get_system_cr3();
+      
     }
 
   return 0;
 }
+
+
+static int ide_read(char * dest,int nb,struct fichier * fich)
+{
+    int nnb,pos,i;
+    struct idedev * hd;
+//    printk("IDE Read ...\n");
+    nnb = nb >> 9;
+    pos = fich->pos >> 9;
+    i=0;
+    hd = (struct idedev *)fich->data;
+    while(nnb>0) 
+    {
+        mutex_lock(hd->mutex);
+//    printk("IDE Mutex Lock ...\n");
+	_ide_io_polled_operation(hd->device, IDE_READ, pos,(unsigned short *) dest,fich->owner);
+//    printk("IDE Mutex Unlock ...\n");
+        mutex_unlock(hd->mutex);
+        pos++;
+        nnb-=0x200; 
+        i+=0x200;
+    }
+    fich->pos=(pos<<9);
+    return i; 
+}   
+
+static int ide_write(char * dest,int nb,struct fichier * fich)
+{
+    int nnb,pos,i;
+    struct idedev * hd;
+    nnb = nb >> 9;
+    pos = fich->pos >> 9;
+    i=0;
+    hd = (struct idedev *)fich->data;
+    while(nnb>0)
+    {
+        mutex_lock(hd->mutex);
+	_ide_io_polled_operation(hd->device, IDE_WRITE, pos,(unsigned short *) dest,fich->owner);
+        mutex_unlock(hd->mutex);
+        pos++;
+        nnb-=0x200; 
+        i+=0x200;
+    }
+    fich->pos=(pos<<9);
+    return i;
+    
+}  
+
+int ide_close(struct fichier * fich)
+{
+    struct process * p;
+    p=fich->data;
+    p->fichier[fich->nb]=NULL;
+    kfree(fich);
+    return 0;
+}
+
+int ide_open(int param, struct process * p,int type)
+{
+    int i;
+
+    i=get_first_libre(p->fichier);
+    if(i==-1) return -6;
+
+    p->fichier[i]=(struct fichier*)kalloc(sizeof(struct fichier));
+    p->fichier[i]->nb=i;
+
+    if (param == 0) p->fichier[i]->data = &device_ide0;
+    else if (param == 1) p->fichier[i]->data = &device_ide1;
+    else if (param == 2) p->fichier[i]->data = &device_ide2;
+    else if (param == 3) p->fichier[i]->data = &device_ide3;
+    else 
+    {
+	printk("ide_open : param value %d unexpected\n",param);
+	kernel_panic();
+    }
+    
+
+    p->fichier[i]->pos = 0;
+    p->fichier[i]->read = ide_read;
+    p->fichier[i]->close = ide_close;
+    p->fichier[i]->write = ide_write;
+    p->fichier[i]->ioctl = NULL;
+    p->fichier[i]->param = param;
+    p->fichier[i]->owner = p;
+
+    return i;
+
+}
+
+
 
 /*
 

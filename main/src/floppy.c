@@ -30,7 +30,7 @@ int getbyte();
 void irq6(void);
 void int1c(void);
 BOOL waitfdc(BOOL sensei);
-BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read,struct process * p);
+BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read,struct process * p,struct floppydev * device);
 
 static struct floppydev device1;
 
@@ -45,7 +45,7 @@ void init_floppy(void)
 {
    int i;
    
-   /* allocate track buffer (must be located below 1M) */
+    /* allocate track buffer (must be located below 1M) */
    tbaddr = alloc_dma_buffer(512);
    mutex_init(&(device1.mutex),UNLOCKED);
    
@@ -59,7 +59,7 @@ void init_floppy(void)
 //   set_irq_handler(0x1c,int1c,&oldint1c);
 //   printf("timer handler installed\n");
 
-   reset();
+   reset(&device1);
 
    /* get floppy controller version */
    sendbyte(CMD_VERSION);
@@ -69,7 +69,7 @@ void init_floppy(void)
      printk("NEC765 controller found\n");
    else
      printk("enhanced controller found\n");
-   log_disk(NULL);
+   log_disk(NULL,&device1);
    
    devfs_register("fd0", floppy_open, 0);
    devfs_register("fd0bloc", floppy_open, 1);
@@ -149,15 +149,23 @@ BOOL waitfdc(BOOL sensei)
      return TRUE;
 }
 
+struct floppydev * get_floppy_by_irq(int irq)
+{
+    //TODO : recoder cette fonction
+    return &device1;
+}
+
 /* This is the IRQ6 handler */
 void irq6(void)
 {
+    struct floppydev * device;
    /* signal operation finished */
    done = TRUE;
 //   text(0,"IRQ6!!!!...");
-   /* EOI the PIC */
-   wake_up(device1.to_wake);
+   device=get_floppy_by_irq(6); 
+   wake_up(device->to_wake);
 //   printk("wake up!!! %x\n",device1.to_wake);wake_up(device1.to_wake);
+   /* EOI the PIC */
    outb_p(0x20,0x20);
 }
 
@@ -193,7 +201,7 @@ void block2hts(int block,int *head,int *track,int *sector)
 /**** disk operations ****/
 
 /* this gets the FDC to a known state */
-void reset(void)
+void reset(struct floppydev * device)
 {
    /* stop the motor and disable IRQ/DMA */
    outb_p(0,FDC_DOR);
@@ -204,7 +212,7 @@ void reset(void)
    /* program data rate (500K/s) */
    outb_p(0,FDC_DRS);
 
-   device1.to_wake=current;
+   device->to_wake=current;
 
     cli(); 
    /* re-enable interrupts */
@@ -220,8 +228,8 @@ void reset(void)
    sendbyte(0x02);  /* HLT = 16ms, ND = 0 */
    
    /* clear "disk change" status */
-   seek(1);
-   recalibrate();
+   seek(1,device);
+   recalibrate(device);
 
    dchange = FALSE;
 }
@@ -254,9 +262,9 @@ void motoroff(void)
 }
 
 /* recalibrate the drive */
-void recalibrate(void)
+void recalibrate(struct floppydev * device)
 {
-   device1.to_wake=current;
+   device->to_wake=current;
    cli();
    /* turn the motor on */
    motoron();
@@ -273,9 +281,9 @@ void recalibrate(void)
 }
 
 /* seek to track */
-BOOL seek(int track)
+BOOL seek(int track,struct floppydev * device)
 {
-   device1.to_wake=current;
+   device->to_wake=current;
    cli();
     if (fdc_track == track)  /* already there? */
      return TRUE;
@@ -304,17 +312,17 @@ BOOL seek(int track)
 }
 
 /* checks drive geometry - call this after any disk change */
-BOOL log_disk(DrvGeom *g)
+BOOL log_disk(DrvGeom *g,struct floppydev * device)
 {
    /* get drive in a known status before we do anything */
-   reset();
+   reset(device);
 
    /* assume disk is 1.68M and try and read block #21 on first track */
    geometry.heads = DG168_HEADS;
    geometry.tracks = DG168_TRACKS;
    geometry.spt = DG168_SPT;
 
-   if (read_block(20,NULL)) {
+   if (read_block(20,NULL,device)) {
       /* disk is a 1.68M disk */
       if (g) {
 	 g->heads = geometry.heads;
@@ -329,7 +337,7 @@ BOOL log_disk(DrvGeom *g)
    geometry.tracks = DG144_TRACKS;
    geometry.spt = DG144_SPT;
 
-   if (read_block(17,NULL)) {
+   if (read_block(17,NULL,device)) {
       /* disk is a 1.44M disk */
       if (g) {
 	 g->heads = geometry.heads;
@@ -344,26 +352,27 @@ BOOL log_disk(DrvGeom *g)
 }
 
 /* read block (blockbuff is 512 byte buffer) */
-BOOL read_block(int block,BYTE *blockbuff)
+BOOL read_block(int block,BYTE *blockbuff,struct floppydev * device)
 {
     BOOL i;
-//    printk("read_block 1\n");
-    mutex_lock(device1.mutex);
+//    printk("read_block \n");
+//    printk("read_block block:%d buffer:0x%x floppy :0x%x\n",block,blockbuff,device);
+    mutex_lock(device->mutex);
 //    printk("read_block 2\n");
-    i=fdc_rw(block,blockbuff,TRUE,NULL);
+    i=fdc_rw(block,blockbuff,TRUE,NULL,device);
 //    printk("read_block 3\n");
-    mutex_unlock(device1.mutex);
+    mutex_unlock(device->mutex);
 //    printk("read_block 4\n");
     return i;
 }
 
 /* write block (blockbuff is 512 byte buffer) */
-BOOL write_block(int block,BYTE *blockbuff)
+BOOL write_block(int block,BYTE *blockbuff,struct floppydev * device)
 {
     BOOL i;
-    mutex_lock(device1.mutex);
-    i=fdc_rw(block,blockbuff,FALSE,NULL);
-    mutex_unlock(device1.mutex);
+    mutex_lock(device->mutex);
+    i=fdc_rw(block,blockbuff,FALSE,NULL,device);
+    mutex_unlock(device->mutex);
     return i;
 }
 
@@ -387,7 +396,7 @@ int floppy_read(char * dest,int nb,struct fichier * fich)
     while(nnb>0)
     {
 	mutex_lock(fd->mutex);
-	fdc_rw(pos,dest+i,TRUE,fich->owner);
+	fdc_rw(pos,dest+i,TRUE,fich->owner,fd);
 	mutex_unlock(fd->mutex);
 	pos++;
 	if(param==0) nnb-=0x200; else nnb--;
@@ -417,7 +426,7 @@ int floppy_write(char * dest,int nb,struct fichier * fich)
     while(nnb>0)
     {
 	mutex_lock(fd->mutex);
-	fdc_rw(pos,dest+i,FALSE,fich->owner);
+	fdc_rw(pos,dest+i,FALSE,fich->owner,fd);
 	mutex_unlock(fd->mutex);
 	pos++;
 	if(param==0) nnb-=0x200; else nnb--;
@@ -431,7 +440,7 @@ int floppy_write(char * dest,int nb,struct fichier * fich)
 int floppy_close(struct fichier * fich)
 {
     struct process * p;
-    p=fich->data;
+    p=fich->owner;
     p->fichier[fich->nb]=NULL;
     kfree(fich);
     return 0;
@@ -466,12 +475,12 @@ int floppy_open(int param, struct process * p,int type)
  * since reads and writes differ only by a few lines, this handles both.  This
  * function is called by read_block() and write_block()
  */
-BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read,struct process * p)
+BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read,struct process * p,struct floppydev * device)
 {
    int head,track,sector,tries;
 
 //   printk("read ... %d\n",current->pid);
-   device1.to_wake=current;
+   device->to_wake=current;
    /* convert logical address into physical address */
    block2hts(block,&head,&track,&sector);
 //   printf("block %d = %d:%02d:%02d\n",block,head,track,sector);
@@ -491,14 +500,14 @@ BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read,struct process * p)
       /* check for diskchange */
       if (inb(FDC_DIR) & 0x80) {
 	 dchange = TRUE;
-	 seek(1);  /* clear "disk change" status */
-	 recalibrate();
+	 seek(1,device);  /* clear "disk change" status */
+	 recalibrate(device);
 	 motoroff();
 	 return FALSE;
       }
          
       /* move head to right track */
-      if (!seek(track)) {
+      if (!seek(track,device)) {
 	 motoroff();
 	 return FALSE;
       }
@@ -537,7 +546,7 @@ BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read,struct process * p)
       
       if ((status[0] & 0xc0) == 0) break;   /* worked! outta here! */
    
-      recalibrate();  /* oops, try again... */
+      recalibrate(device);  /* oops, try again... */
    }
    
    /* stop the motor */
@@ -561,12 +570,12 @@ BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read,struct process * p)
 
 
 /* this formats a track, given a certain geometry */
-BOOL format_track(BYTE track,DrvGeom *g)
+BOOL format_track(BYTE track,DrvGeom *g,struct floppydev * device)
 {
    int i,h,r,r_id,split;
    BYTE tmpbuff[256];
 
-   device1.to_wake=current;
+   device->to_wake=current;
 
    /* check geometry */
    if (g->spt != DG144_SPT && g->spt != DG168_SPT)
@@ -578,7 +587,7 @@ BOOL format_track(BYTE track,DrvGeom *g)
    /* program data rate (500K/s) */
    outb_p(0,FDC_CCR);
 
-   seek(track);  /* seek to track */
+   seek(track,device);  /* seek to track */
 
    /* precalc some constants for interleave calculation */
    split = g->spt / 2;
@@ -590,8 +599,8 @@ BOOL format_track(BYTE track,DrvGeom *g)
       /* check for diskchange */
       if (inb(FDC_DIR) & 0x80) {
 	 dchange = TRUE;
-	 seek(1);  /* clear "disk change" status */
-	 recalibrate();
+	 seek(1,device);  /* clear "disk change" status */
+	 recalibrate(device);
 	 motoroff();
 	 return FALSE;
       }
@@ -731,13 +740,13 @@ void dma_xfer(int channel,long physaddr,int length,BOOL read)
 
 /* test functions */
 
-int format_floppy()
+int format_floppy(struct floppydev * device)
 {
     int i;
     DrvGeom geometry;
-    log_disk(&geometry);
+    log_disk(&geometry,device);
     for (i = 0;i < geometry.tracks;i++) { 
-	if (!format_track(i,&geometry)) {
+	if (!format_track(i,&geometry,device)) {
 	    if (diskchange())
 		printk("diskchange - abort!\n");
 	    else
@@ -753,7 +762,7 @@ int read_floppy(char * buff,int sector,int nb)
 {
     int i;
     //DrvGeom geometry;
-    for(i=0;i<nb;i++) read_block(sector+i,buff+512*i);
+    for(i=0;i<nb;i++) read_block(sector+i,buff+512*i,&device1);
     motoroff();
     outb_p(0x0c,FDC_DOR);  /* turn off floppy motor */
     motor = FALSE;
@@ -765,13 +774,14 @@ int write_floppy(char * buff,int sector,int nb)
 {
     int i;
     //DrvGeom geometry;
-    for(i=0;i<nb;i++) write_block(sector+i,buff+512*i);
+    for(i=0;i<nb;i++) write_block(sector+i,buff+512*i,&device1);
     motoroff();
     outb_p(0x0c,FDC_DOR);  /* turn off floppy motor */
     motor = FALSE;
     return nb;
 }   
 
+#if 0
 int test_floppy(void)
 {
    int i;
@@ -799,7 +809,6 @@ int test_floppy(void)
    return 0;
 }
 
-#if 0
 struct disquette disque_a;
 
 int pid_gestion_disque;

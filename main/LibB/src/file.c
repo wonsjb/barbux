@@ -85,3 +85,21 @@ int ioctl(int fd, int call, void * param)
 {
     return sys_ioctl(fd,call,param);
 }
+
+int unlink(const char *pathname)
+{
+    printf("%s : fonction non implémentée\n",__FUNCTION__);
+    return 0;
+}
+
+int creat(const char *pathname, int mode)
+{
+    printf("%s : fonction non implémentée\n",__FUNCTION__);
+    return 0;
+}
+
+int lseek(int fildes, int offset, int whence)
+{
+    printf("%s : fonction non implémentée\n",__FUNCTION__);
+    return 0;
+}

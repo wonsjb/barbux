@@ -189,7 +189,7 @@ int init_hd(void);
  * @result 0 or error code
  */
 int _ide_io_polled_operation(ide_device_t *dev, int op_type, 
-				  int block_start, unsigned short *buffer);
+				  int block_start, unsigned short *buffer, struct process * owner);
 
 /* _ide_karm.c */
 int _ide_register_disk(char *name, ide_device_t *device);

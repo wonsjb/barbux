@@ -75,18 +75,25 @@ typedef struct DrvGeom {
 
 /* function prototypes */
 
+struct floppydev
+{
+    mutex_t mutex;
+    struct process * to_wake;
+};
+
+
 void deinit(void);
 
-void reset(void);
+void reset(struct floppydev * device);
 BOOL diskchange(void);
 void motoron(void);
 void motoroff(void);
-void recalibrate(void);
-BOOL seek(int track);
-BOOL log_disk(DrvGeom *g);
-BOOL read_block(int block,BYTE *blockbuff);
-BOOL write_block(int block,BYTE *blockbuff);
-BOOL format_track(BYTE track,DrvGeom *g);
+void recalibrate(struct floppydev * device);
+BOOL seek(int track,struct floppydev * device);
+BOOL log_disk(DrvGeom *g,struct floppydev * device);
+BOOL read_block(int block,BYTE *blockbuff,struct floppydev * device);
+BOOL write_block(int block,BYTE *blockbuff,struct floppydev * device);
+BOOL format_track(BYTE track,DrvGeom *g,struct floppydev * device);
 
 /*
 typedef struct IrqSave {
@@ -119,11 +126,5 @@ struct disquette
 };
 extern int pid_gestion_disque;
 extern struct disquette disque_a;
-
-struct floppydev
-{
-    mutex_t mutex;
-    struct process * to_wake;
-};
 
 #endif /* _FLOPPY_H_ */

@@ -139,6 +139,7 @@ int do_exec(char * file,int console,int block)
     get_system_cr3();
     SYSENTRY;
     
+//    printk("exec ...");
 //    i = exec_fat_12(current, file , console , block , NULL);
     i = vfs_exec(current, buffer_name , console , block);
     
@@ -178,7 +179,7 @@ int do_exec(char * file,int console,int block)
 	return 31;*/
 	go_to_sleep(0);
     }
-    
+    //printk("...fini\n");
     get_user_cr3();
     return i;   
     
