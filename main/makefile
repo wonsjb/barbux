@@ -79,21 +79,13 @@ floppy: $(KERREP)kernelimage
 
 	utils/bootcpy tmp/bootblock /dev/fd0
 
-#	gcc -c src/user.S -o src/user.o
-#	ld -m elf_i386 -Ttext 0x1000000 -N -e stext src/user.o -o src/user
-#	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr src/user src/userbin
-#	dd if=shell/shellbin of=/dev/fd0 seek=1000 conv=sync
 
 bochs: $(KERREP)kernelimage
-	gcc -c src/user.S -o src/user.o
-	ld -m elf_i386 -Ttext 0x1000000 -N -e stext src/user.o -o src/user
-	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr src/user src/userbin
 	rm -f tmp/d7
 	cp utils/d7 tmp/d7
 	utils/d7mont $(KERREP)kernelimage kernel 
 	utils/d7mont shell/shellbin shell
 	utils/d7mont shell/loginbin login
-	utils/d7mont src/userbin user
 	utils/d7mont shell/passwd passwd
 	utils/d7mont data
 	utils/d7mont data2
@@ -123,9 +115,6 @@ bochs: $(KERREP)kernelimage
 $(TMPREP)bootblock: $(OBJREP)boot
 	dd if=$(OBJREP)boot of=$(TMPREP)bootblock bs=512 conv=sync
 
-#$(TMPREP)bootblockold: $(OBJREP)bootold
-#	dd if=$(OBJREP)bootold of=$(TMPREP)bootblockold bs=512 conv=sync
-
 $(TMPREP)setupblock: $(OBJREP)setup
 	dd if=$(OBJREP)setup of=$(TMPREP)setupblock bs=512 conv=sync
 
@@ -136,9 +125,6 @@ $(KERREP)kernelimage: $(TMPREP)bootblock $(TMPREP)setupblock $(OBJREP)system
 
 $(OBJREP)boot: $(SRCREP)boot.s
 	as86 $(AS86FLAGS) -b $(OBJREP)boot $(SRCREP)boot.s
-
-$(OBJREP)bootold: $(SRCREP)bootold.s
-	as86 $(AS86FLAGS) -b $(OBJREP)bootold $(SRCREP)bootold.s
 
 $(OBJREP)setup: $(SRCREP)setup.s
 	as86 $(AS86FLAGS) -b $(OBJREP)setup $(SRCREP)setup.s
