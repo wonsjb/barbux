@@ -135,7 +135,7 @@ void ckill(char * com)
 
 void cls(char * com)
 {
-  fichier12 f12;
+  fichier12 f12[5];
   int f = openf(CurDir);
   if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
   else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
@@ -146,35 +146,44 @@ void cls(char * com)
     {
       int Taille = 0;
       int Nombre = 0;
-      while(readf(f, (char *)(&f12), sizeof(f12)) >= 1)
+      int NbFLus = 1;
+      int nbl;
+      //f12 = (fichier12*)malloc(NbFLus*sizeof(fichier12));
+      while((nbl = readf(f, (char *)(f12), NbFLus*sizeof(fichier12))) >= 1)
 	{
-	  // On prépare la ligne d'affichage
-	  char Ligne[255];
-	  int Pos;
-	  int i;
+	  int j;
+	  nbl = nbl / sizeof(fichier12);
+	  for(j = 0; j < nbl; j++)
+	    {
+	      // On prépare la ligne d'affichage
+	      char Ligne[255];
+	      int Pos;
+	      int i;
 
-	  Pos = sprintf(Ligne, "\033%c", 11);
-	  strcopy(&Ligne[Pos], f12.nom);
-	  Pos = stringnlen(200, Ligne);
-	  if(!f12.lfn) 
-	    {
-	      strcopy(&Ligne[Pos], f12.ext);
+	      Pos = sprintf(Ligne, "\033%c", 11);
+	      strcopy(&Ligne[Pos], f12[j].nom);
+	      Pos = stringnlen(200, Ligne);
+	      if(!f12[j].lfn) 
+		{
+		  strcopy(&Ligne[Pos], f12[j].ext);
+		}
+	      // On met la taille
+	      for(i = Pos; i < 17; i++)
+		{
+		  Ligne[i] = ' ';
+		}
+	      Pos = 17 + sprintf(&Ligne[17], "\033\007%d", f12[j].taille);
+	      for(i = Pos; i < 27; i++)
+		{
+		  Ligne[i] = ' ';
+		}
+	      sprintf(&Ligne[27], "%d/%d/%d\n", f12[j].datemodif.jour, f12[j].datemodif.mois, f12[j].datemodif.annee);
+	      puts(Ligne);
+	      Taille += f12[j].taille;
+	      Nombre++;
 	    }
-	  // On met la taille
-	  for(i = Pos; i < 17; i++)
-	    {
-	      Ligne[i] = ' ';
-	    }
-	  Pos = 17 + sprintf(&Ligne[17], "\033\007%d", f12.taille);
-	  for(i = Pos; i < 27; i++)
-	    {
-	      Ligne[i] = ' ';
-	    }
-	  sprintf(&Ligne[27], "%d/%d/%d\n", f12.datemodif.jour, f12.datemodif.mois, f12.datemodif.annee);
-	  puts(Ligne);
-	  Taille += f12.taille;
-	  Nombre++;
 	}
+      //mfree(f12);
       closef(f);
       printf("     Total: %d fichiers\n", Nombre);
       printf("            %d octets\n", Taille);
@@ -270,6 +279,7 @@ void ccat(char * com)
       puts(file);
       puts("\n");
       f = openf(file);
+      seek(f, 560, 0);
       if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
       else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
       else if(f == ERR_FNOF) Erreur(4, "Fichier non trouvé");

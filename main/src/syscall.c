@@ -312,8 +312,8 @@ int do_seek(int fd,int deplac)
     get_system_cr3();
     if(fd<0 || fd > (NB_FICHIER-1)) return -2;
     if(current->fichier[fd] == NULL) return -2;
-    current->fichier[fd]->pos += deplac;
-    i=current->fichier[fd]->pos;
+    printk("Deplacement:%d\n", deplac);
+    i = seekf(current->fichier[fd]->data, deplac, 0);
     get_user_cr3();
     return i;
 }

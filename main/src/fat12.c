@@ -306,6 +306,7 @@ int seekf(Vortex * nf, int dec, int from)
 	}
       
       nf->Current = nfc;
+      nf->CurSecteur = nfs;
 
       return nbr;
     }  
