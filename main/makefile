@@ -9,6 +9,14 @@ OPTAFLAGS =
 OPTCFLAGS = -nostdinc -fno-builtin -Wall #-Werror #-fno-zero-initialized-in-bss
 LINKFLAGS = -m elf_i386 -Ttext 0x10200 -N -e stext
 
+SOURCEC = console.c file.c io.c memprocess.c process.c arp.c devfs.c floppy.c ip.c memzone.c udp.c hd.c kalloc.c mutex.c socket.c vfs.c erreur.c lo.c ne2k.c syscall.c video.c fat12.c icmp.c main.c net.c tcp.c vsprintf.c clavier.c fichier.c interrupt.c mem.c pagination.c
+SOURCEA = head.S entry.S
+
+OBJET = $(SOURCEA:.S=.S.o) $(SOURCEC:.c=.o)
+SOURCE = $(SOURCEC) $(SOURCEA)
+SOURCES = $(patsubst %,$(SRCREP)%,$(SOURCE))
+OBJETS = $(patsubst %,$(OBJREP)%,$(OBJET))
+
 
 
 all: libb Shell Applications bochs
@@ -129,116 +137,15 @@ $(OBJREP)boot: $(SRCREP)boot.s
 $(OBJREP)setup: $(SRCREP)setup.s
 	as86 $(AS86FLAGS) -b $(OBJREP)setup $(SRCREP)setup.s
 
-$(OBJREP)head.o: $(SRCREP)head.S
-	gcc -I$(INCREP) $(OPTAFLAGS) -c $(SRCREP)head.S -o $(OBJREP)head.o
+$(OBJREP)%.o: $(SRCREP)%.c
+	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)$*.c -o $(OBJREP)$*.o
 
-$(OBJREP)entry.o: $(SRCREP)entry.S
-	gcc -I$(INCREP) $(OPTAFLAGS) -c $(SRCREP)entry.S -o $(OBJREP)entry.o
-
-$(OBJREP)kalloc.o: $(SRCREP)kalloc.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)kalloc.c -o $(OBJREP)kalloc.o
-
-
-$(OBJREP)memprocess.o: $(SRCREP)memprocess.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)memprocess.c -o $(OBJREP)memprocess.o
-
-
-$(OBJREP)syscall.o: $(SRCREP)syscall.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)syscall.c -o $(OBJREP)syscall.o
-
-$(OBJREP)process.o: $(SRCREP)process.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)process.c -o $(OBJREP)process.o
-
-$(OBJREP)main.o: $(SRCREP)main.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)main.c -o $(OBJREP)main.o
-
-$(OBJREP)floppy.o: $(SRCREP)floppy.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)floppy.c -o $(OBJREP)floppy.o
-
-$(OBJREP)hd.o: $(SRCREP)hd.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)hd.c -o $(OBJREP)hd.o
-
-$(OBJREP)interrupt.o: $(SRCREP)interrupt.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)interrupt.c -o $(OBJREP)interrupt.o
-
-$(OBJREP)erreur.o: $(SRCREP)erreur.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)erreur.c -o $(OBJREP)erreur.o
-
-$(OBJREP)mem.o: $(SRCREP)mem.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)mem.c -o $(OBJREP)mem.o
-
-$(OBJREP)io.o: $(SRCREP)io.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)io.c -o $(OBJREP)io.o
-
-$(OBJREP)video.o: $(SRCREP)video.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)video.c -o $(OBJREP)video.o
-
-$(OBJREP)clavier.o: $(SRCREP)clavier.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)clavier.c -o $(OBJREP)clavier.o
-
-$(OBJREP)pagination.o: $(SRCREP)pagination.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)pagination.c -o $(OBJREP)pagination.o
-
-$(OBJREP)console.o: $(SRCREP)console.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)console.c -o $(OBJREP)console.o
-
-$(OBJREP)vsprintf.o: $(SRCREP)vsprintf.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)vsprintf.c -o $(OBJREP)vsprintf.o
-
-$(OBJREP)fichier.o: $(SRCREP)fichier.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)fichier.c -o $(OBJREP)fichier.o
-
-$(OBJREP)fat12.o: $(SRCREP)fat12.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)fat12.c -o $(OBJREP)fat12.o
-
-$(OBJREP)ne2k.o: $(SRCREP)ne2k.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)ne2k.c -o $(OBJREP)ne2k.o
-
-$(OBJREP)net.o: $(SRCREP)net.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)net.c -o $(OBJREP)net.o
-
-$(OBJREP)ip.o: $(SRCREP)ip.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)ip.c -o $(OBJREP)ip.o
-
-$(OBJREP)arp.o: $(SRCREP)arp.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)arp.c -o $(OBJREP)arp.o
-
-$(OBJREP)tcp.o: $(SRCREP)tcp.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)tcp.c -o $(OBJREP)tcp.o
-
-$(OBJREP)udp.o: $(SRCREP)udp.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)udp.c -o $(OBJREP)udp.o
-
-$(OBJREP)icmp.o: $(SRCREP)icmp.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)icmp.c -o $(OBJREP)icmp.o
-
-$(OBJREP)file.o: $(SRCREP)file.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)file.c -o $(OBJREP)file.o
-
-$(OBJREP)buffer.o: $(SRCREP)buffer.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)buffer.c -o $(OBJREP)buffer.o
-
-$(OBJREP)mutex.o: $(SRCREP)mutex.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)mutex.c -o $(OBJREP)mutex.o
-
-$(OBJREP)vfs.o: $(SRCREP)vfs.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)vfs.c -o $(OBJREP)vfs.o
-
-$(OBJREP)devfs.o: $(SRCREP)devfs.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)devfs.c -o $(OBJREP)devfs.o
-
-$(OBJREP)socket.o: $(SRCREP)socket.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)socket.c -o $(OBJREP)socket.o
-
-$(OBJREP)memzone.o: $(SRCREP)memzone.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)memzone.c -o $(OBJREP)memzone.o
-
-$(OBJREP)lo.o: $(SRCREP)lo.c
-	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)lo.c -o $(OBJREP)lo.o
-
+$(OBJREP)%.S.o: $(SRCREP)%.S 
+	gcc -I$(INCREP) $(OPTAFLAGS) -c $(SRCREP)$*.S -o $(OBJREP)$*.S.o
+	
 $(OBJREP)libbz2.a:
 	make -C src/bz2
 
-$(OBJREP)system: $(OBJREP)head.o $(OBJREP)entry.o $(OBJREP)console.o $(OBJREP)main.o $(OBJREP)floppy.o $(OBJREP)video.o $(OBJREP)io.o $(OBJREP)pagination.o $(OBJREP)clavier.o $(OBJREP)vsprintf.o $(OBJREP)mem.o $(OBJREP)interrupt.o $(OBJREP)process.o $(OBJREP)kalloc.o $(OBJREP)syscall.o $(OBJREP)memprocess.o $(OBJREP)erreur.o $(OBJREP)fichier.o $(OBJREP)fat12.o $(OBJREP)libbz2.a $(OBJREP)ne2k.o $(OBJREP)net.o $(OBJREP)arp.o $(OBJREP)ip.o $(OBJREP)tcp.o $(OBJREP)udp.o $(OBJREP)icmp.o $(OBJREP)file.o $(OBJREP)hd.o $(OBJREP)mutex.o $(OBJREP)vfs.o $(OBJREP)socket.o $(OBJREP)devfs.o $(OBJREP)memzone.o $(OBJREP)lo.o 
-	ld $(LINKFLAGS) $(OBJREP)head.o $(OBJREP)entry.o $(OBJREP)main.o $(OBJREP)floppy.o $(OBJREP)io.o $(OBJREP)video.o $(OBJREP)pagination.o $(OBJREP)console.o $(OBJREP)clavier.o $(OBJREP)mem.o $(OBJREP)vsprintf.o $(OBJREP)process.o $(OBJREP)kalloc.o $(OBJREP)memprocess.o $(OBJREP)syscall.o $(OBJREP)interrupt.o $(OBJREP)erreur.o $(OBJREP)fichier.o $(OBJREP)fat12.o $(OBJREP)libbz2.a $(OBJREP)net.o $(OBJREP)ip.o $(OBJREP)arp.o $(OBJREP)ne2k.o $(OBJREP)tcp.o $(OBJREP)udp.o $(OBJREP)icmp.o $(OBJREP)file.o $(OBJREP)hd.o  $(OBJREP)mutex.o $(OBJREP)socket.o $(OBJREP)vfs.o $(OBJREP)devfs.o $(OBJREP)lo.o $(OBJREP)memzone.o -o $(OBJREP)systemelf -M > mappage_kernel
+$(OBJREP)system: $(OBJREP)libbz2.a $(OBJETS)
+	ld $(LINKFLAGS) $(OBJREP)libbz2.a $(OBJETS) -o $(OBJREP)systemelf -M > mappage_kernel
 	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr $(OBJREP)systemelf $(OBJREP)system
