@@ -54,6 +54,7 @@ int kernelc()
 
     init_net();
 
+    //kpage_alloc(0x100000, 0);
     init_hd();
 //    pid_gestion_disque=kernel_thread(gestion_disque,(void*)0x60000);
 

@@ -58,7 +58,6 @@ int CreateMemProcess(MemProc * memProc)
       kpage_partage((void *) (i*0x1000), (unsigned long) cr3, (void *) (i*0x1000));
     }
 
-   /* FIXME: return value unused */
    return 0;
 }
 

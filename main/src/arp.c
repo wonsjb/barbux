@@ -327,7 +327,7 @@ static int remove_from_liste(struct demande_arp_logique * dem)
     }
 }
 
-static struct demande_arp_logique * get_from_pid(int pid)
+struct demande_arp_logique * get_from_pid(int pid)
 {
     struct demande_arp_logique * liste = liste_attente;
     if (liste == NULL)

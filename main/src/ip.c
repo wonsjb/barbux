@@ -34,8 +34,7 @@ struct ip_recv
     unsigned char* buf;
 };
 
-
-static unsigned short cksum(unsigned short * addr, int len) 
+/*static unsigned short cksum(unsigned short * addr, int len) 
 { 
     int nleft = len; 
     int sum = 0; 
@@ -60,7 +59,7 @@ static unsigned short cksum(unsigned short * addr, int len)
  
     return answer; 
 } 
-   
+  */ 
  
 
 

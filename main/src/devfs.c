@@ -60,7 +60,6 @@ int devfs_register(char * name, int (*open)(int param,struct process * p,int typ
     
 //    ADD_TO_LIST(devfs_root,newdev);
 
-    /* FIXME: unused return value */
     return 0;
 }
 
@@ -120,7 +119,6 @@ int devfs_read(char * dest,int nb,struct fichier * fich)
 
 int devfs_close(struct fichier * fich)
 {
-    /* FIXME: unused return value */
     return 0;
 }
 
@@ -174,7 +172,6 @@ int devfs_umount(struct vfs_rep * vfs)
 {
     //TODO tout cleaner
 
-    /* FIXME: unused return value */
     return 0;
 }
 
@@ -186,7 +183,6 @@ int devfs_mount(struct vfs_rep * vfs)
     vfs->kill = devfs_kill;
     vfs->umount = devfs_umount;
 
-    /* FIXME: unused return value */
     return 0;
 }
 

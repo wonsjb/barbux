@@ -32,8 +32,6 @@ int vfs_generic_close(struct fichier * fich)
     return 0;
 }
 
-static char bu[256];
-
 int vfs_generic_read(char * dest,int nb,struct fichier * fich)
 {
     int i=0;

@@ -5,7 +5,7 @@
 #include <string.h>
 #include <kalloc.h>
 #include <barbux.h>
-
+/*
 static unsigned short cksum(unsigned short * addr, int len)
 {
     int nleft = len;
@@ -31,7 +31,7 @@ static unsigned short cksum(unsigned short * addr, int len)
 
     return answer;
 }
-
+*/
 
 static inline unsigned short ip_fast_csum(unsigned char * iph,unsigned int ihl)
 {
@@ -70,7 +70,7 @@ static unsigned short htons(unsigned short port)
     return p;
 }
 
-static void udp_dump(char * buffer)
+void udp_dump(char * buffer)
 {
     struct entete_udp * buf;
     buf = (struct entete_udp *) buffer;
@@ -299,8 +299,7 @@ int write_udp(char * dest, int nb, struct fichier * fich)
 //    udp_dump(buffer);
     send_over_ip(get_ip_dev(ip),nb+8,buffer, UDP_PROTOCOL, ip);
 //    kfree(buffer);
-    /* FIXME: unused return value */
-    return 0;
+    return nb;
 }
 
 int close_udp(struct fichier * fich)
