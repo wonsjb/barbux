@@ -1,4 +1,4 @@
-/* $Id: memset.S,v 1.6 2004/07/01 09:21:40 rmp91 Exp $
+/* $Id: memset.S,v 1.7 2004/07/05 07:41:30 rmp91 Exp $
  *
  * Low-level assembly routines for fast memory setting
  *
@@ -89,7 +89,14 @@ memset4:
 .globl pg_table_linear_and
 .globl pg_get_cr3
 .globl set_cr3
-.globl flush_tlb
+.globl pge_enable
+.globl pge_disable
+.globl flush_one_tlb
+.globl flush_all_tlb
+.globl flush_pge_tlb
+
+
+#define PGE_BIT	0x00000080
 
 .align 4
 
@@ -195,9 +202,43 @@ set_cr3:
 
 .align 4
 
-flush_tlb:
+pge_enable:
+	movl %cr4, %eax
+	orl $PGE_BIT, %eax
+	movl %eax, %cr4
+	ret
+
+.align 4:
+
+pge_disable:
+	pushl %ebx
+	movl %cr4, %eax
+	movl $PGE_BIT, %ebx
+	notl %ebx
+	andl %ebx, %eax
+	movl %eax, %cr4
+	ret
+
+
+.align 4
+
+flush_one_tlb:
+	invlpg 0x4(%esp)
+	ret
+
+.align 4
+
+flush_all_tlb:
 	movl %cr3, %eax
 	movl %eax, %cr3
+	ret
+
+.align 4
+
+flush_pge_tlb:
+	call pge_disable
+	call flush_all_tlb
+	call pge_enable
 	ret
 
 #endif

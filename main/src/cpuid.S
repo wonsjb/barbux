@@ -1,4 +1,4 @@
-/* $Id: cpuid.S,v 1.1 2004/07/02 08:04:38 rmp91 Exp $
+/* $Id: cpuid.S,v 1.2 2004/07/05 07:41:30 rmp91 Exp $
  *
  * Low-level function for CPU identification
  *
@@ -89,15 +89,15 @@ cpuid_probe:
 	xorl %ebx, %eax
 	jnz is486	# Bit not set => 486 w/o cpuid
 		
-	movl $3, %eax
+	movl $5, %eax	# Doesn't means it's a 586. Will be overriden by cpuid infos
 	jmp 1f
 
 is386:
-	movl $1, %eax
+	movl $3, %eax
 	jmp 1f
 
 is486:
-	movl $2, %eax
+	movl $4, %eax
 	
 1:
 	popfl

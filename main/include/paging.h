@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.9 2004/07/03 17:35:18 rmp91 Exp $ */
+/* $Id: paging.h,v 1.10 2004/07/05 07:41:29 rmp91 Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
@@ -18,6 +18,9 @@
 /* A page table entry is a 32 bits long unsigned integer */
 typedef uint32_t pg_entry_t;
 
+
+/* Initialize memory manager */
+void mm_init (void);
 
 /* Allocate virtual page. 0 on success, -1 on error */
 int page_alloc (pg_entry_t **pg_dir, void *virt_page);
@@ -125,7 +128,13 @@ void pg_table_linear_and (pg_entry_t *table, uint32_t flags, int count);
 /* Assembly routines */
 pg_entry_t **pg_get_cr3 (void);
 void set_cr3 (pg_entry_t **new_cr3);
-void flush_tlb (void);
+void pge_enable (void);
+void pge_disable (void);
+void flush_all_tlb (void);
+/* Not available on all processors, NEVER use directly */
+void flush_one_tlb (void *page);
+void flush_pge_tlb (void);
+
 
 
 #endif	/* NEWMM */

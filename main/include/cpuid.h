@@ -1,11 +1,11 @@
-/* $Id: cpuid.h,v 1.3 2004/07/03 17:33:48 rmp91 Exp $ */
+/* $Id: cpuid.h,v 1.4 2004/07/05 07:41:29 rmp91 Exp $ */
 
 #ifndef __CPUID_H__
 #define __CPUID_H__
 
 
 struct cpuinfo {
-	uint8_t base_model;
+	uint8_t x86;	/* x86 level */
 	char vendor_str[13];
 	uint8_t max_cpuid, max_ext_cpuid;
 	uint8_t type;

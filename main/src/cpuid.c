@@ -1,4 +1,4 @@
-/* $Id: cpuid.c,v 1.2 2004/07/03 17:33:48 rmp91 Exp $
+/* $Id: cpuid.c,v 1.3 2004/07/05 07:41:30 rmp91 Exp $
  *
  * CPU Identification routines
  * 
@@ -74,21 +74,21 @@ void identify_cpu (void)
 {
 	memset (&cpuinfos, 0, sizeof (struct cpuinfo));
 
-	cpuinfos.base_model = cpuid_probe ();
+	cpuinfos.x86 = cpuid_probe ();
 
 	/* TODO: fill features manualy if no CPUID support */
-	switch (cpuinfos.base_model) {
-		case 1:
+	switch (cpuinfos.x86) {
+		case 3:
 			cpuinfos.vendor_name = "Intel";
 			cpuinfos.model_name = "386";
 			break;
 		
-		case 2:
+		case 4:
 			cpuinfos.vendor_name = "Intel";
 			cpuinfos.model_name = "486 w/o CPUID support";
 			break;
 
-		case 3:
+		case 5:
 			use_cpuid ();
 			break;
 
@@ -119,6 +119,7 @@ void use_cpuid (void)
 		cpuinfos.model = (regs[0] >> 4) & 0xf;
 		cpuinfos.family = (regs[0] >> 8) & 0xf;
 		cpuinfos.type = (regs[0] >> 12) & 0x3;
+		cpuinfos.x86 = cpuinfos.family;
 		
 		cpuinfos.features = regs[3];
 		cpuinfos.features2 = regs[2];
@@ -162,13 +163,12 @@ void print_cpuinfo (struct cpuinfo c)
 	printk (" %s\n", c.model_name ? c.model_name : "Unknown Model");
 
 
-	if (c.base_model == 3) {
+	if (c.max_cpuid >= 1) {
 		int i, count;
 		uint32_t val;
 
 		printk ("CPU: Family %d, Model %d, Stepping %d\n", c.family, c.model, c.stepping);
 
-		printk ("CPU: Features: 0x%.8x\n", c.features);
 		printk ("CPU: Features: ");
 		for (count = 15, i = 0, val = c.features; i < 32; i++, val >>= 1) {
 			if (!(val & 0x1) || !features[i])

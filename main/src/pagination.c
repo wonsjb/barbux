@@ -11,6 +11,10 @@
 #include <bstdarg.h>
 #include <vsprintf.h>
 #include <barbux.h>
+#include <cpuid.h>
+
+
+void (*flush_tlb) (void *page);
 
 /* Initialize paging */
 
@@ -46,7 +50,7 @@ void page_add_flags (pg_entry_t **pg_dir, void *page, int flags)
 	p = (pg_entry_t *) page_map_any (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 
 	p[PAGE_TABLE(page)] |= (pg_entry_t) flags;
-	flush_tlb ();
+	flush_tlb (page);
 
 	page_unmap (pg_get_cr3 (), p);
 }
@@ -65,7 +69,7 @@ void pages_add_flags (pg_entry_t **pg_dir, void *start_page, int flags, int coun
 	p = (pg_entry_t *) page_map_any (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 
 	pg_table_linear_or (p + PAGE_TABLE(start_page), (uint32_t) flags, count);
-	flush_tlb ();
+	flush_all_tlb ();
 
 	page_unmap (pg_get_cr3 (), p);
 }
@@ -82,7 +86,7 @@ void page_rm_flags (pg_entry_t **pg_dir, void *page, int flags)
 	p = (pg_entry_t *) page_map_any (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 
 	p[PAGE_TABLE(page)] &= ~((pg_entry_t) flags);
-	flush_tlb ();
+	flush_tlb (page);
 	
 	page_unmap (pg_get_cr3 (), p);
 }
@@ -101,7 +105,7 @@ void pages_rm_flags (pg_entry_t **pg_dir, void *start_page, int flags, int count
 	p = (pg_entry_t *) page_map_any (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 
 	pg_table_linear_and (p + PAGE_TABLE(start_page), (uint32_t) ~(flags), count);
-	flush_tlb ();
+	flush_all_tlb ();
 
 	page_unmap (pg_get_cr3 (), p);
 }
@@ -128,7 +132,7 @@ void page_table_alloc (pg_entry_t **pg_dir, int table)
 	*p |= PG_DIR_RW | PG_DIR_US;			/* Set flags */
 	*p |= PG_DIR_PRESENT;				/* Mark table as present */
 	
-	flush_tlb ();
+	flush_all_tlb ();
 
 	page_unmap (pg_get_cr3 (), entry);
 }
@@ -149,7 +153,7 @@ void page_table_free (pg_entry_t **pg_dir, int table)
 
 	*p &= ~(PG_DIR_PRESENT);
 
-	flush_tlb ();
+	flush_all_tlb ();
 
 	rbmap_free (page);
 }
@@ -209,7 +213,7 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page, int flags)
 	*p = 1;		/* Set present before all */
 	*p |= (pg_entry_t) (((pg_entry_t) phys_page) & PG_TABLE_ADDR);
 	*p |= PG_TABLE_RW | flags;	/* User & RW */
-	flush_tlb ();
+	flush_tlb (virt_page);
 
 	page_unmap (pg_get_cr3 (), page);
 
@@ -348,7 +352,7 @@ void page_free (pg_entry_t **pg_dir, void *page)
 
 	phys_page = (void *) (p[PAGE_TABLE(page)] & PG_TABLE_ADDR);
 	p[PAGE_TABLE(page)] &= ~(PG_TABLE_PRESENT);		/* Clear present bit */
-	flush_tlb ();
+	flush_tlb (page);
 	rbmap_free (phys_page);					/* Free associated physical page */
 
 	page_unmap (pg_get_cr3 (), p);
@@ -584,7 +588,7 @@ mark:
 	if (!(*p & PG_TABLE_PRESENT)) {
 		*p = PG_TABLE_PRESENT | PG_TABLE_ALLOC;
 		*p |= ((pg_entry_t ) page) & PG_TABLE_ADDR;
-		flush_tlb ();
+		flush_tlb ((void *) virt_page);
 	}
 
 	last_mapped_page = p;
@@ -622,7 +626,7 @@ void page_unmap (pg_entry_t **pg_dir, void *page)
 
 		phys_page = (void *) (p[PAGE_TABLE(page)] & PG_TABLE_ADDR);
 		p[PAGE_TABLE(page)] &= ~(PG_TABLE_PRESENT);		/* Clear present bit */
-		flush_tlb ();
+		flush_tlb (page);
 
 		page_unmap (pg_get_cr3(), p);
 
@@ -673,6 +677,14 @@ void paging_init (void)
 	memset4 ((void *) KERNEL_PG_MAP_CACHE, PG_TABLE_ALLOC, PG_TABLE_ENTRIES);
 	pg_dir[PG_MAP_CACHE_DIR] = (pg_entry_t *) (KERNEL_PG_MAP_CACHE | PG_DIR_RW | PG_DIR_PRESENT);
 	page_map_cache = (pg_entry_t *) KERNEL_PG_MAP_CACHE;
+}
+
+void mm_init (void)
+{
+	if (cpuinfos.x86 > 3)
+		flush_tlb = flush_one_tlb;
+	else
+		flush_tlb = (void *) (void *) flush_all_tlb;
 }
 
 

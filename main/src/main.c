@@ -35,9 +35,13 @@ int kernelc()
 {
     current = NULL;
 
+    /* Some kernel parts needs to know which features they can use */
+    identify_cpu ();
+
     #ifndef NEWMM
     init_kalloc();
     #else
+    mm_init ();
     kalloc_init ();
     #endif
     init_video();
@@ -45,7 +49,6 @@ int kernelc()
     init_console();
     printk(BARBUX_BANNER);
 
-    identify_cpu ();
     print_cpuinfo (cpuinfos);
 
     print_mem_infos ();

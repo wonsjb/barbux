@@ -153,7 +153,7 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 	      #ifndef NEWMM
 	      if((m = kpage_alloc(base + i*0x1000, uspace->cr3)) == -1)
 	      #else
-              if (page_alloc2 ((pg_entry_t **) uspace->cr3, (void *) (base + i * PAGE_SIZE), (void **) &m))
+              if (page_alloc_flags ((pg_entry_t **) uspace->cr3, (void *) (base + i * PAGE_SIZE), (void **) &m, PG_TABLE_US))
               #endif
 		{
 		  return -1;
@@ -167,10 +167,6 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 			panic ("mm_add_section(): unable to map allocated pages in kernel address space");
 		  #endif
 		}
-              #ifdef NEWMM
-              /* Add user bit */
-              page_add_flags ((pg_entry_t **) uspace->cr3, (void *) (base + (i * PAGE_SIZE)), PG_TABLE_US);
-	      #endif
 	   }
 	}
     }
@@ -186,7 +182,7 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 	  if(kpage_alloc(base + i*0x1000, uspace->numprocess) == -1)
 	  #else
 	  printk ("NEWMM: mm_add_section(): Using strange uspace->numprocess as cr3, may crash ;-)\n");
-	  if (page_alloc2 ((pg_entry_t **) uspace->numprocess, base + (i * PAGE_SIZE), (void **) &m))
+	  if (page_alloc_flags ((pg_entry_t **) uspace->numprocess, base + (i * PAGE_SIZE), (void **) &m, PG_TABLE_US))
 	  #endif
 	    {
 	      return -1;
@@ -200,10 +196,6 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 	      #endif
 	      shared += 0x1000;
 	    }
-            #ifdef NEWMM
-            /* Add user bit */
-            page_add_flags ((pg_entry_t **) uspace->numprocess, (void *) (base + (i * PAGE_SIZE)), PG_TABLE_US);
-	    #endif
 	}
       d->next = uspace->first;
       uspace->first = d;
