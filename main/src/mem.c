@@ -505,3 +505,22 @@ void e820_map_init (void)
 	minfo.highmem = data->e801_high_sz;
 }
 
+void print_mem_infos (void)
+{
+	printk ("Memory infos (bytes): low %d, high %d, total %d\n",
+		(int) minfo.lowmem, (int) (minfo.highmem << 6),
+		(int) (minfo.lowmem + (minfo.highmem << 6)));
+
+	if (minfo.map.n_entries > 0) {
+		int i;
+
+		printk ("e820 map:\n");
+		for (i = 0; i < minfo.map.n_entries; i++)
+			printk ("0x%.8X - 0x%.8x, type %d\n",
+				(uint32_t) minfo.map.entries[i].start,
+				(uint32_t) (minfo.map.entries[i].start + minfo.map.entries[i].size),
+				minfo.map.entries[i].type
+			);
+	}
+}
+

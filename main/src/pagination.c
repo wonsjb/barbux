@@ -423,6 +423,8 @@ void Pagination()
   /* Retreive BIOS given memory info */
   e820_map_init ();
 
+
+
   #ifdef NEWMM
 
   /* Initialize la table d'occupation de la RAM */

@@ -33,7 +33,9 @@ int kernelc()
     init_console();
     printk(BARBUX_BANNER);
 
-   init_interrupt(); 
+    print_mem_infos ();
+
+    init_interrupt(); 
     init_scheduling();
     
     __asm__("sti");

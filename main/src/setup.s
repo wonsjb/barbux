@@ -1,5 +1,8 @@
 ; ce code est efface de 0 a 0x100 pour y metre les 2 TSS
 BARBUXSEG = 0x1000
+SMAP = 0x534d4150	; ASCII "SMAP" string
+MAX_E820_ENTRIES = 32
+REALDATASEG = 0x400	; Ecrase par la table des zones de ram
 .org 0
 zero:
 jmp start
@@ -17,7 +20,7 @@ adresse:
 .word 0,0
 
 start:
-    
+ 
     mov ax, #BARBUXSEG
     mov ds, ax
     mov es, ax
@@ -36,8 +39,92 @@ suite:
 ;    int #0x16
 
 
+    ; Save real mode data before switching
+    ; (Ported from PenCube by RMP)
+    ; (NOTE: I HATE as86 Assembler)
 
- 
+    ; e820 map
+
+    xor ebx, ebx
+    mov di, #4				; FIXME: Use define instead of magic number 
+    xor cl, cl				; Counter 
+    
+e820_bcl:
+    push cx
+    mov ax, #REALDATASEG
+    mov es, ax
+    mov eax, #0xe820		; Interrupt service 0xe820 
+    mov edx, #SMAP		; Memory map 
+    mov ecx, #20		; Entry size (8 + 8 + 4) bytes 
+    int #0x15			; Here we go! 
+    jc e820_end			; Failed 
+    
+    cmp eax, #SMAP		; Should return "SMAP" if success 
+    jne e820_end
+    
+    pop cx
+    cmp cl, #MAX_E820_ENTRIES	; Last ? 
+    jnl e820_end
+    
+    inc cl
+    add di, #20			; Advance di 
+
+    cmp ebx, #0			; EOF ? 
+    jne e820_bcl
+    
+e820_end:
+    xor di, di
+    xor eax, eax
+    mov al, cl
+    stosd			; Store entries count 
+
+    ; Get e801 ram size
+    
+    stc				; BUG
+    xor ecx, ecx
+    xor edx, edx
+
+   ; mov ah, #0x03
+    mov ax, #0xe801
+    int #0x15			; Get it
+    jc pic			; Beuh!
+    
+    mov ax, #REALDATASEG
+    mov es, ax
+    mov di, #(MAX_E820_ENTRIES * 20)	; Set di points to next field in realmode_data struct 
+    add di, #4
+
+    cmp cx, #0			; Result registers depends on BIOS, check it
+    jne e801_cxdx
+    cmp dx, #0
+    jne e801_cxdx
+    mov cx, ax
+    mov dx, bx
+
+e801_cxdx:
+    and ecx, #0xffff
+    mov eax, ecx
+    cld
+    stosd
+
+    and edx, #0xffff
+    mov eax, edx
+    stosd
+
+pic:
+
+    mov ax,#BARBUXSEG
+    mov es,ax
+	
+    xor eax, eax	; Paranoia
+    xor ebx, ebx
+    xor ecx, ecx
+    xor edx, edx
+    xor esi, esi
+    xor edi, edi 
+
+    cli
+
     ; reprogrammation des interruption
     mov     al,#0x11               ; ! initialization sequence
     out     #0x20,al               ; ! send it to 8259A-1
@@ -109,7 +196,7 @@ flush_instr:
     .byte 0x66,0xea    ; on passe eip en 32 bits
 
 code32:    
-    .long 0x10200
+    .long 0x10400
     .word 0x10
 
 
@@ -122,7 +209,7 @@ code32:
 ennd:
 jmp ennd
 
-.org 256
+.org 512
 gdt:
 .word 0,0,0,0
 .word 0,0,0,0
@@ -131,22 +218,22 @@ gdt:
 .word 0xffff,0,0xfa00,0x00cf   	;0x23 user   4GB code at 0x00000000
 .word 0xffff,0,0xf200,0x00cf	;0x2b user   4GB data at 0x00000000
 .word 0x0067,0,0x8901,0x0010	;0x30 TSS Systeme
-;.word 0x0067,0x0080,0x8b01,0x0010	; TSS User
-;.quad 0x00cf9a000000ffff  ;      /* 0x10 kernel 4GB code at 0x00000000 */
-;.quad 0x00cf92000000ffff  ;      /* 0x18 kernel 4GB data at 0x00000000 */
-;.quad 0x00cffa000000ffff  ;      /* 0x23 user   4GB code at 0x00000000 */
-;.quad 0x00cff2000000ffff  ;      /* 0x2b user   4GB data at 0x00000000 */
+;.word 0x0067,0x0080,0x8b01,0x0010	/* TSS User */
+;.quad 0x00cf9a000000ffff  ;      /* 0x10 kernel 4GB code at 0x00000000  */
+;.quad 0x00cf92000000ffff  ;      /* 0x18 kernel 4GB data at 0x00000000  */
+;.quad 0x00cffa000000ffff  ;      /* 0x23 user   4GB code at 0x00000000  */
+;.quad 0x00cff2000000ffff  ;      /* 0x2b user   4GB data at 0x00000000  */
 			
 idt_48:
 .word 0,0,0
 
 gdt_48:
 .word 0x0400
-.long 0x00010100
+.long 0x00010200
 
 
 delay:
-    outb    #0x80,al
+    out    #0x80,al
     ret
 
 empty_8042:

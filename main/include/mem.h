@@ -81,8 +81,8 @@ struct mem_info {
 struct realdata {
 	int n_e820_entries;
 	struct e820_entry e820[MAX_E820_ENTRIES];
-	uint16_t e801_low_sz;
-	uint16_t e801_high_sz;
+	uint32_t e801_low_sz;
+	uint32_t e801_high_sz;
 };
 
 extern struct mem_info minfo;
@@ -90,7 +90,8 @@ extern struct mem_info minfo;
 
 /* Copy e820 MAP to a safe place */ 
 void e820_map_init (void);
-
+/* Print ram infos on console */
+void print_mem_infos (void);
 
 #endif	/* __ASSEMBLY__ */
 
