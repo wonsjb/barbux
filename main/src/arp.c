@@ -215,12 +215,12 @@ int arp_new(struct eth_dev * dev,unsigned char* buf)
 void gestion_arp()
 {
   struct demande_arp * demande;
-//  file_arp = creer_file();
+  file_arp = creer_file();
 
     while(1)
     {
 	current->state=UNINTERRUPTIBLE;
-	while (1)//file_vide(file_arp))
+	while (file_vide(file_arp))
 	{
 //	    printk("je suis le process arp\n");
 	    go_to_sleep(0);  // no timeout
@@ -229,9 +229,9 @@ void gestion_arp()
 //	printk("gestion_arp: hum, on me demande?\n");
 	
 	current->state=UNINTERRUPTIBLE;
-	printk("Hello\n");
+//	printk("Hello\n");
 	demande = dernier(file_arp);
-	printk("demande: %x\n", demande);
+//	printk("demande: %x\n", demande);
 	defiler(file_arp);
 	current->state=RUNNING;
 
@@ -359,7 +359,7 @@ int init_arp()
     char * stack;
     
     stack = (char*) kalloc(4096*4);
-    printk("stack:%x, taille:%x\n", stack,kalloc(2));
+//    printk("stack:%x, taille:%x\n", stack,kalloc(2));
 //    file_arp = creer_file();
     
 
