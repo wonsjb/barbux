@@ -60,4 +60,9 @@ void * file_read(file f);
 // write qui debloque le read bloquant
 void file_write(file f,void * elt);
 
+
+int destroy_file(file f);
+int file_read_nobloc(file f,void ** res);
+int file_remove(file f, struct process * p);
+
 #endif

@@ -4,6 +4,7 @@
 #include <process.h>
 #include <stdio.h>
 #include <string.h>
+#include <kalloc.h>
 
 #define ARP_PROTOCOL 0x0806
 
@@ -76,6 +77,9 @@ static struct demande_arp_logique * liste_attente;
 static int add_to_liste(struct demande_arp_logique * dem);
 static int remove_from_liste(struct demande_arp_logique * dem);
 static int wake_from_ip(unsigned int ip);
+
+
+static int who_has(unsigned int ip, struct eth_dev * dev);
 
 static struct arp_entry * get_oldest()
 {
@@ -176,7 +180,7 @@ int arp_new(struct eth_dev * dev,unsigned char* buf)
 {
   struct paquet_arp * ptr;
     struct demande_arp * ptr2;
-    int i;
+//    int i;
 //    printk("buf: %x\n", buf);
     ptr=(struct paquet_arp *)buf;
 //    printk("rep:%d\n", ptr->req_rep);
@@ -241,7 +245,7 @@ void gestion_arp()
 	    if(demande->ip==demande->dev->ip->ip)
 	    {
 		struct paquet_arp arp;
-		unsigned char * b = (char*) &arp;
+	//	unsigned char * b = (char*) &arp;
 		arp.materiel = MAT_ETHERNET;
 		arp.type = TYPE_IP;
 		arp.long_mac = LONG_MAC;
@@ -254,7 +258,7 @@ void gestion_arp()
 	
 //	for(i = 0; i < 42 ; i++) printk("%x ",b[i] );
 	
-		send_paquet(demande->dev,&arp,sizeof(struct paquet_arp),demande->mac,ARP_PROTOCOL);
+		send_paquet(demande->dev,(unsigned char *) &arp,sizeof(struct paquet_arp),demande->mac,ARP_PROTOCOL);
 	    }
 	    
 //	    printk("paquet arp pour moi!!!\n");
@@ -286,7 +290,7 @@ static int who_has(unsigned int ip, struct eth_dev * dev)
     arp.mac_src = dev->mac;
     memcpy(&arp.ip_src,&dev->ip->ip,4);
     memcpy(&arp.ip_dest,&ip,4);
-    send_paquet(dev,&arp,sizeof(struct paquet_arp),broadcast,ARP_PROTOCOL);
+    send_paquet(dev,(unsigned char *) &arp,sizeof(struct paquet_arp),broadcast,ARP_PROTOCOL);
     return 0;
 }
  

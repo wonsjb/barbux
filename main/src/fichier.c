@@ -1,11 +1,8 @@
 #include <stdio.h>
 #include <process.h>
 #include <fichier.h>
-
-int user_console_read(void * buffer,int nb,struct fichier * fich);
-int user_console_write(void * buffer,int nb,struct fichier * fich);
-int user_console_ioctl(int call,void * param,struct fichier * fich);
-int user_console_close(struct fichier * fich);
+#include <kalloc.h>
+#include <console.h>
 
 int create_fichier(struct process * proc)
 {
@@ -53,7 +50,9 @@ int create_fichier(struct process * proc)
     fich->owner = proc;
 
     dest[2] = fich;
-    
+ 
+    /* FIXME: unused return value */
+    return 0;  
 }
 
 int detruire_fichier(struct process * proc)
@@ -98,7 +97,7 @@ struct fichier * get_file_descriptor(struct process * p)
 int free_file_descriptor(struct fichier * p)
 {
     struct fichier ** pp;
-    int i;
+//    int i;
     pp = &(p->owner->fichier[p->nb]);
     kfree(p);
     *pp=NULL;

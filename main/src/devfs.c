@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <erreur.h>
 #include <fichier.h>
+#include <string.h>
 
 static struct devfs_file * devfs_root;
 
@@ -58,6 +59,9 @@ int devfs_register(char * name, int (*open)(int param,struct process * p,int typ
     devfs_root=newdev;
     
 //    ADD_TO_LIST(devfs_root,newdev);
+
+    /* FIXME: unused return value */
+    return 0;
 }
 
 int devfs_unregister(char * name)
@@ -116,6 +120,8 @@ int devfs_read(char * dest,int nb,struct fichier * fich)
 
 int devfs_close(struct fichier * fich)
 {
+    /* FIXME: unused return value */
+    return 0;
 }
 
 int devfs_open(struct process * p,char * name,int type,struct vfs_rep * vfs)
@@ -168,6 +174,8 @@ int devfs_umount(struct vfs_rep * vfs)
 {
     //TODO tout cleaner
 
+    /* FIXME: unused return value */
+    return 0;
 }
 
 
@@ -177,6 +185,9 @@ int devfs_mount(struct vfs_rep * vfs)
     vfs->open = devfs_open;
     vfs->kill = devfs_kill;
     vfs->umount = devfs_umount;
+
+    /* FIXME: unused return value */
+    return 0;
 }
 
 

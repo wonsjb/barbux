@@ -49,5 +49,10 @@ struct udp_cksum
     unsigned short checksum;
 };
     
+int new_udp(unsigned char * buf, int taille,struct ip_dev * dev, unsigned int ipsource);
+int init_udp(void);
+int kill_udp(void);
+
+int open_sock_udp(struct fichier * fich,unsigned short port);
 
 #endif

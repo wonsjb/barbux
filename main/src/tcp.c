@@ -1,5 +1,6 @@
-#include<ip.h>
-
+#include <ip.h>
+#include <tcp.h>
+#include <barbux.h>
 
 // fonction de callback appelée par le noyeau quand un paquet tcp est arrivé
 int new_tcp(unsigned char * buf, int taille)

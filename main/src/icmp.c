@@ -1,5 +1,6 @@
-#include<ip.h>
+#include <ip.h>
 #include <string.h>
+#include <barbux.h>
 
 static unsigned short cksum(unsigned short * addr, int len) 
 { 
@@ -38,7 +39,7 @@ int new_icmp(unsigned char * buf, int taille, struct ip_dev * dev, int ipsource)
     {
       // Let's read the information
       char type = buf[0];
-      char code = buf[1];
+  //    char code = buf[1];
       short chks = 0;
       short ck;
       memcpy(&chks, &buf[2], 2*sizeof(char));

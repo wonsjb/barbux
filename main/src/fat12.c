@@ -5,6 +5,7 @@
 #include <io.h>
 #include <string.h>
 #include <kalloc.h>
+#include <barbux.h>
 
 /***************************************/
 /* Définitions                         */
@@ -245,7 +246,7 @@ int readf(Vortex * nf, char * data, int nb)
 	  unsigned char entry[32];
 	  fichier12 f12;
 	  f12.lfn = 0;
-	  vfs_fichier * vfsf = data;
+	  vfs_fichier * vfsf = (vfs_fichier *)data;
 	  do
 	    {
 	      if(GetNextEntry(nf, entry) == -1)
@@ -335,6 +336,7 @@ int readf(Vortex * nf, char * data, int nb)
 int writef(Vortex * nf, char * data, int nb)
 {
   printk("On ecrit\n");
+  return 0;
 }
 
 int seekf(Vortex * nf, int dec, int from)
@@ -345,6 +347,8 @@ int seekf(Vortex * nf, int dec, int from)
   if((nf->typefichier == 0)||(nf->typefichier == 2))
     {
       // C'est une directory. On fait quoi?
+
+      return 0;
     }
   else
     {
@@ -496,7 +500,7 @@ int GetNextEntry(Vortex * f, unsigned char * entry)
       if(f->Current >= 512)
 	{
 	  int NextCluster;
-	  int CurCluster = f->CurSecteur;
+	//  int CurCluster = f->CurSecteur;
 	  NextCluster = GetNextSecteur(f->CurSecteur - 31);
 	  if(NextCluster + 31 >= 0xff8)
 	    {
@@ -769,7 +773,7 @@ void CreateEntry(char * fichier, char * nom)
 {
   memcopy(fichier, nom, 8*sizeof(char));
   memcopy(&fichier[8], "\0  ", 3*sizeof(char));
-  memcopy(&fichier[0xb], 0x20, 1*sizeof(char));
+  memcopy(&fichier[0xb], (void *) 0x20, 1*sizeof(char));
   memset(&fichier[0xc], 0, 20*sizeof(char));
 }
 
@@ -795,7 +799,7 @@ int CreateFichier(Vortex * dir, char * nom)
 	    {
 	      // Rajouter une entrée dans la directory, et continuer.
 	      // On rajoute le nouveau cluster
-	      int i;
+	    //  int i;
 	      dir->Current = 32;
 	      dir->CurSecteur = AddSecteur(dir->CurSecteur - 31) + 31;
 	      if(dir->CurSecteur == 0)
@@ -852,7 +856,7 @@ int CreateFichier(Vortex * dir, char * nom)
 
 void addfat12entry(char * nom)
 {
-  char entry[32];
+//  char entry[32];
 }
 
 // On rembobine le fichier
@@ -955,7 +959,7 @@ int stringlen(char * s)
 
 //static char bu[256];
 
-int read_fat_12(void * dest, int nb, struct fichier * fich)
+int read_fat_12(char * dest, int nb, struct fichier * fich)
 {
 /*   struct process * gest;
     if(disque_a.used !=0)
@@ -1000,7 +1004,7 @@ int read_fat_12(void * dest, int nb, struct fichier * fich)
  
 }
 
-int write_fat_12(void * dest, int nb, struct fichier * fich)
+int write_fat_12(char * dest, int nb, struct fichier * fich)
 {
 /*    struct process * gest;
     if(disque_a.used !=0)
@@ -1046,6 +1050,7 @@ int write_fat_12(void * dest, int nb, struct fichier * fich)
 
 int close_fat_12(struct fichier * fich)
 {
+    return 0;
 }
 
 
@@ -1067,8 +1072,8 @@ int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
 	get_cr3(p->context->cr3);
 	strncpy(bu,name,255);
 	get_system_cr3();
-	j=openf(bu,&(p->fichier[i]->data), param);
-    } else j=openf(name,&(p->fichier[i]->data), param);
+	j=openf(bu,(Vortex **) &(p->fichier[i]->data), param);
+    } else j=openf(name,(Vortex **) &(p->fichier[i]->data), param);
 
     //printk("openf a dit %d!!!\n",j);
 

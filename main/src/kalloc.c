@@ -1,6 +1,7 @@
-#include "kalloc.h"
-#include "mem.h"
+#include <kalloc.h>
+#include <mem.h>
 #include <mutex.h>
+#include <fichier.h>
 #include <console.h>
 
 // Implantation du heap

@@ -70,4 +70,9 @@ static inline int memcpy(void * dest, void * src, int nb)
     return i;
 }
 
+/* Defined in src/fat12.c */
+void memset(void *dest, char s, int size);
+/* Defined in src/vsprintf.c */
+int strlen(const char* a);
+
 #endif

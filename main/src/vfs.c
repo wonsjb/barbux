@@ -308,7 +308,8 @@ struct vfs_rep * vfs_get_rep_null(char * file,struct vfs_rep * racine)
 
 int vfs_mount(char * dest, int (*mount)(struct vfs_rep * racine))
 {
-    struct vfs_rep * tmp,*tmp2,*tmp3;
+    struct vfs_rep * tmp, *tmp2;
+//    struct vfs_ref *tmp3;
     int i;
     char * curr = dest;
     
@@ -375,7 +376,8 @@ static int clean_up(struct vfs_rep * racine)
 
 int vfs_umount(char * dest)
 {
-    struct vfs_rep * tmp,*tmp2;
+    struct vfs_rep * tmp;
+    //struct vfs_rep *tmp2;
     tmp = vfs_get_rep_null(dest,root);
     if (tmp==NULL) return -ENOFILE;
     if(tmp->owner!=current->uid && current->uid != 0)
@@ -406,6 +408,9 @@ int vfs_open(struct process * p,char * name,int type)
     i=vfs_get_chaine_taille(name,root);
 //    printk("get: %s %x\n",name+i,tmp->open);
     tmp->open(p,name+i,type,tmp);
+
+    /* FIXME: unused return value */
+    return 0;
 }
 
 int vfs_exec(struct process * p,char * name,int console,int block)

@@ -1,6 +1,8 @@
-#include<process.h>
-#include<io.h>
-#include<net.h>
+#include <process.h>
+#include <io.h>
+#include <net.h>
+#include <barbux.h>
+#include <ne2k.h>
 
 #define MONMAC "FE:FD:00:00:00:01"
 
@@ -111,7 +113,8 @@
 #define ENTSR_CDH 0x40  /* The collision detect "heartbeat" signal was lost. */
 #define ENTSR_OWC 0x80  /* There was an out-of-window collision. */
 
-static void ne2k_pci_block_output(struct eth_dev * dev, int count,const unsigned char *buf);
+static int ne2k_pci_block_output(struct eth_dev * dev, int count,const unsigned char *buf);
+static void NS8390_trigger_send(long e8390_base, unsigned int length,int start_page);
 
 /* Hard reset the card.  This used to pause for the same period that a
    8390 reset command required, but that shouldn't be necessary. */
@@ -292,7 +295,7 @@ void testnet(struct eth_dev * dev)
     while(1);
 }
 */
-static void ne2k_pci_block_output(struct eth_dev * dev, int count,const unsigned char *buf)
+static int ne2k_pci_block_output(struct eth_dev * dev, int count,const unsigned char *buf)
 {
         long nic_base = dev->iobase;
         unsigned long dma_start;
@@ -377,7 +380,8 @@ static void ne2k_pci_block_output(struct eth_dev * dev, int count,const unsigned
 */
 
 	NS8390_trigger_send(nic_base, count,0x40);
-	return;
+
+	return 0;
 }
 /* Trigger a transmit start, assuming the length is valid. 
    Always called with the page lock held */
@@ -452,7 +456,7 @@ void do_network()
 
    // printk("Paquet recut, taille: %d curr: 0x%x old : 0x%x coupe: %d\n",taille,curr_page,old_curr_page,coupe);
     
-    buf = get_net_buffer();
+    buf = (unsigned char *) get_net_buffer();
     
     if(coupe==0)
     {

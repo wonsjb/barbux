@@ -1,7 +1,15 @@
 #include <ip.h>
 #include <net.h>
+#include <arp.h>
+#include <ip.h>
+#include <lo.h>
+#include <ne2k.h>
 #include <string.h>
 #include <stdio.h>
+#include <kalloc.h>
+#include <barbux.h>
+
+int add_eth(char * name, int id,struct eth_dev * eth);
 
 struct modules_eth
 {

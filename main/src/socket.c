@@ -1,10 +1,13 @@
 #include <socket.h>
 #include <process.h>
 #include <ip.h>
+#include <udp.h>
+#include <kalloc.h>
 
 int socket_create(int type, unsigned short port)
 {
-    int i,j;
+    int i;
+//    int j;
     i=get_first_libre(current->fichier);
     if(i==-1)
     {

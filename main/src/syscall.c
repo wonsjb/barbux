@@ -10,6 +10,7 @@
 #include <memzone.h>
 #include <socket.h>
 #include <console.h>
+#include <clavier.h>
 
 #define SYSTEM 3
 int process_en_attente;

@@ -89,6 +89,6 @@ void closef(Vortex ** nf);
 
 int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs);
 int exec_fat_12(struct process * p, char * name, int console,int bloc,struct vfs_rep * vfs);
-int read_fat_12(void * dest, int nb, struct fichier * fich);
-int write_fat_12(void * dest, int nb, struct fichier * fich);
+int read_fat_12(char * dest, int nb, struct fichier * fich);
+int write_fat_12(char * dest, int nb, struct fichier * fich);
 int close_fat_12(struct fichier * fich);

@@ -48,6 +48,13 @@ struct paquet_ip
   unsigned int ip_dest;
 };
 
-
+unsigned int ip_str_to_int(unsigned char * ip);
+struct ip_dev * get_ip_dev(unsigned int ip);
+int do_add_ip(char * namedev, char * nameip, int id, unsigned int ip);
+int add_to_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip);
+int taille_ip(unsigned char* buf);
+int ip_new_safe(struct eth_dev * hdev, unsigned char* buf);
+int init_ip(void);
+int kill_ip(void);
 
 #endif

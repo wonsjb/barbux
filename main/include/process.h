@@ -196,4 +196,6 @@ void panic(char * s);
 void kernel_panic();
 void affiche_process(struct process_context *p);
 
+int free_process(struct process * p);
+
 #endif

@@ -9,4 +9,7 @@ void kfree(void * p);
 
 int init_kalloc();
 
+void * kalloc_mutex(int size);
+void kfree_mutex(void * p);
+
 #endif

@@ -35,5 +35,8 @@ struct paquet_eternet
 int send_paquet(struct eth_dev * dev, unsigned char * buf, int taille, struct adresse_mac mac, unsigned short protocol);
 int init_net();
 
+struct eth_dev * get_eth_by_name(char * name, int id);
+unsigned char * get_net_buffer();
+
 
 #endif

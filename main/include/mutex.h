@@ -41,5 +41,7 @@ int mutex_unlock(mutex_t mutex);
 int mutex_wait(mutex_t mutex);
 int mutex_try_lock(mutex_t mutex);
 
+int mutex_remove(mutex_t mutex,struct process * p);
+
 #endif
 

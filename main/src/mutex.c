@@ -1,6 +1,11 @@
 #include <stdio.h>
 #include <process.h>
 #include <mutex.h>
+#include <kalloc.h>
+
+int file_vide_mutex(file_mutex f);
+struct process * dernier_mutex(file_mutex f);
+int defiler_mutex(file_mutex f,mutex_t mutex);
 
 file_mutex creer_file_mutex()
 {

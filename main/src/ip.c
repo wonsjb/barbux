@@ -1,10 +1,17 @@
-#include<ip.h>
-#include<net.h>
-#include<arp.h>
+#include <ip.h>
+#include <net.h>
+#include <arp.h>
 #include <file.h>
 #include <process.h>
 #include <stdio.h>
 #include <string.h>
+#include <kalloc.h>
+#include <barbux.h>
+#include <devfs.h>
+#include <socket.h>
+#include <tcp.h>
+#include <udp.h>
+#include <icmp.h>
 
 // Pile des appels IP
 struct demande_ip
@@ -97,7 +104,7 @@ int is_ip(unsigned char* buf)
 int taille_ip(unsigned char* buf)
 {
     unsigned short i;
-    i = buf[20]<<8 + buf[20];
+    i = (buf[20]<<8) + buf[20];
     i += 6+6+2+4;
     return i;
 }
@@ -227,7 +234,7 @@ static struct adresse_mac mac_hack = {0xfe,0xfd,0,0,0,0};
 int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip)
 {
     struct paquet_ip tmp;
-    static unsigned short i=200;
+//    static unsigned short i=200;
     struct adresse_mac mac;
 
     tmp.version = 4;
@@ -379,11 +386,9 @@ int open_ip(int param,struct process * p,int type)
 {
     int i;
 
-    i=socket_create(type, (struct ip_dev *) param);
+    i=socket_create(type, /*(struct ip_dev *)*/ (unsigned short) param);
     
     return i;
-
-
 }
     
 int do_add_ip(char * namedev, char * nameip, int id, unsigned int ip)

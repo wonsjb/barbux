@@ -50,5 +50,7 @@ int user_console_write(char * buffer,int nb,struct fichier * fich);
 int user_console_ioctl(int call,void * param,struct fichier * fich);
 int user_console_close(struct fichier * fich);
 
+void init_console_drivers();
+console * get_console(int i);
 
 #endif

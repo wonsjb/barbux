@@ -4,6 +4,8 @@
 #include <mutex.h>
 #include <ioctl.h>
 #include <kalloc.h>
+#include <vsprintf.h>
+#include <devfs.h>
 #include <console.h>
 
 extern int __debug;
@@ -13,8 +15,7 @@ console * derniere_console_utilisee;
 static int current_console;
 mutex_t mutex_printk;
 static int super_cons;
-console * get_console(int i);
-int vsprintf(char *buf, const char *fmt, va_list args);
+int tty_open(int param,struct process * p,int type);
 
 int set_owner(int i,int pid)
 {
@@ -184,11 +185,11 @@ int tty_open(int param,struct process * p,int type)
 {
     struct fichier * file;
     file = get_file_descriptor(p);
-    if(type & O_RDONLY != 0) 
+    if((type & O_RDONLY) != 0) 
     {
 	file->read = user_console_read;
     } else file->read = NULL;
-    if(type & O_WRONLY != 0)
+    if((type & O_WRONLY) != 0)
     {
 	file->write = user_console_write;
     } else file->write = NULL;
@@ -201,7 +202,7 @@ int tty_open(int param,struct process * p,int type)
     return file->nb;
 }
 
-int init_console_drivers()
+void init_console_drivers()
 {
     devfs_register("video",video_open,1);
     devfs_register("tty",video_open,2);

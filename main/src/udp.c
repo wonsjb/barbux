@@ -1,8 +1,10 @@
-#include<ip.h>
+#include <ip.h>
 #include <process.h>
 #include <udp.h>
 #include <stdio.h>
 #include <string.h>
+#include <kalloc.h>
+#include <barbux.h>
 
 static unsigned short cksum(unsigned short * addr, int len)
 {
@@ -80,6 +82,9 @@ static struct udp_request * list_udp_request;
 int init_list_udp_request()
 {
     list_udp_request=NULL;
+
+    /* FIXME: unused return value */
+    return 0;
 }
 
 int add_udp_request(struct udp_request * token)
@@ -88,6 +93,9 @@ int add_udp_request(struct udp_request * token)
     
     token->next = list_udp_request;
     list_udp_request = token;
+
+    /* FIXME: unused return value */
+    return 0;
 }
 
 int remove_udp_request(struct udp_request * token)
@@ -134,7 +142,8 @@ int new_udp(unsigned char * buf, int taille,struct ip_dev * dev, unsigned int ip
     struct entete_udp * entete;
     struct udp_request * req;
     struct paquet_udp * paquet;
-    unsigned short av, ap;
+    unsigned short av;
+//    unsigned short ap;
   //  struct udp_cksum * ck;
     unsigned char * ck;
 //    printk("paquet udp\n");
@@ -290,7 +299,8 @@ int write_udp(char * dest, int nb, struct fichier * fich)
 //    udp_dump(buffer);
     send_over_ip(get_ip_dev(ip),nb+8,buffer, UDP_PROTOCOL, ip);
 //    kfree(buffer);
-    
+    /* FIXME: unused return value */
+    return 0;
 }
 
 int close_udp(struct fichier * fich)
@@ -311,6 +321,9 @@ int close_udp(struct fichier * fich)
     
     destroy_file(sock->file_udp);
     kfree(sock);
+
+    /* FIXME: unused return value */
+    return 0;
 }
 
 int ioctl_udp(int call, void * param,struct fichier * fich)
@@ -323,6 +336,9 @@ int ioctl_udp(int call, void * param,struct fichier * fich)
 	case SIOCOUTQ:
 	    // *param = nombre d'octets dans la queue de sortie
     }*/
+
+    /* FIXME: unused return value */
+    return 0;
 }
 
 int open_sock_udp(struct fichier * fich,unsigned short port)

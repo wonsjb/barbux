@@ -36,4 +36,7 @@ int detruire_fichier(struct process* dest);
 
 int get_first_libre(struct fichier ** dest);
 
+int free_file_descriptor(struct fichier * p);
+struct fichier * get_file_descriptor(struct process * p);
+
 #endif

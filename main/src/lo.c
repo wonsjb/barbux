@@ -1,11 +1,13 @@
-#include<process.h>
-#include<io.h>
-#include<net.h>
+#include <process.h>
+#include <io.h>
+#include <net.h>
+#include <barbux.h>
 
-
-static void lo_block_output(struct eth_dev * dev, int count,const unsigned char *buf)
+static int lo_block_output(struct eth_dev * dev, int count,const unsigned char *buf)
 {
-    decode_paquet(dev,buf, count);
+    decode_paquet(dev,(unsigned char *) buf, count);
+
+    return 0;
 }
 
 
@@ -20,5 +22,4 @@ void init_lo(struct eth_dev * dev)
     dev->mac.a3=0;
     dev->mac.a4=0;
     dev->mac.a5=0;
-
 }

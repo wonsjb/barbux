@@ -4,7 +4,7 @@
  *
  * ATA driver
  * with the help of Soren Schmidt, <sos@freebsd.dk>
- * @(#) $Id: hd.c,v 1.3 2004/06/06 18:45:08 barbux Exp $
+ * @(#) $Id: hd.c,v 1.4 2004/06/11 13:07:27 rmp91 Exp $
  */
 #include <process.h>
 #include <hdreg.h>
@@ -12,7 +12,11 @@
 #include <stdio.h>
 #include <erreur.h>
 #include <mutex.h>
-
+#include <devfs.h>
+#include <kalloc.h>
+#include <barbux.h>
+#include <bstdarg.h>
+#include <vsprintf.h>
 
 struct idedev
 {
@@ -25,6 +29,7 @@ static struct idedev device_ide1;  // primary slave
 static struct idedev device_ide2;  // secondary master
 static struct idedev device_ide3;  // secondary slave
     
+static int register_devices(void);
 
 
 void do_hd()
