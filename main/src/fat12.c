@@ -163,7 +163,7 @@ int openf(char * nom,Vortex ** vort, int type)
       if(numfile < 0) return numfile;
       // Si on est en mode création, c'est limite normal qu'on trouve rien.
       // Attention, on a pas géré le cas où on veut créer un fichier qui existe
-      if(recherchef12(&nom[cf+1], fprec, &((*vort)->f12)) == -1)
+       if(recherchef12(&nom[cf+1], fprec, &((*vort)->f12)) == -1)
 	{
 	  if(type == 2)
 	    {
@@ -174,11 +174,13 @@ int openf(char * nom,Vortex ** vort, int type)
 	      Rewind(fprec);
 	      memcopy(curnom, &nom[cf+1], strlen(&nom[cf+1]));
 	      CreateFichier(fprec, curnom);
+	      closef(&fprec);
 	      return 1;
 	    }
 	  else
 	    {
 	      // Ouuhhhh, on a pas trouvé, le fichier, il n'existe pas... Bah on renvoie l'erreur -3
+	      closef(&fprec);
 	      return -3;
 	    }
 	}
@@ -717,8 +719,7 @@ void CreateEntry(char * fichier, char * nom)
 // -2: rootdir full
 int CreateFichier(Vortex * dir, char * nom)
 {
-  // Tout d'abord, ça va être très different selon que l'on soit sur la rootdir ou dans un répertoire.
-  // Gérons la rootdir
+  unsigned char * prec = dir->secteur+ dir->Current;
   unsigned char entry[32];
   char r = 1;
   while(r == 1)
@@ -754,8 +755,11 @@ int CreateFichier(Vortex * dir, char * nom)
 	      // C'est bon, on a trouvé un secteur
 	      char fichier[32];
 	      CreateEntry(fichier, nom);
-	      memcopy(dir->secteur + dir->Current, fichier, 32*sizeof(char));
+	      memcopy(prec, fichier, 32*sizeof(char));
+	      // On sauve le secteur une première fois...
+	      SaveSecteur(dir, dir->CurSecteur);
 	      // Puis, on met bien le suivant à 0.
+	      prec = dir->secteur+ dir->Current;
 	      if(GetNextEntry(dir, entry) == -1)
 		{
 		  // Gérer ça!!!!
@@ -763,10 +767,15 @@ int CreateFichier(Vortex * dir, char * nom)
 		}
 	      else
 		{
-		  *(dir->secteur + dir->Current) = 0;
+		  *(prec) = 0;
 		  r = 0;
 		}
+	      // Et une deuxième
 	      SaveSecteur(dir, dir->CurSecteur);
+	    }
+	  else
+	    {
+	      prec = dir->secteur + dir->Current;
 	    }
 	}
     }
@@ -777,10 +786,26 @@ void addfat12entry(char * nom)
   char entry[32];
 }
 
+// On rembobine le fichier
 int Rewind(Vortex * v)
 {
-  v->CurSecteur = 31 + v->f12.cluster;
+  int temp;
+  if(v->typefichier == 0) // Si le fichier est la rootdir
+    {
+      temp = v->CurSecteur;
+      v->CurSecteur = 19; // On se met à 19
+    }
+  else
+    {
+      temp = v->CurSecteur;
+      v->CurSecteur = 31 + v->f12.cluster; // Sinon, position standard
+    }
+  if(temp != v->CurSecteur) // On recharge le bon secteur s'il a changé
+    {
+      LoadSecteur(v, v->CurSecteur);
+    }
   v->Current = 0;
+  return 0;
 }
 
 /******************************************/
