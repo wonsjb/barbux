@@ -1,0 +1,36 @@
+FLAGS = -O2 -W
+
+
+all: obj/console.o obj/file.o obj/mem.o obj/misc.o obj/process.o obj/syst.o obj/string.o obj/vsprintf.o obj/malloc.o
+	ar r obj/LibB.a obj/*.o
+#	ranlib obj/LibB.a
+
+obj/console.o: src/console.c
+	gcc -c src/console.c -o obj/console.o -Iinclude/ ${FLAGS}
+
+obj/file.o: src/file.c
+	gcc -c src/file.c -o obj/file.o -Iinclude/ ${FLAGS}
+
+obj/mem.o: src/mem.c
+	gcc -c src/mem.c -o obj/mem.o -Iinclude/ ${FLAGS}
+
+obj/misc.o: src/misc.c
+	gcc -c src/misc.c -o obj/misc.o -Iinclude/ ${FLAGS}
+
+obj/process.o: src/process.c
+	gcc -c src/process.c -o obj/process.o -Iinclude/ ${FLAGS}
+
+obj/syst.o: src/syst.c
+	gcc -c src/syst.S -o obj/syst.o -Iinclude/ ${FLAGS}
+
+obj/string.o: src/string.c
+	gcc -c src/string.c -o obj/string.o -Iinclude/ ${FLAGS}
+
+obj/vsprintf.o: src/vsprintf.c
+	gcc -c src/vsprintf.c -o obj/vsprintf.o -Iinclude/ ${FLAGS}
+
+obj/malloc.o: src/malloc.c
+	gcc -c src/malloc.c -o obj/malloc.o -Iinclude/ ${FLAGS}
+
+clean:
+	rm obj/* -f

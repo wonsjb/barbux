@@ -1,0 +1,72 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+
+<!--Converted with LaTeX2HTML 2K.1beta (1.48)
+original version by:  Nikos Drakos, CBLU, University of Leeds
+* revised and updated by:  Marcus Hennecke, Ross Moore, Herb Swan
+* with significant contributions from:
+  Jens Lippmann, Marek Rouchal, Martin Wilck and others -->
+<HTML>
+<HEAD>
+<TITLE>kalloc = danger!!</TITLE>
+<META NAME="description" CONTENT="kalloc = danger!!">
+<META NAME="keywords" CONTENT="lan">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-1">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2K.1beta">
+<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+
+<LINK REL="STYLESHEET" HREF="lan.css">
+
+<LINK REL="previous" HREF="node22.html">
+<LINK REL="up" HREF="node20.html">
+<LINK REL="next" HREF="node24.html">
+</HEAD>
+
+<BODY >
+<!--Navigation Panel-->
+<A NAME="tex2html425"
+  HREF="node24.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html421"
+  HREF="node20.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html417"
+  HREF="node22.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html423"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A>  
+<BR>
+<B> suivant:</B> <A NAME="tex2html426"
+  HREF="node24.html">En résumé</A>
+<B> monter:</B> <A NAME="tex2html422"
+  HREF="node20.html">Gestion de heap</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html418"
+  HREF="node22.html">kfree</A>
+ &nbsp <B>  <A NAME="tex2html424"
+  HREF="node1.html">Table des mati&#232;res</A></B> 
+<BR>
+<BR>
+<!--End of Navigation Panel-->
+
+<H2><A NAME="SECTION00443000000000000000">
+kalloc = danger!!</A>
+</H2>
+Le mécanisme de heap est puissant, mais assez fragile: en effet, un simple dépassement mémoire peut écraser la structure de la zone suivante ou précédente, et ainsi détruire le chainage. Il devient alors impossible d'allouer ou de libérer des zones se trouvant après la structure détruite.
+
+<P>
+C'est pour cette raison qu'il est hors de question de faire de kalloc un appel système. A l'interieur du kernel, on doit utiliser cette fonction avec beaucoup de précautions.
+
+<P>
+La gestion du heap par les processus utilisateurs ne peut donc se faire que par des fonctions utilisateur, en se basant sur l'appel système kpage_alloc, qui lui est beaucoup plus robuste.
+
+<P>
+<BR><HR>
+<ADDRESS>
+
+2003-03-30
+</ADDRESS>
+</BODY>
+</HTML>

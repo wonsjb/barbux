@@ -1,0 +1,96 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+
+<!--Converted with LaTeX2HTML 2K.1beta (1.48)
+original version by:  Nikos Drakos, CBLU, University of Leeds
+* revised and updated by:  Marcus Hennecke, Ross Moore, Herb Swan
+* with significant contributions from:
+  Jens Lippmann, Marek Rouchal, Martin Wilck and others -->
+<HTML>
+<HEAD>
+<TITLE>L'allocation de pages</TITLE>
+<META NAME="description" CONTENT="L'allocation de pages">
+<META NAME="keywords" CONTENT="lan">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-1">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2K.1beta">
+<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+
+<LINK REL="STYLESHEET" HREF="lan.css">
+
+<LINK REL="next" HREF="node20.html">
+<LINK REL="previous" HREF="node14.html">
+<LINK REL="up" HREF="node12.html">
+<LINK REL="next" HREF="node20.html">
+</HEAD>
+
+<BODY >
+<!--Navigation Panel-->
+<A NAME="tex2html376"
+  HREF="node20.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html372"
+  HREF="node12.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html366"
+  HREF="node18.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html374"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A>  
+<BR>
+<B> suivant:</B> <A NAME="tex2html377"
+  HREF="node20.html">Gestion de heap</A>
+<B> monter:</B> <A NAME="tex2html373"
+  HREF="node12.html">Gestion de la mémoire</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html367"
+  HREF="node18.html">La page d'indirection</A>
+ &nbsp <B>  <A NAME="tex2html375"
+  HREF="node1.html">Table des mati&#232;res</A></B> 
+<BR>
+<BR>
+<!--End of Navigation Panel-->
+
+<H1><A NAME="SECTION00430000000000000000">
+L'allocation de pages</A>
+</H1>
+L'allocation de pages est la base de la gestion de la mémoire. Elle est gérée via la fonction kpage_alloc. Cette fonction va réserver une page mémoire, et la mapper dans l'espace d'adressage à l'endroit souhaité par l'utilisateur.
+
+<P>
+La fonction kpage_alloc commence par rechercher une zone libre dans la table des zones. Cette zone est alors marquée comme allouée. On recherche ensuite si la table des pages correspondant à cette adresse existe. Si oui, on place directement l'adresse réelle de la nouvelle page dans la table des pages, en utilisant le mécanisme d'indirection de ttpage. Sinon, on doit tout d'abord créer la table des pages, l'ajouer à ttpage, puis ajouter la nouvelle page à cette table.
+
+<P>
+D'autres fonctions permettent de partager de la mémoire, c'est à dire d'avoir deux adresses virtuelles qui pointent vers la même zone mémoire réelle, ou encore de libérer des pages précédemment allouées. Dans ce cas, on vérifie si la table des pages correspondante doit être libérée, si la page que l'on libérait était la seule dans la table.
+
+<P>
+<HR>
+<!--Navigation Panel-->
+<A NAME="tex2html376"
+  HREF="node20.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html372"
+  HREF="node12.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html366"
+  HREF="node18.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html374"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A>  
+<BR>
+<B> suivant:</B> <A NAME="tex2html377"
+  HREF="node20.html">Gestion de heap</A>
+<B> monter:</B> <A NAME="tex2html373"
+  HREF="node12.html">Gestion de la mémoire</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html367"
+  HREF="node18.html">La page d'indirection</A>
+ &nbsp <B>  <A NAME="tex2html375"
+  HREF="node1.html">Table des mati&#232;res</A></B> 
+<!--End of Navigation Panel-->
+<ADDRESS>
+
+2003-03-30
+</ADDRESS>
+</BODY>
+</HTML>

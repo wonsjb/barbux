@@ -1,0 +1,100 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+
+<!--Converted with LaTeX2HTML 2K.1beta (1.48)
+original version by:  Nikos Drakos, CBLU, University of Leeds
+* revised and updated by:  Marcus Hennecke, Ross Moore, Herb Swan
+* with significant contributions from:
+  Jens Lippmann, Marek Rouchal, Martin Wilck and others -->
+<HTML>
+<HEAD>
+<TITLE>Création d'un processus en mémoire</TITLE>
+<META NAME="description" CONTENT="Création d'un processus en mémoire">
+<META NAME="keywords" CONTENT="lan">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-1">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2K.1beta">
+<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+
+<LINK REL="STYLESHEET" HREF="lan.css">
+
+<LINK REL="next" HREF="node38.html">
+<LINK REL="previous" HREF="node36.html">
+<LINK REL="up" HREF="node36.html">
+<LINK REL="next" HREF="node38.html">
+</HEAD>
+
+<BODY >
+<!--Navigation Panel-->
+<A NAME="tex2html601"
+  HREF="node38.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html597"
+  HREF="node36.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html591"
+  HREF="node36.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html599"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A>  
+<BR>
+<B> suivant:</B> <A NAME="tex2html602"
+  HREF="node38.html">L'allocation de pages d'un</A>
+<B> monter:</B> <A NAME="tex2html598"
+  HREF="node36.html">Multiprocess et gestion de</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html592"
+  HREF="node36.html">Multiprocess et gestion de</A>
+ &nbsp <B>  <A NAME="tex2html600"
+  HREF="node1.html">Table des mati&#232;res</A></B> 
+<BR>
+<BR>
+<!--End of Navigation Panel-->
+
+<H1><A NAME="SECTION00610000000000000000">
+Création d'un processus en mémoire</A>
+</H1>
+La création d'un processus passe par la création d'un répertoire des pages et d'une page d'indirection semblable à ttpage du kernel. Ces pages sont créées dans le kernel, dans la zone de mappage des tables de pages.
+
+<P>
+Pour réserver de la mémoire pour un processus, on va tout d'abord allouer les pages dont il a besoin pour son code, son stack, et éventuellement pour ses données. Puis ces zones mémoire seront partagées avec le kernel, qui va les mapper en 0xc0000000. Le kernel va ainsi pouvoir remplir ces zones directement. Puis le partage au niveau du kernel est libéré, et le processus peut alors s'executer.
+
+<P>
+La création de ces zones est effectuée par la fonction CreateMemProcess, qui prend un pointeur vers une structure MemProcess en paramètre.
+
+<P>
+<PRE>
+typedef struct MemProc
+{
+  struct ProcIn
+  {
+    int NumProcess; // Le numéro du process que l'on va créer
+    int NbCodePage; // Le nombre de pages à réserver pour le code
+    void * CodeEntry; // L'adresse virtuelle où implanter les pages de code
+    int NbDataPages; // Le nombre de pages à réserver pour les data
+    void * DataEntry; // L'adresse virtuelle où implanter les data
+    int NbStackPages; // Le nombre de pages à réserver pour la pile
+    void * StackEntry; // L'adresse virtuelle où implanter la pile. Attention: la pile va vers le bas. C'est donc l'adressse supérieure
+  } In;
+  struct ProcOut
+  {
+    void * CodeEntry; // Adresse virtuelle du code dans l'espace kernel
+    void * DataEntry; // Adresse virtuelle du data dans l'espace kernel
+    void * StackEntry; // Adresse virtuelle du stack dans l'espace kernel
+    unsigned long cr3; // cr3 du process
+  } Out;
+} MemProc;
+</PRE>
+
+<P>
+L'appel à la fonction KernelNettoie permet de libérer les partages, et donc de créer un nouveau process.
+
+<P>
+<BR><HR>
+<ADDRESS>
+
+2003-03-30
+</ADDRESS>
+</BODY>
+</HTML>

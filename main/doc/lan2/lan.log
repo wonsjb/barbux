@@ -1,0 +1,220 @@
+This is TeX, Version 3.14159 (Web2C 7.3.7) (format=latex 2003.3.6)  30 MAR 2003 22:42
+**lan.tex
+(./lan.tex
+LaTeX2e <2001/06/01>
+Babel <v3.7h> and hyphenation patterns for american, french, german, ngerman, n
+ohyphenation, loaded.
+(/usr/share/texmf/tex/latex/base/report.cls
+Document Class: report 2001/04/21 v1.4e Standard LaTeX document class
+(/usr/share/texmf/tex/latex/base/size11.clo
+File: size11.clo 2001/04/21 v1.4e Standard LaTeX file (size option)
+)
+\c@part=\count79
+\c@chapter=\count80
+\c@section=\count81
+\c@subsection=\count82
+\c@subsubsection=\count83
+\c@paragraph=\count84
+\c@subparagraph=\count85
+\c@figure=\count86
+\c@table=\count87
+\abovecaptionskip=\skip41
+\belowcaptionskip=\skip42
+\bibindent=\dimen102
+)
+(/usr/share/texmf/tex/generic/babel/babel.sty
+Package: babel 2001/03/01 v3.7h The Babel package
+
+(/usr/share/texmf/tex/generic/babel/frenchb.ldf
+Language: french 2001/03/01 v1.5e French support from the babel system
+
+(/usr/share/texmf/tex/generic/babel/babel.def
+File: babel.def 2001/03/01 v3.7h Babel common definitions
+\babel@savecnt=\count88
+\U@D=\dimen103
+)
+Package babel Info: Making : an active character on input line 200.
+Package babel Info: Making ; an active character on input line 201.
+Package babel Info: Making ! an active character on input line 202.
+Package babel Info: Making ? an active character on input line 203.
+
+*************************************
+* Local config file frenchb.cfg used
+*
+(/usr/share/texmf/tex/generic/babel/frenchb.cfg)))
+(/usr/share/texmf/tex/latex/base/inputenc.sty
+Package: inputenc 2001/07/10 v0.99a Input encoding file 
+
+(/usr/share/texmf/tex/latex/base/latin1.def
+File: latin1.def 2001/07/10 v0.99a Input encoding file 
+))
+(/usr/share/texmf/tex/latex/graphics/graphics.sty
+Package: graphics 2001/07/07 v1.0n Standard LaTeX Graphics (DPC,SPQR)
+
+(/usr/share/texmf/tex/latex/graphics/trig.sty
+Package: trig 1999/03/16 v1.09 sin cos tan (DPC)
+)
+(/usr/share/texmf/tex/latex/config/graphics.cfg
+File: graphics.cfg 2001/08/31 v1.1 graphics configuration of teTeX/TeXLive
+)
+Package graphics Info: Driver file: dvips.def on input line 80.
+
+(/usr/share/texmf/tex/latex/graphics/dvips.def
+File: dvips.def 1999/02/16 v3.0i Driver-dependant file (DPC,SPQR)
+)) (./lan.aux)
+\openout1 = `lan.aux'.
+
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 8.
+LaTeX Font Info:    ... okay on input line 8.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 8.
+LaTeX Font Info:    ... okay on input line 8.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 8.
+LaTeX Font Info:    ... okay on input line 8.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 8.
+LaTeX Font Info:    ... okay on input line 8.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 8.
+LaTeX Font Info:    ... okay on input line 8.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 8.
+LaTeX Font Info:    ... okay on input line 8.
+LaTeX Font Info:    Checking defaults for OT2/wncyr/m/n on input line 8.
+LaTeX Font Info:    Try loading font information for OT2+wncyr on input line 8.
+
+
+(/usr/share/texmf/tex/latex/cyrillic/ot2wncyr.fd
+File: ot2wncyr.fd 1999/12/17 v3.2a Computer Modern Cyrillic font definitions
+)
+LaTeX Font Info:    ... okay on input line 8.
+LaTeX Info: Redefining \dots on input line 8.
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <12> on input line 13.
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <8> on input line 13.
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <6> on input line 13.
+ [1
+
+] (./lan.toc
+LaTeX Font Info:    External font `cmex10' loaded for size
+(Font)              <10.95> on input line 4.
+ [1
+
+])
+\tf@toc=\write3
+\openout3 = `lan.toc'.
+
+ [2]
+Chapitre 1.
+
+Overfull \hbox (18.32292pt too wide) in paragraph at lines 20--21
+\OT1/cmr/m/n/10.95 dis-quette ou d'une par-ti-tion sur le disque. Ce mi-ni-ker-
+nel avoir les ca-ract^^Seristiques
+ []
+
+[3
+
+]
+Chapitre 2.
+[4
+
+] [5]
+Chapitre 3.
+[6
+
+] [7] [8]
+Underfull \hbox (badness 10000) in paragraph at lines 160--187
+
+ []
+
+[9]
+Underfull \hbox (badness 10000) in paragraph at lines 194--217
+
+ []
+
+[10] [11]
+Chapitre 4.
+[12
+
+] [13] [14]
+Chapitre 5.
+
+Overfull \hbox (13.6647pt too wide) in paragraph at lines 351--351
+[]    \OT1/cmtt/m/n/10.95 int NbCodePage; // Le nombre de pages ^^Ra r^^Seserve
+r pour le code[] 
+ []
+
+
+Overfull \hbox (71.15158pt too wide) in paragraph at lines 351--351
+[]    \OT1/cmtt/m/n/10.95 void * CodeEntry; // L'adresse virtuelle o^^Ru implan
+ter les pages de code[] 
+ []
+
+
+Overfull \hbox (25.16208pt too wide) in paragraph at lines 351--351
+[]    \OT1/cmtt/m/n/10.95 int NbDataPages; // Le nombre de pages ^^Ra r^^Seserv
+er pour les data[] 
+ []
+
+
+Overfull \hbox (19.41339pt too wide) in paragraph at lines 351--351
+[]    \OT1/cmtt/m/n/10.95 void * DataEntry; // L'adresse virtuelle o^^Ru implan
+ter les data[] 
+ []
+
+
+Overfull \hbox (25.16208pt too wide) in paragraph at lines 351--351
+[]    \OT1/cmtt/m/n/10.95 int NbStackPages; // Le nombre de pages ^^Ra r^^Seser
+ver pour la pile[] 
+ []
+
+
+Overfull \hbox (416.07285pt too wide) in paragraph at lines 351--351
+[]    \OT1/cmtt/m/n/10.95 void * StackEntry; // L'adresse virtuelle o^^Ru impla
+nter la pile. Attention: la pile va vers le bas. C'est donc l'adressse sup^^Ser
+ieure[] 
+ []
+
+
+Overfull \hbox (48.15683pt too wide) in paragraph at lines 351--351
+[]    \OT1/cmtt/m/n/10.95 void * CodeEntry; // Adresse virtuelle du code dans l
+'espace kernel[] 
+ []
+
+
+Overfull \hbox (48.15683pt too wide) in paragraph at lines 351--351
+[]    \OT1/cmtt/m/n/10.95 void * DataEntry; // Adresse virtuelle du data dans l
+'espace kernel[] 
+ []
+
+[15
+
+]
+Overfull \hbox (59.6542pt too wide) in paragraph at lines 351--351
+[]    \OT1/cmtt/m/n/10.95 void * StackEntry; // Adresse virtuelle du stack dans
+ l'espace kernel[] 
+ []
+
+[16]
+Chapitre 6.
+[17
+
+] [18]
+Overfull \hbox (6.85294pt too wide) in paragraph at lines 430--431
+[]\OT1/cmr/m/n/10.95 Close per-met de fer-mer un fi-chier pr^^Sec^^Sedemment ou
+-vert via l'ap-pel syst^^Reme
+ []
+
+[19] [20]
+Chapitre 7.
+[21
+
+] (./lan.aux) ) 
+Here is how much of TeX's memory you used:
+ 1050 strings out of 10847
+ 12377 string characters out of 70947
+ 65566 words of memory out of 263001
+ 4016 multiletter control sequences out of 10000+0
+ 10191 words of font info for 36 fonts, out of 400000 for 1000
+ 14 hyphenation exceptions out of 1000
+ 24i,7n,24p,613b,326s stack positions out of 300i,100n,500p,50000b,4000s
+
+Output written on lan.dvi (22 pages, 48576 bytes).

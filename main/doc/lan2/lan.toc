@@ -1,0 +1,77 @@
+\select@language {french}
+\select@language {french}
+\contentsline {chapter}{\numberline {1}Introduction}{3}
+\contentsline {section}{\numberline {1.1}Rappel du sujet}{3}
+\contentsline {section}{\numberline {1.2}Notre projet}{3}
+\contentsline {chapter}{\numberline {2}Les grandes \'etapes de la mise en route de Barbux}{4}
+\contentsline {section}{\numberline {2.1}Le booter}{4}
+\contentsline {section}{\numberline {2.2}Setup}{4}
+\contentsline {section}{\numberline {2.3}Head}{4}
+\contentsline {section}{\numberline {2.4}Main}{5}
+\contentsline {section}{\numberline {2.5}Cr\'eation des processus}{5}
+\contentsline {subsection}{\numberline {2.5.1}Cr\'eation du processus Shell}{5}
+\contentsline {chapter}{\numberline {3}Gestion de la m\'emoire}{6}
+\contentsline {section}{\numberline {3.1}Le passage en mode prot\'eg\'e}{6}
+\contentsline {section}{\numberline {3.2}Le passage en mode pagin\'e}{6}
+\contentsline {subsection}{\numberline {3.2.1}Principe}{6}
+\contentsline {subsection}{\numberline {3.2.2}Mappage du kernel}{6}
+\contentsline {subsection}{\numberline {3.2.3}La table des zones}{7}
+\contentsline {subsection}{\numberline {3.2.4}La page d'indirection}{7}
+\contentsline {section}{\numberline {3.3}L'allocation de pages}{7}
+\contentsline {section}{\numberline {3.4}Gestion de heap}{8}
+\contentsline {subsection}{\numberline {3.4.1}kalloc}{8}
+\contentsline {subsection}{\numberline {3.4.2}kfree}{9}
+\contentsline {subsection}{\numberline {3.4.3}kalloc = danger!!}{9}
+\contentsline {section}{\numberline {3.5}En r\'esum\'e}{9}
+\contentsline {subsection}{\numberline {3.5.1}L'espace d'adressage kernel}{9}
+\contentsline {subsection}{\numberline {3.5.2}D\'etail: le premier m\'ega-octet}{10}
+\contentsline {chapter}{\numberline {4}Multiprocess}{12}
+\contentsline {section}{\numberline {4.1}Structures de donn\'ees mises en oeuvre}{12}
+\contentsline {subsection}{\numberline {4.1.1}struct process}{12}
+\contentsline {subsection}{\numberline {4.1.2}struct processi\_context}{13}
+\contentsline {section}{\numberline {4.2}Le scheduling}{13}
+\contentsline {subsection}{\numberline {4.2.1}Mise en place du timer}{13}
+\contentsline {subsection}{\numberline {4.2.2}Entr\'ee dans le kernel, sauvegarde du contexte}{14}
+\contentsline {subsection}{\numberline {4.2.3}Scheduler}{14}
+\contentsline {subsection}{\numberline {4.2.4}Retour dans les process, restauration du contexte}{14}
+\contentsline {chapter}{\numberline {5}Multiprocess et gestion de la m\'emoire}{15}
+\contentsline {section}{\numberline {5.1}Cr\'eation d'un processus en m\'emoire}{15}
+\contentsline {section}{\numberline {5.2}L'allocation de pages d'un processus}{16}
+\contentsline {chapter}{\numberline {6}La LibB et les appels syst\`eme}{17}
+\contentsline {section}{\numberline {6.1}La libB}{17}
+\contentsline {section}{\numberline {6.2}Les appels syst\`eme}{17}
+\contentsline {subsection}{\numberline {6.2.1}Gestion de console}{17}
+\contentsline {subsubsection}{void putchar(char c)}{17}
+\contentsline {subsubsection}{char getchar()}{17}
+\contentsline {subsection}{\numberline {6.2.2}int console\_create()}{17}
+\contentsline {subsection}{\numberline {6.2.3}Gestion des processus}{18}
+\contentsline {subsubsection}{int exec(char * file, int console)}{18}
+\contentsline {subsubsection}{void exit(void)}{18}
+\contentsline {subsubsection}{int kill(int uid)}{18}
+\contentsline {subsubsection}{int sleep(int sec)}{18}
+\contentsline {subsubsection}{int usleep(int usec)}{18}
+\contentsline {subsubsection}{int geterreur(char * erreur)}{18}
+\contentsline {subsubsection}{int getpid(void)}{18}
+\contentsline {subsubsection}{int getuid(void)}{18}
+\contentsline {subsubsection}{int setuid(int uid)}{18}
+\contentsline {subsubsection}{int addpriority(int incr)}{19}
+\contentsline {subsection}{\numberline {6.2.4}Gestion de fichier}{19}
+\contentsline {subsubsection}{int mount(void)}{19}
+\contentsline {subsubsection}{int open(char * file)}{19}
+\contentsline {subsubsection}{int read(int fd,char * src,int nb)}{19}
+\contentsline {subsubsection}{int write(int fd, char * dest,int nb)}{19}
+\contentsline {subsubsection}{int seek(int deplac)}{19}
+\contentsline {subsubsection}{int close(int fd)}{19}
+\contentsline {subsubsection}{int pipe(uid)}{19}
+\contentsline {subsection}{\numberline {6.2.5}Gestion de la m\'emoire}{20}
+\contentsline {subsubsection}{void * page\_alloc(void * dest)}{20}
+\contentsline {subsubsection}{void * page\_partage(int cl\'ee,void * dest)}{20}
+\contentsline {subsection}{\numberline {6.2.6}G\'en\'eral}{20}
+\contentsline {subsubsection}{int gettime(void)}{20}
+\contentsline {subsubsection}{int uptime(void)}{20}
+\contentsline {subsubsection}{int P(sem s)}{20}
+\contentsline {subsubsection}{int V(sem s)}{20}
+\contentsline {chapter}{\numberline {7}Gestion des p\'eriph\'eriques}{21}
+\contentsline {section}{\numberline {7.1}Ecran}{21}
+\contentsline {section}{\numberline {7.2}Clavier}{21}
+\contentsline {section}{\numberline {7.3}Lecteur de disquette}{21}

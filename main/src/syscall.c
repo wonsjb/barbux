@@ -1,0 +1,535 @@
+#include <process.h>
+#include <erreur.h>
+#include <stdio.h>
+#include <barbux.h>
+#include <fichier.h>
+#include <fat12.h>
+#include <floppy.h>
+#include <mem.h>
+#define SYSTEM 3
+int process_en_attente;
+
+int do_sleep(unsigned long time)
+{
+    unsigned long tmp;
+    tmp=time;
+    tmp *= HZ;
+    tmp+=jiffies;
+    get_system_cr3();
+    current->state=SLEEPING;
+    current->tts=tmp;
+    current->ttl = 0;
+    get_user_cr3();
+    reschedule=1;
+    
+}
+
+int do_usleep(unsigned long time)
+{
+    unsigned long tmp;
+    tmp=time;
+    tmp *= HZ;
+    tmp /=1000;
+    tmp+=jiffies;
+    get_system_cr3();
+    current->state=SLEEPING;
+    current->tts=tmp;
+    current->ttl = 0;
+    get_user_cr3();
+    reschedule=1;
+}
+
+int do_putchar(char ch)
+{
+    get_system_cr3();
+    
+    putchar(current->console,ch);
+    
+    get_user_cr3();
+}
+
+char do_getchar(int block)
+{
+    char a;
+    get_system_cr3();
+   
+    a=getchar_clavier(current->console);
+    if (a == -1 && block)
+    {
+	process_en_attente = 1;
+	current->state=STOPPED;
+	current->ttl = 0;
+	wait_for_clavier(current);
+	get_user_cr3();
+	return 2; // on rexecute le getchar quand le buffer n'est plus vide
+    }
+    get_user_cr3();
+    
+    return a;
+    
+
+}
+
+int do_geterreur(char * dest)
+{
+    int pid;
+    
+    get_system_cr3();
+    pid = current->pid;
+    get_user_cr3();
+    
+    get_erreur(dest,pid);
+}
+
+int do_console_create()
+{
+    int i;
+    get_system_cr3();
+    i=add_console();
+    set_owner(i,current->uid);
+    get_user_cr3();
+    return i;
+}
+
+int do_console_destroy(int console)
+{
+    int i;
+    get_system_cr3();
+    if((current->uid != 0)&&(current->uid != get_owner(console))) return -1; 
+    i=del_console(console);
+    get_user_cr3();
+    return i;
+}
+
+int do_exec(char * file,int console,int block)
+{
+    int i;
+    struct process * gest;
+    
+    get_system_cr3();
+  
+    
+    if(disque_a.used)
+    {
+	current->ttl=0;
+        current->state=SYSTEM;
+	reschedule=1;
+	return 6;
+    }
+    
+    disque_a.used=1;
+    disque_a.fd=console;
+    disque_a.p=current;
+    disque_a.ordre=5;
+    disque_a.buf=file;
+    
+    disque_a.nb=block;
+    current->ttl=0;
+    process_en_attente=1;
+    current->state=STOPPED;
+   
+    gest = get_process(pid_gestion_disque);	//
+    
+    wake_up(gest);                        // Reveil du process de d7  
+	   
+    
+    get_user_cr3();
+    
+    if(block) return 31;
+    
+    return 26;   
+    
+
+}
+
+void do_exit(void)
+{
+    get_system_cr3();
+    current->state=MORT;
+    current->ttl=0;
+    reschedule=1;
+}
+
+int do_kill(int pid)
+{
+    struct process * p;
+    get_system_cr3();
+    p=get_process(pid);
+    if(p==NULL) return -2;
+    if((current->uid !=0) && (current->uid!=p->uid)) return -1;
+    p->state = MORT;
+    get_user_cr3();
+    return 0;
+}
+
+int do_getpid(void)
+{
+    int i;
+    get_system_cr3();
+    i=current->pid;
+    get_user_cr3();
+    return i;
+}
+
+int do_getuid(void)
+{
+    int i;
+    get_system_cr3();
+    i=current->uid;
+    get_user_cr3();
+    return i;
+}
+
+int do_setuid(int uid)
+{
+    get_system_cr3();
+    if(current->uid != 0) return -1;
+    current->uid = uid;
+    get_user_cr3();
+    
+    return 0;
+}
+
+int do_addpriority(int incr)
+{
+    get_system_cr3();
+    if (current->uid !=0 && incr <0)
+    {
+	return -1;
+    }
+    get_user_cr3();
+}
+
+int do_mount(int mount)
+{
+}
+
+int do_open(char * file)
+{
+    int i;
+    struct process * gest;
+    
+    get_system_cr3();
+   
+    i=get_first_libre(current->fichier);
+
+    if (i==-1) 
+    {
+	get_user_cr3();
+	return -1;
+    }
+
+    if(disque_a.used)
+    {
+	current->ttl=0;
+        current->state=SYSTEM;
+	reschedule=1;
+	return 13;
+    }
+    
+    gest = get_process(pid_gestion_disque);	//
+//    printk("entree dans open %d ",i);
+    wake_up(gest);                        // Reveil du process de d7  
+    
+	
+    disque_a.used=1;
+    disque_a.fd=i;
+    disque_a.p=current;
+    disque_a.ordre=1;
+    disque_a.buf=file;
+
+    current->ttl=0;
+    process_en_attente=1;
+    current->state=STOPPED;
+    get_user_cr3();
+    return 26;
+}
+
+int do_read(int fd, char * dest,int nb)
+{
+    int i;
+    if(fd<0 || fd > (NB_FICHIER-1)) 
+    {
+	return -2;
+    }
+    
+    get_system_cr3();	
+    if(current->fichier[fd] == NULL) 
+    {	
+	get_user_cr3();
+	return -2;
+    }
+    if(current->fichier[fd]->read == NULL) 
+    {
+	get_user_cr3();
+	return -3;
+    }
+
+    i=current->fichier[fd]->read(dest,nb,fd);
+    if(i==-4 && current->fichier[fd]->block==0)
+    {
+	get_user_cr3();
+	return i;
+    }
+    if(i==-4 && current->fichier[fd]->block==1)
+    {
+	current->ttl=0;
+	process_en_attente=1;
+	current->state=RUNNING;
+	get_user_cr3();
+	return 14;
+    }
+    if(i==-2)
+    {
+	current->ttl=0;
+	process_en_attente=1;
+	current->state=STOPPED;
+	get_user_cr3();
+	return 26;
+    }
+	
+    printk("Exit: %d\n", i);
+
+    get_user_cr3();
+    return i;
+}
+
+int do_write(int fd, char * src,int nb)
+{
+    int i;
+    get_system_cr3();
+    if(fd<0 || fd > (NB_FICHIER-1)) return -2;
+    if(current->fichier[fd] == NULL) return -2;
+    if(current->fichier[fd]->write == NULL) return -3;
+    i=current->fichier[fd]->write(src,nb,fd);
+    get_user_cr3();
+    return i;
+}
+
+int do_seek(int fd,int deplac)
+{
+    int i;
+    get_system_cr3();
+    if(fd<0 || fd > (NB_FICHIER-1)) return -2;
+    if(current->fichier[fd] == NULL) return -2;
+    current->fichier[fd]->pos += deplac;
+    i=current->fichier[fd]->pos;
+    get_user_cr3();
+    return i;
+}
+
+int do_close(int fd)
+{
+    int i;
+    get_system_cr3();
+    if(fd<0 || fd > (NB_FICHIER-1)) return -2;
+    if(current->fichier[fd] == NULL) return -2;
+    if(current->fichier[fd]->close == NULL) return -3;
+    i=current->fichier[fd]->close(current->fichier[fd]);
+    current->fichier[fd]=NULL;
+    get_user_cr3();
+    return i;
+}
+
+int do_pipe(int uid)
+{
+}
+
+void * do_page_alloc(void * dest)
+{
+  void * addr;
+  get_system_cr3();
+  addr = kpage_alloc(dest, current->pid);
+  get_user_cr3();
+  return addr;
+}
+
+void do_page_free(void * dest)
+{
+  get_system_cr3();
+  kpage_free(dest, current->pid);
+  get_user_cr3();
+}
+
+void * do_page_partage(int clef,void * dest)
+{
+  get_system_cr3();
+  printk("Non implémenté pour le moment... Désolé");
+  get_user_cr3();
+}
+
+int do_gettime(void)
+{
+    int i;
+    get_system_cr3();
+    i=(int)(current->time / HZ);
+    get_user_cr3();
+    return i;
+}
+
+int do_uptime(void)
+{
+    return(jiffies / HZ);
+}
+
+int do_P(struct semaphore * s)
+{
+    if((s->mutex)>0)
+    {
+	(s->mutex)--;
+	return 0;
+    }
+    else
+    {
+	process_en_attente = 1;
+	get_system_cr3();
+	current->state = STOPPED;
+	current->ttl = 0;
+	current->semaphore = s->sid;
+	return 23; 	
+    }
+}
+
+int do_V(struct semaphore * s)
+{
+    s->mutex++;
+    if(s->mutex==1)
+    {
+	struct process * buf = current;
+	buf=buf->suiv;
+	while(buf!=current)
+	{
+	    if (buf->state==STOPPED && buf->semaphore==s->sid )
+	    {
+		buf->state=SYSTEM;
+		buf->semaphore=0;
+	    }
+	    buf=buf->suiv;
+	}
+    }
+    return 0;
+}
+
+int do_fcntl(int fd,int cmd)
+{
+    get_system_cr3();
+    if(fd<0 || fd > (NB_FICHIER-1)) return -2;
+    if(current->fichier[fd] == NULL) return -2;
+    
+    if(cmd & BLOCK_FLAG)
+    {
+	current->fichier[fd]->block = 1;
+    }
+    else
+    {
+	current->fichier[fd]->block = 0;
+    }
+}
+
+int do_file()
+{
+    int i;
+    get_system_cr3();
+    disque_a.used=0;
+    i=disque_a.retour;
+    get_user_cr3();
+    return i;
+}
+
+int do_get_free_sem()
+{
+    static int sem=0;
+    sem++;
+    return sem;
+}
+    
+int do_get_used_mem()
+{
+  int Used;
+  get_system_cr3();
+  Used = GetUsedMemory();
+  get_user_cr3();
+  return Used;
+}
+
+int do_get_processes(struct procinfo * pi)
+{
+  if(pi == NULL)
+    {
+      // Choppons le nombre de process
+      int NbProc;
+      struct process * p;
+      get_system_cr3();
+      p = current;
+      NbProc = 1;
+      while((p = p->suiv) != current)
+	{
+	  NbProc++;
+	}
+      get_user_cr3();
+      return NbProc;
+    }
+  else
+    {
+      // Achtung!
+      int NbProc;
+      struct process * p;
+      struct procinfo pf;
+      get_system_cr3();
+      p = current;
+      NbProc = 0;
+      do
+	{
+	  NbProc++;
+	  pf.pid = p->pid;
+	  pf.uid = p->uid;
+	  pf.priority = p->priority;
+	  pf.time = p->time / HZ;
+	  pf.console = p->console;
+	  pf.state = p->state;
+	  get_user_cr3();
+	  memcpy(&pi[NbProc - 1], &pf, sizeof(struct procinfo));
+	  get_system_cr3();
+	}
+      while((p = p->suiv) != current);
+
+      get_user_cr3();
+      return NbProc;
+    }
+}
+
+int do_wait_child()
+{
+    int i;
+    get_system_cr3();
+    disque_a.used=0;
+    i=disque_a.retour;
+    current->state=STOPPED;
+    current->ttl=0;
+    process_en_attente=1;
+    get_user_cr3();
+    return 26;
+}
+  
+int do_setxy(int x, int y)
+{
+  // On vérifie que x et y soient dans la bonne zone
+  if(x < 0 || x >= 80 || y < 0 || y >= 25)
+    return -1;
+  get_system_cr3();
+
+  set_console_xy(current->console, x, y);
+  
+  get_user_cr3();
+
+  return 0;
+}
+
+int do_getconsole()
+{
+  int c;
+  get_system_cr3();
+  c = current->console;
+  get_user_cr3();
+  return c;
+}

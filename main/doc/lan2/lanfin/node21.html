@@ -1,0 +1,132 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+
+<!--Converted with LaTeX2HTML 2K.1beta (1.48)
+original version by:  Nikos Drakos, CBLU, University of Leeds
+* revised and updated by:  Marcus Hennecke, Ross Moore, Herb Swan
+* with significant contributions from:
+  Jens Lippmann, Marek Rouchal, Martin Wilck and others -->
+<HTML>
+<HEAD>
+<TITLE>kalloc</TITLE>
+<META NAME="description" CONTENT="kalloc">
+<META NAME="keywords" CONTENT="lan">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-1">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2K.1beta">
+<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+
+<LINK REL="STYLESHEET" HREF="lan.css">
+
+<LINK REL="next" HREF="node22.html">
+<LINK REL="previous" HREF="node20.html">
+<LINK REL="up" HREF="node20.html">
+<LINK REL="next" HREF="node22.html">
+</HEAD>
+
+<BODY >
+<!--Navigation Panel-->
+<A NAME="tex2html403"
+  HREF="node22.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html399"
+  HREF="node20.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html393"
+  HREF="node20.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html401"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A>  
+<BR>
+<B> suivant:</B> <A NAME="tex2html404"
+  HREF="node22.html">kfree</A>
+<B> monter:</B> <A NAME="tex2html400"
+  HREF="node20.html">Gestion de heap</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html394"
+  HREF="node20.html">Gestion de heap</A>
+ &nbsp <B>  <A NAME="tex2html402"
+  HREF="node1.html">Table des mati&#232;res</A></B> 
+<BR>
+<BR>
+<!--End of Navigation Panel-->
+
+<H2><A NAME="SECTION00441000000000000000">
+kalloc</A>
+</H2>
+L'allocation de pages est un mécanisme puissant, mais qui oblige à toujours savoir à quel endroit on veut mapper des pages. On voudrait pouvoir se débarasser de cette obligation, c'est à dire d'avoir une fonction qui prend en paramètres la taille de la zone que l'on veut allouer, et qui renvoie un pointeur vers cette zone. La fonction kalloc va gérer ce mécanisme.
+
+<P>
+On réserve une partie de l'espace d'adressage kernel pour cet usage, appelée le heap. Chaque fois que l'on va appeler la fonction kalloc, on va aller chercher un emplacement libre suffisemment grand dans le heap. On va éventuellement allouer les pages correspondantes, puis renvoyer un pointeur vers cette zone.
+
+<P>
+On a placé le heap en 0x20000000. On commence ainsi l'allocation à cette adresse, et on avance jusqu'à trouver une zone libre.
+
+<P>
+Chaque zone mémoire est précédée d'une structure de ce type:
+
+<P>
+<TABLE CELLPADDING=3 BORDER="1">
+<TR><TD ALIGN="CENTER">précédent</TD>
+<TD ALIGN="CENTER">suivant</TD>
+<TD ALIGN="CENTER">état</TD>
+</TR>
+</TABLE>
+
+<P>
+
+<UL>
+<LI>prédécent contient l'adresse de la structure précédente dans le heap
+</LI>
+<LI>suivant contient l'adresse de la structure suivante dans le heap
+</LI>
+<LI>état contient 0 si la zone est occupée, 1 si la zone est libre
+</LI>
+</UL>
+
+<P>
+Lors d'une demande d'allocation, l'algorithme va donc être le suivant:
+
+<UL>
+<LI>1 - Aller à la première structure, située en 0x20000000
+</LI>
+<LI>2 - Regarder si la zone suivante est libre, et si oui que l'espace est suffisant
+</LI>
+<LI>3 - Si non, aller à la prochaine structure, retourner au 2
+</LI>
+<LI>4 - Si oui, modifier la structure pour indiquer que la zone est désormais allouée. Si il rèste suffisemment de place à la fin de la zone ainsi allouée, y rajouter une structure indiquant que la zone suivante est libre.
+</LI>
+</UL>
+
+<P>
+<HR>
+<!--Navigation Panel-->
+<A NAME="tex2html403"
+  HREF="node22.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html399"
+  HREF="node20.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html393"
+  HREF="node20.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html401"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A>  
+<BR>
+<B> suivant:</B> <A NAME="tex2html404"
+  HREF="node22.html">kfree</A>
+<B> monter:</B> <A NAME="tex2html400"
+  HREF="node20.html">Gestion de heap</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html394"
+  HREF="node20.html">Gestion de heap</A>
+ &nbsp <B>  <A NAME="tex2html402"
+  HREF="node1.html">Table des mati&#232;res</A></B> 
+<!--End of Navigation Panel-->
+<ADDRESS>
+
+2003-03-30
+</ADDRESS>
+</BODY>
+</HTML>

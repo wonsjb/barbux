@@ -1,0 +1,640 @@
+
+Allocating common symbols
+Common symbol       size              file
+
+piletss             0x1000            ./obj/process.o
+string_erreur       0x1f4             ./obj/erreur.o
+IsFatLoaded         0x4               ./obj/fat12.o
+_pilesys            0x1000            ./obj/process.o
+_init               0x68              ./obj/process.o
+secteur             0x200             ./obj/fat12.o
+pid_gestion_disque  0x4               ./obj/floppy.o
+Fat                 0x4               ./obj/fat12.o
+disque_a            0x1c              ./obj/floppy.o
+current             0x4               ./obj/process.o
+init                0x4               ./obj/process.o
+Console             0x4               ./obj/console.o
+_init_context       0x44              ./obj/process.o
+process_en_attente  0x4               ./obj/syscall.o
+_dma_buffer         0x200             ./obj/floppy.o
+derniere_console_utilisee
+                    0x4               ./obj/console.o
+pilesys             0x4               ./obj/process.o
+tss_systeme         0x4               ./obj/process.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+Address of section .text set to 0x10200
+LOAD ./obj/head.o
+LOAD ./obj/entry.o
+LOAD ./obj/main.o
+LOAD ./obj/floppy.o
+LOAD ./obj/io.o
+LOAD ./obj/video.o
+LOAD ./obj/pagination.o
+LOAD ./obj/console.o
+LOAD ./obj/clavier.o
+LOAD ./obj/mem.o
+LOAD ./obj/vsprintf.o
+LOAD ./obj/process.o
+LOAD ./obj/kalloc.o
+LOAD ./obj/memprocess.o
+LOAD ./obj/syscall.o
+LOAD ./obj/interrupt.o
+LOAD ./obj/erreur.o
+LOAD ./obj/fichier.o
+LOAD ./obj/fat12.o
+                0x08048074                . = (0x8048000 + SIZEOF_HEADERS)
+
+.interp
+ *(.interp)
+
+.hash
+ *(.hash)
+
+.dynsym
+ *(.dynsym)
+
+.dynstr
+ *(.dynstr)
+
+.gnu.version
+ *(.gnu.version)
+
+.gnu.version_d
+ *(.gnu.version_d)
+
+.gnu.version_r
+ *(.gnu.version_r)
+
+.rel.init
+ *(.rel.init)
+
+.rela.init
+ *(.rela.init)
+
+.rel.text
+ *(.rel.text .rel.text.* .rel.gnu.linkonce.t.*)
+
+.rela.text
+ *(.rela.text .rela.text.* .rela.gnu.linkonce.t.*)
+
+.rel.fini
+ *(.rel.fini)
+
+.rela.fini
+ *(.rela.fini)
+
+.rel.rodata
+ *(.rel.rodata .rel.rodata.* .rel.gnu.linkonce.r.*)
+
+.rela.rodata
+ *(.rela.rodata .rela.rodata.* .rela.gnu.linkonce.r.*)
+
+.rel.data
+ *(.rel.data .rel.data.* .rel.gnu.linkonce.d.*)
+
+.rela.data
+ *(.rela.data .rela.data.* .rela.gnu.linkonce.d.*)
+
+.rel.tdata
+ *(.rel.tdata .rel.tdata.* .rel.gnu.linkonce.td.*)
+
+.rela.tdata
+ *(.rela.tdata .rela.tdata.* .rela.gnu.linkonce.td.*)
+
+.rel.tbss
+ *(.rel.tbss .rel.tbss.* .rel.gnu.linkonce.tb.*)
+
+.rela.tbss
+ *(.rela.tbss .rela.tbss.* .rela.gnu.linkonce.tb.*)
+
+.rel.ctors
+ *(.rel.ctors)
+
+.rela.ctors
+ *(.rela.ctors)
+
+.rel.dtors
+ *(.rel.dtors)
+
+.rela.dtors
+ *(.rela.dtors)
+
+.rel.got
+ *(.rel.got)
+
+.rela.got
+ *(.rela.got)
+
+.rel.bss
+ *(.rel.bss .rel.bss.* .rel.gnu.linkonce.b.*)
+
+.rela.bss
+ *(.rela.bss .rela.bss.* .rela.gnu.linkonce.b.*)
+
+.rel.plt
+ *(.rel.plt)
+
+.rela.plt
+ *(.rela.plt)
+
+.init
+ *(.init)
+
+.plt
+ *(.plt)
+
+.text           0x00010200     0x748d
+ *(.text .stub .text.* .gnu.linkonce.t.*)
+ .text          0x00010200      0x9bf ./obj/head.o
+                0x00010b82                testtimer
+                0x000102d6                add_idt_user
+                0x00010200                stext
+                0x00010380                idt
+                0x000102ab                add_idt
+ *fill*         0x00010bbf        0x1 90909090
+ .text          0x00010bc0      0x35a ./obj/entry.o
+                0x00010c02                switch_task_2
+                0x00010d2a                floppy_interrupt
+                0x00010e0b                clavier
+                0x00010e55                seg_fault
+                0x00010f17                getebp
+                0x00010d60                system_call
+                0x00010dda                asm_invalid_opcode
+                0x00010bfc                switch_task
+ *fill*         0x00010f1a        0x2 90909090
+ .text          0x00010f1c      0x200 ./obj/main.o
+                0x00010fda                shell_lanceur
+                0x00010f1c                kernelc
+                0x00010fa0                kernel_idle
+                0x00010fbb                panic
+                0x00011116                fonction3
+                0x00010fa7                kernel_panic
+ .text          0x0001111c     0x12ff ./obj/floppy.o
+                0x00011537                recalibrate
+                0x00011c20                alloc_dma_buffer
+                0x00011437                reset
+                0x00011ebb                gestion_disque_vengence
+                0x00011606                log_disk
+                0x00011ed8                gestion_disque
+                0x000111ba                sendbyte
+                0x000116e1                read_block
+                0x0001134e                irq6
+                0x000114d5                diskchange
+                0x00011d35                format_floppy
+                0x00011e1a                test_floppy
+                0x0001127a                waitfdc
+                0x0001156d                seek
+                0x0001136c                int1c
+                0x00011703                write_block
+                0x00011951                format_track
+                0x00011c2a                dma_xfer
+                0x000113c1                block2hts
+                0x00011725                fdc_rw
+                0x0001111c                init_floppy
+                0x00011dc1                read_floppy
+                0x000114df                motoron
+                0x00011212                getbyte
+                0x0001151f                motoroff
+ *fill*         0x0001241b        0x1 90909090
+ .text          0x0001241c       0x44 ./obj/io.o
+                0x00012439                in
+                0x0001241c                out
+                0x00012454                cli
+                0x0001245a                sti
+ .text          0x00012460      0x200 ./obj/video.o
+                0x00012583                printxy
+                0x000124b8                clear
+                0x00012460                init_video
+                0x000124f9                copy2video
+                0x000125d6                cursorxy
+ .text          0x00012660      0x102 ./obj/pagination.o
+                0x00012723                PageTables
+                0x0001274b                Pagination
+                0x00012660                Mappage
+                0x000126cf                TableZones
+ *fill*         0x00012762        0x2 90909090
+ .text          0x00012764      0xa29 ./obj/console.o
+                0x00012f6c                putchar
+                0x00012ecb                _putchar
+                0x00012c0d                del_console
+                0x00012805                get_pending
+                0x00012e8f                flush_console
+                0x00012942                get_current_console
+                0x00012d98                set_console_xy
+                0x00012de0                decale
+                0x0001294c                set_current_console
+                0x000128d5                putchar_clavier
+                0x000130fe                text
+                0x00012836                set_pending
+                0x0001279c                get_owner
+                0x00012ca5                clear_console
+                0x000127cd                is_pending
+                0x00012764                set_owner
+                0x0001314a                printk
+                0x00012ac7                add_console
+                0x0001298e                init_console
+                0x0001286e                getchar_clavier
+                0x00012d4c                get_console_xy
+ *fill*         0x0001318d        0x3 90909090
+ .text          0x00013190      0x28e ./obj/clavier.o
+                0x00013344                wait_for_clavier
+                0x00013361                do_clavier
+                0x0001328e                special
+                0x00013190                init_clavier
+ *fill*         0x0001341e        0x2 90909090
+ .text          0x00013420      0x779 ./obj/mem.o
+                0x00013a58                SetMemInfos
+                0x000139ef                VideEmplacement
+                0x000135bc                kpartage_free
+                0x00013afb                SetMemInfosS
+                0x000136f7                kpage_partage
+                0x00013966                GetUsedMemory
+                0x00013875                FreeMemory
+                0x000139a2                ChercheEmplacementVide
+                0x00013420                kpage_alloc
+                0x0001345e                kpage_free
+ *fill*         0x00013b99        0x3 90909090
+ .text          0x00013b9c      0x71b ./obj/vsprintf.o
+                0x00013e63                vsprintf
+                0x00014287                sprintf
+                0x00013be6                strlen
+ *fill*         0x000142b7        0x1 90909090
+ .text          0x000142b8      0xb01 ./obj/process.o
+                0x000143f0                get_free_kernel_process
+                0x00014319                affiche_process
+                0x000149d9                kernel_thread
+                0x00014d1d                sleep_on
+                0x000142d8                get_cr3
+                0x000142e3                memcpy
+                0x00014682                schedule
+                0x000142b8                get_system_cr3
+                0x0001444e                get_free_user_process
+                0x000148b5                do_switch_task
+                0x00014d18                add_timer
+                0x00014c64                init_scheduling
+                0x00014ccb                relatch
+                0x000144b9                get_process
+                0x00014506                create_process
+                0x00014d74                k_msleep
+                0x00014cfa                interruptible_sleep_on
+                0x000145ed                delete_process
+                0x00014acb                user_process
+                0x000142c5                get_user_cr3
+                0x00014932                create_init
+                0x00014d09                wake_up
+ *fill*         0x00014db9        0x3 90909090
+ .text          0x00014dbc      0x2fd ./obj/kalloc.o
+                0x00014ffd                kfree
+                0x00015066                heapdump
+                0x00014dbc                kalloc
+ *fill*         0x000150b9        0x3 90909090
+ .text          0x000150bc      0x310 ./obj/memprocess.o
+                0x000150bc                CreateMemProcess
+                0x000152e2                NettoieKernel
+                0x000153b2                FreeMemProcess
+ .text          0x000153cc      0xc5e ./obj/syscall.o
+                0x00015f62                do_wait_child
+                0x000155bc                do_console_destroy
+                0x00015c73                do_page_partage
+                0x0001579e                do_getuid
+                0x00015c1d                do_page_alloc
+                0x00015fad                do_setxy
+                0x00015afb                do_seek
+                0x00015718                do_kill
+                0x0001582e                do_open
+                0x00015b7c                do_close
+                0x00015e66                do_get_processes
+                0x00015829                do_mount
+                0x00015c91                do_gettime
+                0x00015913                do_read
+                0x000154b2                do_putchar
+                0x000156e9                do_exit
+                0x00015e12                do_file
+                0x00015a6e                do_write
+                0x000153cc                do_sleep
+                0x000157be                do_setuid
+                0x00015614                do_exec
+                0x000154e2                do_getchar
+                0x0001555a                do_geterreur
+                0x00015da0                do_fcntl
+                0x00015d32                do_V
+                0x00015e49                do_get_used_mem
+                0x00015c18                do_pipe
+                0x00015e39                do_get_free_sem
+                0x00015cbd                do_uptime
+                0x0001577f                do_getpid
+                0x00015c4b                do_page_free
+                0x00015cd4                do_P
+                0x00015588                do_console_create
+                0x0001600a                do_getconsole
+                0x00015436                do_usleep
+                0x000157fa                do_addpriority
+ *fill*         0x0001602a        0x2 90909090
+ .text          0x0001602c      0x443 ./obj/interrupt.o
+                0x00016089                divide_zero
+                0x000162a9                Floating_Point_Error
+                0x0001611f                protec_faute
+                0x00016245                Device_Not_Available
+                0x000162bd                appel_test
+                0x00016065                init_trap_gate
+                0x0001616f                Overflow_Exception
+                0x0001602c                init_task_gate
+                0x00016295                Stack_Fault
+                0x00016281                Segment_Not_Present
+                0x00016147                NMI_Interrupt
+                0x000162f2                init_interrupt
+                0x0001626d                Invalid_TSS
+                0x0001603f                init_interrupt_gate
+                0x00016133                debug_exception
+                0x0001609e                double_fault
+                0x00016197                Invalid_Opcode
+                0x000160b7                do_seg_fault
+                0x00016259                Segment_Overrun
+                0x0001615b                Breakpoint_Exception
+                0x00016183                Range_Exceeded
+ *fill*         0x0001646f        0x1 90909090
+ .text          0x00016470       0xbc ./obj/erreur.o
+                0x00016470                strcpy
+                0x000164f6                get_erreur
+                0x000164af                strncpy
+                0x00016511                put_erreur
+ .text          0x0001652c       0x7a ./obj/fichier.o
+                0x00016563                get_first_libre
+                0x0001652c                create_fichier
+                0x0001655e                detruire_fichier
+ *fill*         0x000165a6        0x2 90909090
+ .text          0x000165a8     0x10e5 ./obj/fat12.o
+                0x000174ab                memcopy
+                0x00016610                openf
+                0x00017545                getnextchar
+                0x000174ec                strncomp
+                0x0001718c                CopieNom
+                0x000170f6                getheure
+                0x00017683                write_fat_12
+                0x00016c99                GetNextEntry
+                0x0001721c                recherchef12
+                0x00016b7b                LoadSecteur
+                0x00016bac                LoadFat
+                0x000175a1                getprecchar
+                0x00017140                getdate
+                0x0001760e                read_fat_12
+                0x000165a8                mount
+                0x00016b53                closef
+                0x000168b7                getpile
+                0x00016e13                ProcessEntry
+                0x00016c28                IsFat12
+                0x000168bf                readf
+                0x000173a1                GetNextSecteur
+                0x000175e8                stringlen
+                0x00017688                close_fat_12
+ *(.gnu.warning)
+
+.fini
+ *(.fini)
+                0x0001768d                PROVIDE (__etext, .)
+                0x0001768d                PROVIDE (_etext, .)
+                0x0001768d                PROVIDE (etext, .)
+
+.rodata         0x000176a0      0x8b4
+ *(.rodata .rodata.* .gnu.linkonce.r.*)
+ .rodata        0x000176a0      0x100 ./obj/main.o
+ .rodata        0x000177a0      0x106 ./obj/floppy.o
+ .rodata        0x000178a6       0x28 ./obj/clavier.o
+ *fill*         0x000178ce       0x12 00
+ .rodata        0x000178e0       0x9b ./obj/mem.o
+ *fill*         0x0001797b        0x5 00
+ .rodata        0x00017980      0x130 ./obj/vsprintf.o
+ *fill*         0x00017ab0       0x10 00
+ .rodata        0x00017ac0      0x142 ./obj/process.o
+ .rodata        0x00017c02       0x10 ./obj/kalloc.o
+ *fill*         0x00017c12        0xe 00
+ .rodata        0x00017c20       0x48 ./obj/syscall.o
+ *fill*         0x00017c68       0x18 00
+ .rodata        0x00017c80      0x1a2 ./obj/interrupt.o
+ .rodata        0x00017e22      0x132 ./obj/fat12.o
+
+.rodata1
+ *(.rodata1)
+
+.eh_frame_hdr
+ *(.eh_frame_hdr)
+                0x00017f54                . = .
+                0x00017f54                . = ALIGN (0x4)
+                0x00017f54                PROVIDE (__preinit_array_start, .)
+
+.preinit_array
+ *(.preinit_array)
+                0x00017f54                PROVIDE (__preinit_array_end, .)
+                0x00017f54                PROVIDE (__init_array_start, .)
+
+.init_array
+ *(.init_array)
+                0x00017f54                PROVIDE (__init_array_end, .)
+                0x00017f54                PROVIDE (__fini_array_start, .)
+
+.fini_array
+ *(.fini_array)
+                0x00017f54                PROVIDE (__fini_array_end, .)
+
+.data           0x00017f60      0x1d8
+ *(.data .data.* .gnu.linkonce.d.*)
+ .data          0x00017f60       0x21 ./obj/floppy.o
+ *fill*         0x00017f81        0x3 00
+ .data          0x00017f84        0x4 ./obj/video.o
+                0x00017f84                video
+ *fill*         0x00017f88       0x18 00
+ .data          0x00017fa0      0x184 ./obj/clavier.o
+ .data          0x00018124        0xc ./obj/process.o
+                0x00018128                reschedule
+                0x00018124                jiffies
+                0x0001812c                resystem
+ .data          0x00018130        0x4 ./obj/syscall.o
+ .data          0x00018134        0x4 ./obj/interrupt.o
+
+.data1
+ *(.data1)
+
+.tdata
+ *(.tdata .tdata.* .gnu.linkonce.td.*)
+
+.tbss
+ *(.tbss .tbss.* .gnu.linkonce.tb.*)
+ *(.tcommon)
+
+.eh_frame
+ *(.eh_frame)
+
+.gcc_except_table
+ *(.gcc_except_table)
+
+.dynamic
+ *(.dynamic)
+
+.ctors
+ *crtbegin.o(.ctors)
+ *(EXCLUDE_FILE(*crtend.o) .ctors)
+ *(SORT(.ctors.*))
+ *(.ctors)
+
+.dtors
+ *crtbegin.o(.dtors)
+ *(EXCLUDE_FILE(*crtend.o) .dtors)
+ *(SORT(.dtors.*))
+ *(.dtors)
+
+.jcr
+ *(.jcr)
+
+.got
+ *(.got.plt)
+ *(.got)
+                0x00018138                _edata = .
+                0x00018138                PROVIDE (edata, .)
+                0x00018138                __bss_start = .
+
+.bss            0x00018140     0x2e24
+ *(.dynbss)
+ *(.bss .bss.* .gnu.linkonce.b.*)
+ .bss           0x00018140       0x65 ./obj/main.o
+ *fill*         0x000181a5       0x1b 00
+ .bss           0x000181c0      0x408 ./obj/floppy.o
+ *fill*         0x000185c8       0x18 00
+ .bss           0x000185e0      0x220 ./obj/console.o
+ .bss           0x00018800        0xc ./obj/clavier.o
+ .bss           0x0001880c        0x2 ./obj/fat12.o
+ *(COMMON)
+ *fill*         0x0001880e       0x12 00
+ COMMON         0x00018820      0x220 ./obj/floppy.o
+                                  0x0 (size before relaxing)
+                0x00018820                pid_gestion_disque
+                0x00018824                disque_a
+                0x00018840                _dma_buffer
+ COMMON         0x00018a40        0x8 ./obj/console.o
+                                  0x0 (size before relaxing)
+                0x00018a40                Console
+                0x00018a44                derniere_console_utilisee
+ *fill*         0x00018a48       0x18 00
+ COMMON         0x00018a60     0x20cc ./obj/process.o
+                                  0x0 (size before relaxing)
+                0x00018a60                piletss
+                0x00019a60                _pilesys
+                0x0001aa60                _init
+                0x0001aac8                current
+                0x0001aacc                init
+                0x0001aae0                _init_context
+                0x0001ab24                pilesys
+                0x0001ab28                tss_systeme
+ COMMON         0x0001ab2c        0x4 ./obj/syscall.o
+                                  0x0 (size before relaxing)
+                0x0001ab2c                process_en_attente
+ *fill*         0x0001ab30       0x10 00
+ COMMON         0x0001ab40      0x1f4 ./obj/erreur.o
+                                  0x0 (size before relaxing)
+                0x0001ab40                string_erreur
+ *fill*         0x0001ad34        0xc 00
+ COMMON         0x0001ad40      0x224 ./obj/fat12.o
+                                  0x0 (size before relaxing)
+                0x0001ad40                IsFatLoaded
+                0x0001ad60                secteur
+                0x0001af60                Fat
+                0x0001af64                . = ALIGN (0x4)
+                0x0001af64                . = ALIGN (0x4)
+                0x0001af64                _end = .
+                0x0001af64                PROVIDE (end, .)
+
+.stab
+ *(.stab)
+
+.stabstr
+ *(.stabstr)
+
+.stab.excl
+ *(.stab.excl)
+
+.stab.exclstr
+ *(.stab.exclstr)
+
+.stab.index
+ *(.stab.index)
+
+.stab.indexstr
+ *(.stab.indexstr)
+
+.comment        0x00000000      0x132
+ *(.comment)
+ .comment       0x00000000       0x12 ./obj/main.o
+ .comment       0x00000012       0x12 ./obj/floppy.o
+ .comment       0x00000024       0x12 ./obj/io.o
+ .comment       0x00000036       0x12 ./obj/video.o
+ .comment       0x00000048       0x12 ./obj/pagination.o
+ .comment       0x0000005a       0x12 ./obj/console.o
+ .comment       0x0000006c       0x12 ./obj/clavier.o
+ .comment       0x0000007e       0x12 ./obj/mem.o
+ .comment       0x00000090       0x12 ./obj/vsprintf.o
+ .comment       0x000000a2       0x12 ./obj/process.o
+ .comment       0x000000b4       0x12 ./obj/kalloc.o
+ .comment       0x000000c6       0x12 ./obj/memprocess.o
+ .comment       0x000000d8       0x12 ./obj/syscall.o
+ .comment       0x000000ea       0x12 ./obj/interrupt.o
+ .comment       0x000000fc       0x12 ./obj/erreur.o
+ .comment       0x0000010e       0x12 ./obj/fichier.o
+ .comment       0x00000120       0x12 ./obj/fat12.o
+
+.debug
+ *(.debug)
+
+.line
+ *(.line)
+
+.debug_srcinfo
+ *(.debug_srcinfo)
+
+.debug_sfnames
+ *(.debug_sfnames)
+
+.debug_aranges
+ *(.debug_aranges)
+
+.debug_pubnames
+ *(.debug_pubnames)
+
+.debug_info
+ *(.debug_info .gnu.linkonce.wi.*)
+
+.debug_abbrev
+ *(.debug_abbrev)
+
+.debug_line
+ *(.debug_line)
+
+.debug_frame
+ *(.debug_frame)
+
+.debug_str
+ *(.debug_str)
+
+.debug_loc
+ *(.debug_loc)
+
+.debug_macinfo
+ *(.debug_macinfo)
+
+.debug_weaknames
+ *(.debug_weaknames)
+
+.debug_funcnames
+ *(.debug_funcnames)
+
+.debug_typenames
+ *(.debug_typenames)
+
+.debug_varnames
+ *(.debug_varnames)
+OUTPUT(./obj/systemelf elf32-i386)

@@ -1,0 +1,480 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[francais]{babel}
+\usepackage[latin1]{inputenc}
+\usepackage[dvips,final]{graphics}
+\selectlanguage{french}
+
+
+\begin{document}
+
+\title{Projet Système - MiniKernel}
+\author{Frédéric Fauque \and Jean-Baptiste Wons}
+
+\maketitle
+
+\tableofcontents
+
+\chapter{Introduction}
+
+\section{Rappel du sujet}
+Le but de ce projet est d'écrire un mini-kernel, qui boote à partir d'une disquette ou d'une partition sur le disque. Ce minikernel avoir les caractéristiques suivantes:
+\begin{itemize}
+\item Etre en mode protégé
+\item Etre en mode paginé
+\item Executer de manière concurrente 4 processus indépendants
+\item Proposer les appels systèmes de lecture écran / lecture clavier
+\item Proposer un script de compilation qui permette de compiler à partir d'une librairie des programmes qui peuvent tourner sous le mini-kernel
+\end{itemize}
+
+Ce mini-kernel devra pouvoir tourner sur un 486-SX 33 Mhz.
+
+\section{Notre projet}
+Notre mini-kernel, affublé du doux nom de Barbux, va booter à partir d'une disquette. Après être passé en mode protégé, puis en mode paginé, il proposera à l'utilisateur de démarrer des processus, à partir d'un shell. Chaque processus aura sa console, accessible via les touches F1 à F12. Ces processus pourront appeler les appels système suivants:
+\begin{itemize}
+\item Ecriture à l'écran
+\item Lecture du buffer clavier associé à leur console
+\item Allocation - Liberation d'une zone mémoire
+\end{itemize}
+
+Une librairie sera écrite, qui permettra de compiler sous un environnement linux des programmes qui pourront être executés sous Barbux.
+
+
+\chapter{Les grandes étapes de la mise en route de Barbux}
+\section{Le booter}
+Lorsque la machine démarre, le BIOS charge le premier secteur de la disquette et exécute le code qui s'y trouve. On va donc placer sur ce secteur notre booter, qui aura pour rôle de charger le kernel de la disquette vers la mémoire, puis de l'exécuter.
+
+Notre booter, nommé Babo, pour Barbux Booter, commence par charger le kernel vers la mémoire, avec les interruptions logicielles du BIOS qui permettent la gestion de la disquette. Il charge le kernel à l'adresse 0x10000, puis saute à cette adresse. 
+
+\section{Setup}
+Au tout début du lancement du kernel, c'est Setup qui prend la main. Setup est chargé de passer le kernel en mode protégé. Pour cela, il définit 4 segments: deux segments code et data pour le système, et deux segments code et data pour l'utilisateur. Setup redéfinit également quelques interruptions, mais la redéfinition complète des interruptions sera faite plus tard. Il passe ensuite la main à Head.
+
+\section{Head}
+Head est chargé de mettre en place la pagination, et la table des interruptions (idt). Une fois la pagination mise en place, on peut programmer en C.
+
+\section{Main}
+C'est ici que sont gérées les dernières initialisations: on initialise les consoles, et les fonctions permettant d'écrire dans ces consoles et donc d'afficher des caractères à l'écran. Ensuite, on initialise notre driver de disquettes, les interruptions, et enfin la gestion du multiprocess. Le kernel est alors prêt. 
+
+\section{Création des processus}
+\subsection{Création du processus Shell}
+Le premier processus créé est le processus shell. Il va posséder quelques commandes permettant de voir l'état de la machine (informations sur la mémoire, sur le nombre de processus en cours...). Il va de plus posséder une commande de listage des programmes sités sur la disquette. En tapant le nom du programme suivi du numéro de la console, le shell va ordonner au kernel de charger le programme en mémoire, et d'en démarrer l'excécution.
+
+
+\chapter{Gestion de la mémoire}
+
+\section{Le passage en mode protégé}
+Le passage en mode protégé est assez simple: on créé 4 segments de 4 gigas-octets. Le véritable partage de la mémoire sera fait par la pagination.
+
+\section{Le passage en mode paginé}
+\subsection{Principe}
+La pagination met en place le système des pages, c'est à dire que la mémoire physique est divisée en pages de 4 ko. Ces pages sont ensuite mappées dans la mémoire virtuelle, à l'emplacement désiré. La mémoire virtuelle est de 4 Go par processus. On peut donc partager la mémoire entre les processus, et leur allouer précisément la quantité dont ils ont besoin. Cela permet à tous les processus d'avoir un adressage semblable. Enfin, la gestion de la mémoire partagée en est simplifiée: on peut partager une meme page entre plusieurs processus, chacun mappant cette page où il le désire.
+
+\subsection{Mappage du kernel}
+Afin de simplifier la gestion de la mémoire par le kernel, on mappe le premier Mo à l'identique, c'est à dire que les adresses virtuelles de 0x1000 à 0x100000 correspondent aux adresses physiques. Ainsi, le passage en mode paginé ne gêne pas l'execution du kernel.
+
+Dans la suite du chapitre, lorsque l'on fera référence à des adresses situées entre 0x1000 et 0x100000, on ne précisera donc pas s'il s'agit d'adresses réelles ou virtuelles
+
+On ne mappe pas la première page, de façon à provoquer une erreur de segmentation dans le cas où on essaierai d'accéder à l'emplacement mémoire 0x0. C'est utile pour gérer correctement le pointeur NULL.
+
+La page qui contient le répertoire des pages est placée en 0x1000. La première table des pages est placée en 0x2000.
+
+\subsection{La table des zones}
+Afin de savoir quelles zones mémoires sont utilisées, on met en place une table des zones. Cette table est placée à l'adresse 0x4000, et fait 12 pages, c'est à dire 48 ko.
+
+Dans cette table des zones, chaque page mémoire est représentée par un octet.
+
+\begin{tabular}{|c|c|c|}
+\hline
+A&S&Réservé\\
+\hline
+\end{tabular}
+
+\begin{itemize}
+\item A: 1 si alloué, 0 si non
+\item S: 1 si la zone est marquée comme système, 0 sinon
+\item Réservé: Réservé à un usage ultérieur
+\end{itemize}
+
+Pour allouer de la mémoire, on va aller chercher la prochaine page libre, et on va la marquer comme étant allouée. Pour libérer la page, il suffira donc de la marquer comme libre. Le premier Mo est marqué comme système, c'est à dire que ces pages mémoires ne seront jamais libérées.
+
+On gère donc 48*1024 pages qui font chacune 4 ko. On peut donc gérer au maximum environ 200 Mo de mémoire physique.
+
+\subsection{La page d'indirection}
+Le passage en mode paginé pose un problème: en effet, comment modifier les tables des pages, sachant qu'elles ne sont référencés dans le répertoire des pages que par leur adresse réelle, et non par leur adresse virtuelle? L'ajout de pages se fait forcément par une modification d'une table des pages. Il faut donc mapper ces tables des pages en mémoire.
+
+Ceci est fait grâce à la création d'une page d'indirection, appelée ttpage, et située à l'emplacement 0x3000. Cette page est en fait une table des pages, qui référence non pas des pages, mais les tables de pages rélles. En mappant ttpage à l'emplacement 0x10000000, on peut ainsi atteindre les tables des pages par simple décalage de l'adresse:
+
+Exemple: on désire modifier la table des pages correspondant à l'adresse 0x105000. On va pouvoir atteindre directement cette table des pages à l'adresse 0x10000000 + 4*((0x105000 \& 0xffc) $>>$ 12).
+
+\section{L'allocation de pages}
+L'allocation de pages est la base de la gestion de la mémoire. Elle est gérée via la fonction kpage\_alloc. Cette fonction va réserver une page mémoire, et la mapper dans l'espace d'adressage à l'endroit souhaité par l'utilisateur.
+
+La fonction kpage\_alloc commence par rechercher une zone libre dans la table des zones. Cette zone est alors marquée comme allouée. On recherche ensuite si la table des pages correspondant à cette adresse existe. Si oui, on place directement l'adresse réelle de la nouvelle page dans la table des pages, en utilisant le mécanisme d'indirection de ttpage. Sinon, on doit tout d'abord créer la table des pages, l'ajouer à ttpage, puis ajouter la nouvelle page à cette table.
+
+D'autres fonctions permettent de partager de la mémoire, c'est à dire d'avoir deux adresses virtuelles qui pointent vers la même zone mémoire réelle, ou encore de libérer des pages précédemment allouées. Dans ce cas, on vérifie si la table des pages correspondante doit être libérée, si la page que l'on libérait était la seule dans la table.
+
+\section{Gestion de heap}
+\subsection{kalloc}
+L'allocation de pages est un mécanisme puissant, mais qui oblige à toujours savoir à quel endroit on veut mapper des pages. On voudrait pouvoir se débarasser de cette obligation, c'est à dire d'avoir une fonction qui prend en paramètres la taille de la zone que l'on veut allouer, et qui renvoie un pointeur vers cette zone. La fonction kalloc va gérer ce mécanisme.
+
+On réserve une partie de l'espace d'adressage kernel pour cet usage, appelée le heap. Chaque fois que l'on va appeler la fonction kalloc, on va aller chercher un emplacement libre suffisemment grand dans le heap. On va éventuellement allouer les pages correspondantes, puis renvoyer un pointeur vers cette zone.
+
+On a placé le heap en 0x20000000. On commence ainsi l'allocation à cette adresse, et on avance jusqu'à trouver une zone libre.
+
+Chaque zone mémoire est précédée d'une structure de ce type:
+
+\begin{tabular}{|c|c|c|}
+\hline
+précédent&suivant&état\\
+\hline
+\end{tabular}
+
+\begin{itemize}
+\item prédécent contient l'adresse de la structure précédente dans le heap
+\item suivant contient l'adresse de la structure suivante dans le heap
+\item état contient 0 si la zone est occupée, 1 si la zone est libre
+\end{itemize}
+
+Lors d'une demande d'allocation, l'algorithme va donc être le suivant:
+\begin{itemize}
+\item 1 - Aller à la première structure, située en 0x20000000
+\item 2 - Regarder si la zone suivante est libre, et si oui que l'espace est suffisant
+\item 3 - Si non, aller à la prochaine structure, retourner au 2
+\item 4 - Si oui, modifier la structure pour indiquer que la zone est désormais allouée. Si il rèste suffisemment de place à la fin de la zone ainsi allouée, y rajouter une structure indiquant que la zone suivante est libre.
+\end{itemize}
+
+\subsection{kfree}
+La fonction kfree permet de libérer les zones allouées par kalloc. La fonction kfree prend comme paramètre l'addresse de la zone que l'on veut libérer. Elle va donc revenir en arrière pour retrouver la structure correspondante, et la marquer comme libre. De plus, si cette zone nouvellement libérée est précédée ou suivie de zones libres, elles vont être fusionnées pour donner une zone plus grande. Toutes les pages qui sont dans ces zones sont alors libérées.
+
+\subsection{kalloc = danger!!}
+Le mécanisme de heap est puissant, mais assez fragile: en effet, un simple dépassement mémoire peut écraser la structure de la zone suivante ou précédente, et ainsi détruire le chainage. Il devient alors impossible d'allouer ou de libérer des zones se trouvant après la structure détruite.
+
+C'est pour cette raison qu'il est hors de question de faire de kalloc un appel système. A l'interieur du kernel, on doit utiliser cette fonction avec beaucoup de précautions.
+
+La gestion du heap par les processus utilisateurs ne peut donc se faire que par des fonctions utilisateur, en se basant sur l'appel système kpage\_alloc, qui lui est beaucoup plus robuste.
+
+\section{En résumé}
+\subsection{L'espace d'adressage kernel}
+
+Voici le shéma de l'espace d'adressage kernel:
+
+\begin{tabular}{|c|}
+\hline
+0x0\\code kernel\\
+\hline
+0xa0000\\réservé\\
+\hline
+0x100000\\ zone des tables de process\\
+\hline
+\\\\
+\hline
+0x10000000\\zone de mappage \\ des tables de pages\\
+\hline
+\\\\
+\hline
+0x20000000\\heap\\
+\hline
+\\\\
+\hline
+0x50000000\\zone de mappage \\ des tables de pages \\des process\\
+\hline
+\\\\
+\hline
+0xc0000000\\zone de mappage\\de la mémoire\\des process\\
+\hline
+\\\\0xffffffff\\
+\hline
+\end{tabular}\\
+
+L'utilisation de la zone des tables de process, des tables de page des process et de la zone de mappage de la mémoire des processus sera expliquée en détail dans le chapitre ``Multiprocess et gestion de la mémoire''.
+
+\subsection{Détail: le premier méga-octet}
+
+Voici le shéma du premier méga-octet de l'espace d'adressage kernel:
+
+\begin{tabular}{|c|}
+\hline
+0x0\\\\
+\hline
+0x1000\\Répertoire des pages\\
+\hline
+0x20000\\Première table des pages\\
+\hline
+0x3000\\ttpage\\
+\hline
+0x4000\\Table des zones mémoire\\
+\hline
+0x10000\\Code du kernel\\
+\hline
+0xa0000\\réservé\\
+\hline
+0xb8000\\Mémoire vidéo\\
+\hline
+0xc0000\\Réservé\\
+\hline
+\\0x100000\\
+\hline
+\end{tabular}\\
+
+\chapter{Multiprocess}
+\section{Structures de données mises en oeuvre}
+\subsection{struct process}
+C'est la structure principale qui décrit les process.
+Elle s'inscrit dans une liste doublement chainée, pour faciliter le scheduling, notament
+pour faire le choix du nouveaux process à exécuter.
+
+En l'état actuel des choses, un process est definit par son pid, son uid,
+qui ont la même signification que sous unix, sa priorité, qui donne le quantum
+de temps accordé à un process lors de sa mise en route, un état, qui est
+RUNNING, SLEEPING et STOPPED, ainsi que la liste des registres dans l'état où
+ils étaient lors du timer.
+Enfin une console est attribuée à chaque process.
+
+Voici la dite structure
+\begin{verbatim}
+struct process
+{
+    int pid;
+    int uid;
+    int priority;
+    struct process_context * context;
+    struct process * prev;
+    struct process * suiv;
+    int state;
+    unsigned long time;
+    long ttl;
+    unsigned long tts;
+    int console;
+};
+\end{verbatim}
+
+\subsection{struct processi\_context}
+
+C'est dans cette structure que sont rangés les registres d'un process.
+
+\begin{verbatim}
+struct process_context
+{
+    int ebx;
+    int ecx;
+    int edx;
+    int cr3;
+    int eax;
+    int edi;
+    int esi;
+    int ebp;
+    int gs;
+    int fs;
+    int es;
+    int ds;
+    int eip;
+    int cs;
+    int eflags;
+    int esp;
+    int ss;
+};
+
+\end{verbatim}
+
+\section{Le scheduling}
+\subsection{Mise en place du timer}
+Nous avons choisi de mettre en place un timer a 100 HZ, de la façon suivante
+
+\begin{verbatim}
+-- ./include/sched.h
+#define HZ 100
+
+-- ./src/process.c
+#define LATCH (1193180/HZ)
+
+static void init_timer()
+{
+    outb_p(0x36,0x43);
+    outb_p(LATCH & 0xff,0x40);
+    outb(LATCH >> 8,0x40);
+}
+
+add_idt(0x20,&switch_task);
+outb(inb_p(0x21)&~0x01,0x21);
+
+\end{verbatim}
+
+\subsection{Entrée dans le kernel, sauvegarde du contexte}
+
+Barbux a un kernel multithreadé, donc les interruptions timer ne s'accompagnent pas
+toujours d'un changement de pile. Barbux doit donc verifier si le process était système,
+et dans ce cas, faire le changement.
+Les process systèmes ont on pid inférieur à 100, on peut donc les identifier facilement.
+
+\subsection{Scheduler}
+
+Arrivé dans le kernel, on incrémente jiffies (le temps du noyau), puis on teste si
+le process en cours (current) a épuisé son quantum de temps.
+Si c'est le cas, alors on choisi un autre process, et on le restore.
+
+\subsection{Retour dans les process, restauration du contexte}
+
+Pour faire simple, la restauration est un POPALL suivi d'un iret.
+Barbux n'utilise pas les tss. En fait une tss est tout de même utilisée,
+pour changer la pile lors d'un changement de CPL causé par une
+interruption.
+
+\chapter{Multiprocess et gestion de la mémoire}
+
+\section{Création d'un processus en mémoire}
+La création d'un processus passe par la création d'un répertoire des pages et d'une page d'indirection semblable à ttpage du kernel. Ces pages sont créées dans le kernel, dans la zone de mappage des tables de pages.
+
+Pour réserver de la mémoire pour un processus, on va tout d'abord allouer les pages dont il a besoin pour son code, son stack, et éventuellement pour ses données. Puis ces zones mémoire seront partagées avec le kernel, qui va les mapper en 0xc0000000. Le kernel va ainsi pouvoir remplir ces zones directement. Puis le partage au niveau du kernel est libéré, et le processus peut alors s'executer.
+
+La création de ces zones est effectuée par la fonction CreateMemProcess, qui prend un pointeur vers une structure MemProcess en paramètre.
+
+\begin{verbatim}
+typedef struct MemProc
+{
+  struct ProcIn
+  {
+    int NumProcess; // Le numéro du process que l'on va créer
+    int NbCodePage; // Le nombre de pages à réserver pour le code
+    void * CodeEntry; // L'adresse virtuelle où implanter les pages de code
+    int NbDataPages; // Le nombre de pages à réserver pour les data
+    void * DataEntry; // L'adresse virtuelle où implanter les data
+    int NbStackPages; // Le nombre de pages à réserver pour la pile
+    void * StackEntry; // L'adresse virtuelle où implanter la pile. Attention: la pile va vers le bas. C'est donc l'adressse supérieure
+  } In;
+  struct ProcOut
+  {
+    void * CodeEntry; // Adresse virtuelle du code dans l'espace kernel
+    void * DataEntry; // Adresse virtuelle du data dans l'espace kernel
+    void * StackEntry; // Adresse virtuelle du stack dans l'espace kernel
+    unsigned long cr3; // cr3 du process
+  } Out;
+} MemProc;
+\end{verbatim}
+
+L'appel à la fonction KernelNettoie permet de libérer les partages, et donc de créer un nouveau process.
+
+\section{L'allocation de pages d'un processus}
+L'allocation de pages pour un processus est très semblable à l'allocation de pages pour le kernel. Cependant, il existe une difference de taille: le processus doit avoir son propre espace d'indirection des tables de pages dans l'espace d'adressage du kernel.
+
+Il est compliqué de maintenir de manière simultanée un espace pour chaque processus. En effet, il faut alors maintenir une table contenant l'emplacement de ces espaces. De plus, chacun de ces espace fait environ 4 méga-octets, qu'il faudrait maintenir dans l'espace d'adressage kernel.
+
+Pour éviter ces probèmes, chaque processus possède sa propre table d'indirection. A chaque fois que le kernel veut allouer une page pour ce processus, il mappe la page d'indirection à l'adresse 0x50000000. Ainsi, il peut atteindre les tables des pages comme il le faisait pour ses propres pages.
+
+\chapter{La LibB et les appels système}
+
+\section{La libB}
+La LibB est la libraire linux qui implémente les appels systèmes de Barbux. Ainsi, on peut programmer en C sous Linux en utilisant la LibB, compiler à l'aide d'un script fourni, et obtenir un exécutable qui sera utilisable sous un environnement Barbux.
+
+\section{Les appels système}
+\subsection{Gestion de console}
+\subsubsection{void putchar(char c)}
+Cet appel système envoie un caractère à la position courante dans la console courante.
+
+\subsubsection{char getchar()}
+Cet appel système renvoie le prochain caractère situé dans le buffer clavier de la console courante.
+
+\subsection{int console\_create()}
+Crée une nouvelle console. Renvois l'identifiant de la console créé.
+
+\subsection{Gestion des processus}
+\subsubsection{int exec(char * file, int console)}
+Exec prend en paramètre le nom de l'exécutable et un numéro de console. Exec va alors créer un nouveau processus, y copier le code de l'exécutable, l'attacher à la console désirée, et le lancer.
+Enfin exec revois le pid du process créé.
+
+\subsubsection{void exit(void)}
+Exit permet de terminer proprement un processus, en libérant les ressources précédemment allouées.
+
+\subsubsection{int kill(int uid)}
+Kill permet de tuer un autre process. Seul un process d'uid 0 peut tuer un
+process qui n'a pas la même uid.
+
+\subsubsection{int sleep(int sec)}
+Sleep donne l'ordre au processus de patienter. Le paramètre correspond au nombre de secondes pendant lequel le processus doit dormir.
+
+\subsubsection{int usleep(int usec)}
+Cet appel système est semblable à sleep, mais prend en paramètres le nombre de microsecondes pendant lequel le processus doit dormir.
+
+\subsubsection{int geterreur(char * erreur)}
+Geterreur renvoie le code d'erreur du dernier appel système appelé par le processus.
+
+\subsubsection{int getpid(void)}
+Getpid renvoie le numéro du processus. S'il s'agit d'un processus utilisateur, son numéro est supérieur ou égal à 100.
+
+\subsubsection{int getuid(void)}
+Getuid renvoie l'identifiant de l'utilisateur qui possède le process.
+
+\subsubsection{int setuid(int uid)}
+Setuid permet de changer l'identifiant de l'utilisateur d'un process.
+Seul l'utilisateur d'identifiant 0 peut utiliser cet appel systeme.
+
+\subsubsection{int addpriority(int incr)}
+Permet d'ajouter incr à la priorité du process. Seul un process
+d'uid 0 peut passer un paramètre négatif.
+
+\subsection{Gestion de fichier}
+\subsubsection{int mount(void)}
+Mount permet de monter ou de démonter la disquette. Un appel à mount doit être effectué avant tout appel à open. De même, avant d'enlever la disquette, un appel à mount demandant de démonter la disquette est nécéssaire pour que tout soit effectivement copié physiquement.
+
+\subsubsection{int open(char * file)}
+Open tente de trouver le fichier sur la disquette. S'il le trouve, il l'ouvre, et renvoie un numéro d'identification. Ce numéro devra être passé en paramètre pour tout appel à read, write, ou seek. 
+
+\subsubsection{int read(int fd,char * src,int nb)}
+Read lit un certain nombre d'octets à partir de la position courante du fichier dont l'identifiant a été passé en paramètre. Il écrit ces données dans un buffer.
+
+\subsubsection{int write(int fd, char * dest,int nb)}
+Write écrit un certain nombre d'octets à partir de la position courante du fichier, à partir d'un buffer.
+
+\subsubsection{int seek(int deplac)}
+Seek permet de déplacer la position courante dans le fichier, soit à la fin, soit au début, soit d'un certain nombre d'octets
+
+\subsubsection{int close(int fd)}
+Close permet de fermer un fichier précédemment ouvert via l'appel système open.
+
+\subsubsection{int pipe(uid)}
+Pipe créé un fichier en mémoire vers un processus. On peut ainsi passer des informations d'un process à un autre.
+
+\subsection{Gestion de la mémoire}
+\subsubsection{void * page\_alloc(void * dest)}
+Page\_alloc alloue une page mémoire et la mappe à l'endroit désiré par l'utilisateur dans l'espace d'adressage du processus.
+
+\subsubsection{void * page\_partage(int clée,void * dest)}
+Page\_partage mappe une page de mémoire partagée dans le process.
+Un autre process pourra y acceder en ulisitant la même clef.
+
+\subsection{Général}
+\subsubsection{int gettime(void)}
+Gettime renvoie le temps processeur utilisé par un process.
+
+\subsubsection{int uptime(void)}
+Uptime renvoie le nombre de secondes écoulées depuis le démarrage de la machine.
+
+\subsubsection{int P(sem s)}
+Fonction P d'utilisation des semaphores.
+
+\subsubsection{int V(sem s)}
+Fonction V d'utilisation des semaphores.
+Pour ces 2 appels systems, il faudra creer les semaphores avec la libb,
+la fonction init\_semaphore(sem * s);
+
+\chapter{Gestion des périphériques}
+\section{Ecran}
+Barbux gère des consoles de manière dynamique.
+Cela permet de ne pas obliger les process à aller directement écrire dans
+la mémoire vidéo.
+
+\section{Clavier}
+Le kernel sait quelle est la console courante.
+Il remplit donc le buffer clavier de cette console.
+Le process pourra donc lire ce contenu grace à la fonction getchar.
+
+Une possible suite serait d'attribuer un descripteur de fichier
+standard à ces deux périphériques.
+
+\section{Lecteur de disquette}
+Ici, la disquette est gérée par un thread kernel, une sorte de démon disque.
+Les appels systèmes prédédents ne sont que des requettes à ce démon.
+
+\end{document}
+
+
+
+

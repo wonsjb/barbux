@@ -1,0 +1,119 @@
+// String.c - Contient des fonctions cool pour gérer les chaines de caractères
+// Youpie!!
+#include "string.h"
+
+
+int stringnlen(int n, char * str)
+{
+  int i;
+  for(i = 0; i<n; i++)
+    {
+      if(str[i] == '\0') return i;
+    }
+  return n;
+}
+
+int memcopy(char * dest, char * src, int size)
+{
+  int i;
+  for(i = 0; i < size; i++)
+    {
+      *dest = *src;
+      dest++;
+      src++;
+    }
+  return size;
+}
+
+int strcopy(char * dest, char * src)
+{
+  int i;
+  for(i = 0; i < MAX_LEN; i++)
+    {
+      *dest = *src;
+      if(*src == '\0') break;
+      src++;
+      dest++;
+    }
+  return i;
+}
+
+int stringncmp(char * c1, char * c2, int max)
+{
+  int i;
+  for(i = 0; i < max; i++)
+    {
+      if(*c1 != *c2)
+	return 0;
+      if(*c1 == '\0') return 1;
+      c1++;
+      c2++;
+    }
+  return 0;
+}
+
+int atoi(char * str)
+{
+  int Acc = 0;
+  int Mult = 1;
+  int Pos = 0;
+  char c;
+  // On avance jusqu'à la fin de la chaine
+  while(str[Pos] != '\0') Pos++;
+  if(Pos == 0) return 0;
+  Pos--;
+  while(Pos >= 0)
+    {
+      int Nb = (int)str[Pos] - (int)'0';
+      if((Nb < 10)&&(Nb >= 0))
+	{
+	  Acc += Nb*Mult;
+	  Mult *= 10;
+	}
+      else
+	{
+	  return Acc;
+	}
+      Pos--;
+    }
+  return Acc;
+}
+
+void puts(char * str)
+{
+  writef(1, str, stringnlen(255, str));
+}
+
+void stringcat(char * str1, char * str2)
+{
+  int i;
+  int s = stringnlen(255, str1);
+  for(i = 0; i < stringnlen(255, str2) + 1; i++)
+    {
+      str1[s + i] = str2[i];
+    }
+}
+
+void crypt(char * str)
+{ //               0   1   2   3   4   5   6   7   8   9   10  11  12  13  14  15  16  17  18  19  20  21  22  23  24  25
+  char codes[] = {'a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z',
+		  'A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y', 'Z'};
+  int Max = 52;
+  char copystr[] = {27, 0, 17, 1, 20, 23, 42, 20, 11, 4, 25, 26, 31, 14, 13, 3};
+  int len = stringnlen(16, str);
+  int i;
+
+  // Entrée dans l'algo...
+  for(i = 0; i < 29; i++)
+    {
+      int j;
+      for(j = 0; j < len; j++)
+	{
+	  copystr[j] = (char)(((int)copystr[j]*str[j])%Max);
+	}
+    }
+  for(i = 0; i < len; i++)
+    {
+      str[i] = codes[copystr[i]];
+    }
+}

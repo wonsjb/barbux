@@ -1,0 +1,71 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[francais]{babel}
+\usepackage[latin1]{inputenc}
+\usepackage[dvips,final]{graphics}
+\selectlanguage{frenchb}
+
+
+\begin{document}
+
+\title{Projet Système - MiniKernel}
+\author{Frédéric Fauque \and Jean-Baptiste Wons}
+
+\maketitle
+
+\section{Rappel du sujet}
+Le but de ce projet est d'écrire un mini-kernel, qui boote à partir d'une disquette ou d'une partition sur le disque. Ce minikernel avoir les caractéristiques suivantes:
+\begin{itemize}
+\item Etre en mode protégé
+\item Etre en mode paginé
+\item Executer de manière concurrente 4 processus indépendants
+\item Proposer les appels systèmes de lecture écran / lecture clavier
+\item Proposer un script de compilation qui permette de compiler à partir d'une librairie des programmes qui peuvent tourner sous le mini-kernel
+\end{itemize}
+
+Ce mini-kernel devra pouvoir tourner sur les 486 de la salle 112-bis.
+
+\section{Notre projet}
+Notre mini-kernel, affublé du doux nom de Barbux, va booter à partir d'une disquette. Après être passé en mode protégé, puis en mode paginé, il proposera à l'utilisateur de démarrer des processus, à partir d'un shell. Chaque processus aura sa console, accessible via les touches F1 à F12. Ces processus pourront appeler les appels système suivants:
+\begin{itemize}
+\item Ecriture à l'écran
+\item Lecture du buffer clavier associé à leur console
+\item Allocation - Liberation d'une zone mémoire
+\end{itemize}
+
+Une librairie sera écrite, qui permettra de compiler sous un environnement linux des programmes qui pourront être executés sous Barbux.
+
+\subsection{Le mode protégé}
+Barbux passera en mode protégé et définira 4 segments de 4 gigaoctets: 2 segments systèmes (code et data), et 2 segments user (code et data).
+
+\subsection{Le mode paginé}
+Barbux gèrera un mode paginé. Il proposera une allocation dynamique des pages mémoire, et les libèrera lorsque les processus n'en auront plus besoin.
+
+\subsection{Multiprocess}
+Barbux permettra aux processus de s'exécuter de manière concurente, par un système d'horloge qui donnera à chaque processus un temps d'execution.
+
+\subsection{Appels système}
+Notre système mettra à la disposition des processus un jeu d'appels systèmes.
+
+Chaque processus peut écrire dans la console qui lui a été attribuée, et donc afficher ses informations à l'écran lorsque l'utilisateur décide de visualiser la console correspondante.
+
+Chaque processus peut lire dans le buffer correspondant à sa console les entrées clavier de l'utilisateur.
+
+Un processus peut allouer de la mémoire. Le kernel se charge d'allouer les pages correspondantes.
+
+Un processus peut libérer la mémoire précédemment allouée. Le kernel se charge de libérer les pages qui peuvent l'être.
+
+\subsection{La LibB}
+En plus du mini-kernel, il sera fourni une bibliothèque qui implémentera les appels systèmes de Barbux, et un script de compilation qui permettra de compiler des programmes exécutables par notre kernel. On pourra ainsi développer un programme sous environnement Linux, et les exécuter sous Barbux.
+
+\section{Avancement}
+A ce jour, nous avons un noyau qui boote et qui passe en mode protégé puis paginé. Le noyau est capable d'exécuter plusieurs processus de manière concurrente. De plus, des fonctions de base de gestion mémoire sont déjà implémentées. Il rèste donc à faire
+\begin{itemize}
+\item Complêter et débugger la gestion mémoire
+\item Créer le système lancement de processus
+\item Implémenter les appels système
+\item Créer la LibB et le script de compilation
+\item Tester le système pour garantir une relative stabilité
+\end{itemize}
+
+
+\end{document}

@@ -1,0 +1,75 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+
+<!--Converted with LaTeX2HTML 2K.1beta (1.48)
+original version by:  Nikos Drakos, CBLU, University of Leeds
+* revised and updated by:  Marcus Hennecke, Ross Moore, Herb Swan
+* with significant contributions from:
+  Jens Lippmann, Marek Rouchal, Martin Wilck and others -->
+<HTML>
+<HEAD>
+<TITLE>La page d'indirection</TITLE>
+<META NAME="description" CONTENT="La page d'indirection">
+<META NAME="keywords" CONTENT="lan">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-1">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2K.1beta">
+<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+
+<LINK REL="STYLESHEET" HREF="lan.css">
+
+<LINK REL="previous" HREF="node17.html">
+<LINK REL="up" HREF="node14.html">
+<LINK REL="next" HREF="node19.html">
+</HEAD>
+
+<BODY >
+<!--Navigation Panel-->
+<A NAME="tex2html364"
+  HREF="node19.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html360"
+  HREF="node14.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html356"
+  HREF="node17.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html362"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A>  
+<BR>
+<B> suivant:</B> <A NAME="tex2html365"
+  HREF="node19.html">L'allocation de pages</A>
+<B> monter:</B> <A NAME="tex2html361"
+  HREF="node14.html">Le passage en mode</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html357"
+  HREF="node17.html">La table des zones</A>
+ &nbsp <B>  <A NAME="tex2html363"
+  HREF="node1.html">Table des mati&#232;res</A></B> 
+<BR>
+<BR>
+<!--End of Navigation Panel-->
+
+<H2><A NAME="SECTION00424000000000000000">
+La page d'indirection</A>
+</H2>
+Le passage en mode paginé pose un problème: en effet, comment modifier les tables des pages, sachant qu'elles ne sont référencés dans le répertoire des pages que par leur adresse réelle, et non par leur adresse virtuelle? L'ajout de pages se fait forcément par une modification d'une table des pages. Il faut donc mapper ces tables des pages en mémoire.
+
+<P>
+Ceci est fait grâce à la création d'une page d'indirection, appelée ttpage, et située à l'emplacement 0x3000. Cette page est en fait une table des pages, qui référence non pas des pages, mais les tables de pages rélles. En mappant ttpage à l'emplacement 0x10000000, on peut ainsi atteindre les tables des pages par simple décalage de l'adresse:
+
+<P>
+Exemple: on désire modifier la table des pages correspondant à l'adresse 0x105000. On va pouvoir atteindre directement cette table des pages à l'adresse 0x10000000 + 4*((0x105000 &amp; 0xffc) <IMG
+ WIDTH="32" HEIGHT="30" ALIGN="MIDDLE" BORDER="0"
+ SRC="img1.png"
+ ALT="$&gt;&gt;$"> 12).
+
+<P>
+<BR><HR>
+<ADDRESS>
+
+2003-03-30
+</ADDRESS>
+</BODY>
+</HTML>

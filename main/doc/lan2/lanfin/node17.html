@@ -1,0 +1,95 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+
+<!--Converted with LaTeX2HTML 2K.1beta (1.48)
+original version by:  Nikos Drakos, CBLU, University of Leeds
+* revised and updated by:  Marcus Hennecke, Ross Moore, Herb Swan
+* with significant contributions from:
+  Jens Lippmann, Marek Rouchal, Martin Wilck and others -->
+<HTML>
+<HEAD>
+<TITLE>La table des zones</TITLE>
+<META NAME="description" CONTENT="La table des zones">
+<META NAME="keywords" CONTENT="lan">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-1">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2K.1beta">
+<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+
+<LINK REL="STYLESHEET" HREF="lan.css">
+
+<LINK REL="next" HREF="node18.html">
+<LINK REL="previous" HREF="node16.html">
+<LINK REL="up" HREF="node14.html">
+<LINK REL="next" HREF="node18.html">
+</HEAD>
+
+<BODY >
+<!--Navigation Panel-->
+<A NAME="tex2html354"
+  HREF="node18.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html350"
+  HREF="node14.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html344"
+  HREF="node16.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html352"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A>  
+<BR>
+<B> suivant:</B> <A NAME="tex2html355"
+  HREF="node18.html">La page d'indirection</A>
+<B> monter:</B> <A NAME="tex2html351"
+  HREF="node14.html">Le passage en mode</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html345"
+  HREF="node16.html">Mappage du kernel</A>
+ &nbsp <B>  <A NAME="tex2html353"
+  HREF="node1.html">Table des mati&#232;res</A></B> 
+<BR>
+<BR>
+<!--End of Navigation Panel-->
+
+<H2><A NAME="SECTION00423000000000000000">
+La table des zones</A>
+</H2>
+Afin de savoir quelles zones mémoires sont utilisées, on met en place une table des zones. Cette table est placée à l'adresse 0x4000, et fait 12 pages, c'est à dire 48 ko.
+
+<P>
+Dans cette table des zones, chaque page mémoire est représentée par un octet.
+
+<P>
+<TABLE CELLPADDING=3 BORDER="1">
+<TR><TD ALIGN="CENTER">A</TD>
+<TD ALIGN="CENTER">S</TD>
+<TD ALIGN="CENTER">Réservé</TD>
+</TR>
+</TABLE>
+
+<P>
+
+<UL>
+<LI>A: 1 si alloué, 0 si non
+</LI>
+<LI>S: 1 si la zone est marquée comme système, 0 sinon
+</LI>
+<LI>Réservé: Réservé à un usage ultérieur
+</LI>
+</UL>
+
+<P>
+Pour allouer de la mémoire, on va aller chercher la prochaine page libre, et on va la marquer comme étant allouée. Pour libérer la page, il suffira donc de la marquer comme libre. Le premier Mo est marqué comme système, c'est à dire que ces pages mémoires ne seront jamais libérées.
+
+<P>
+On gère donc 48*1024 pages qui font chacune 4 ko. On peut donc gérer au maximum environ 200 Mo de mémoire physique.
+
+<P>
+<BR><HR>
+<ADDRESS>
+
+2003-03-30
+</ADDRESS>
+</BODY>
+</HTML>

@@ -1,0 +1,72 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+
+<!--Converted with LaTeX2HTML 2K.1beta (1.48)
+original version by:  Nikos Drakos, CBLU, University of Leeds
+* revised and updated by:  Marcus Hennecke, Ross Moore, Herb Swan
+* with significant contributions from:
+  Jens Lippmann, Marek Rouchal, Martin Wilck and others -->
+<HTML>
+<HEAD>
+<TITLE>L'allocation de pages d'un processus</TITLE>
+<META NAME="description" CONTENT="L'allocation de pages d'un processus">
+<META NAME="keywords" CONTENT="lan">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-1">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2K.1beta">
+<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+
+<LINK REL="STYLESHEET" HREF="lan.css">
+
+<LINK REL="previous" HREF="node37.html">
+<LINK REL="up" HREF="node36.html">
+<LINK REL="next" HREF="node39.html">
+</HEAD>
+
+<BODY >
+<!--Navigation Panel-->
+<A NAME="tex2html611"
+  HREF="node39.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html607"
+  HREF="node36.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html603"
+  HREF="node37.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html609"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A>  
+<BR>
+<B> suivant:</B> <A NAME="tex2html612"
+  HREF="node39.html">La LibB et les</A>
+<B> monter:</B> <A NAME="tex2html608"
+  HREF="node36.html">Multiprocess et gestion de</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html604"
+  HREF="node37.html">Création d'un processus en</A>
+ &nbsp <B>  <A NAME="tex2html610"
+  HREF="node1.html">Table des mati&#232;res</A></B> 
+<BR>
+<BR>
+<!--End of Navigation Panel-->
+
+<H1><A NAME="SECTION00620000000000000000">
+L'allocation de pages d'un processus</A>
+</H1>
+L'allocation de pages pour un processus est très semblable à l'allocation de pages pour le kernel. Cependant, il existe une difference de taille: le processus doit avoir son propre espace d'indirection des tables de pages dans l'espace d'adressage du kernel.
+
+<P>
+Il est compliqué de maintenir de manière simultanée un espace pour chaque processus. En effet, il faut alors maintenir une table contenant l'emplacement de ces espaces. De plus, chacun de ces espace fait environ 4 méga-octets, qu'il faudrait maintenir dans l'espace d'adressage kernel.
+
+<P>
+Pour éviter ces probèmes, chaque processus possède sa propre table d'indirection. A chaque fois que le kernel veut allouer une page pour ce processus, il mappe la page d'indirection à l'adresse 0x50000000. Ainsi, il peut atteindre les tables des pages comme il le faisait pour ses propres pages.
+
+<P>
+<BR><HR>
+<ADDRESS>
+
+2003-03-30
+</ADDRESS>
+</BODY>
+</HTML>

@@ -1,0 +1,99 @@
+/**************************/
+/* file.h                 */
+/**************************/
+/* Fichier d'en tête pour */
+/* la LibB - Barbux       */
+/**************************/
+/* Attention! Ne peut pas */
+/* être exécuté sous      */
+/* Linux                  */
+/**************************/
+
+#ifndef __FILE__H__
+#define __FILE__H__
+
+/* Ce fichier d'en tête gère les appels systèmes relatifs à la gestion de fichiers */
+
+
+/********************************/
+/* Définitions                  */
+/********************************/
+// Définitions de montage pour mount
+#define MOUNT 0
+#define UMOUNT 1
+
+// Définitions des codes d'erreur pour open
+#define ERR_NODISK -1 // Pas de disquette
+#define ERR_NOFAT -2 // Disquette non Fat12
+#define ERR_FNOF -3 // Fichier non trouvé
+#define ERR_FLIMIT -4 // Trop de fichiers ouverts
+#define ERR_INVFILE -5 // Nom de fichier invalide
+
+// Définitions pour le mode pour seek
+#define FROM_BEG 1 // Du début
+#define FROM_CUR 2 // De la position courante
+#define FROM_EBD 3 // De la fin
+
+
+/*******************************/
+/* Structures                  */
+/*******************************/
+typedef struct heure
+{
+  char heures;
+  char minutes;
+  char secondes;
+} heure;
+
+typedef struct date
+{
+  char jour;
+  char mois;
+  int annee;
+} date;
+
+typedef struct fichier12
+{
+  char lfn;
+  char nom[255];
+  char ext[4];
+  heure heuremodif;
+  date datemodif;
+  date dernieraccess;
+  heure heurecreation;
+  date datecreation;
+  int taille;
+  unsigned char attributs;
+  unsigned short cluster;
+} fichier12;
+
+
+
+/*******************************/
+/* Appels système              */
+/*******************************/
+
+// Permet de monter ou démonter la disquette
+int mount(int mnt); // Appel système n°10
+
+// Ouvre un fichier
+int openf(char * file); // Appel système n°11
+
+// Lit au plus nb octets à partir de la position courante
+int readf(int fd, char * data, int nb); // Appel système n°12
+
+// Ecrit nb octets à partir de la position courante
+int writef(int fd, char * data, int nb); // Appel système n°13
+
+// Déplace le fichier
+int seek(int fd, int depl, int mode); // Appel système n°14
+
+// Ferme le fichier
+int closef(int fd); // Appel système n°15
+
+// Créé un pipe
+int pipe(int uid); // Appel système n°16
+
+
+
+#endif

@@ -1,0 +1,61 @@
+// Gestion de console
+#include "../include/console.h"
+
+// Envoie un caractère à la position courante dans la console courante
+void putchar(char c)
+{
+#ifdef FAKE
+  write(1, &c, 1);
+#else
+  sys_putchar(c);
+#endif
+}
+
+// Envoie le prochain caractère situé dans le buffer clavier de la console courante
+char getchar(int block)
+{
+#ifdef FAKE
+  char c;
+  read(0, &c, 1);
+  return c;
+#else
+  sys_getchar(block);
+#endif
+}
+
+// Créé une nouvelle console. Renvoie l'identifiant de la console
+// $$ paramètre numéro d'écran???
+int console_create()
+{
+#ifdef FAKE
+  return 0;
+#else
+  sys_console_create();
+#endif
+}
+
+int setxy(int x, int y)
+{
+  return sys_setxy(x, y);
+}
+
+int getconsole()
+{
+  return sys_getconsole();
+}
+
+void clear()
+{
+  int i;
+  int j;
+  puts("\033\007");
+  for(i = 0; i < 25; i++)
+    {
+      setxy(0,i);
+      for(j = 0; j  < 80; j++)
+	{
+	  putchar(' ');
+	}
+    }
+  setxy(10,10);
+}

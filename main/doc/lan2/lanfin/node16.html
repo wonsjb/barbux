@@ -1,0 +1,76 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+
+<!--Converted with LaTeX2HTML 2K.1beta (1.48)
+original version by:  Nikos Drakos, CBLU, University of Leeds
+* revised and updated by:  Marcus Hennecke, Ross Moore, Herb Swan
+* with significant contributions from:
+  Jens Lippmann, Marek Rouchal, Martin Wilck and others -->
+<HTML>
+<HEAD>
+<TITLE>Mappage du kernel</TITLE>
+<META NAME="description" CONTENT="Mappage du kernel">
+<META NAME="keywords" CONTENT="lan">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-1">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2K.1beta">
+<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+
+<LINK REL="STYLESHEET" HREF="lan.css">
+
+<LINK REL="next" HREF="node17.html">
+<LINK REL="previous" HREF="node15.html">
+<LINK REL="up" HREF="node14.html">
+<LINK REL="next" HREF="node17.html">
+</HEAD>
+
+<BODY >
+<!--Navigation Panel-->
+<A NAME="tex2html342"
+  HREF="node17.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html338"
+  HREF="node14.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html332"
+  HREF="node15.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html340"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A>  
+<BR>
+<B> suivant:</B> <A NAME="tex2html343"
+  HREF="node17.html">La table des zones</A>
+<B> monter:</B> <A NAME="tex2html339"
+  HREF="node14.html">Le passage en mode</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html333"
+  HREF="node15.html">Principe</A>
+ &nbsp <B>  <A NAME="tex2html341"
+  HREF="node1.html">Table des mati&#232;res</A></B> 
+<BR>
+<BR>
+<!--End of Navigation Panel-->
+
+<H2><A NAME="SECTION00422000000000000000">
+Mappage du kernel</A>
+</H2>
+Afin de simplifier la gestion de la mémoire par le kernel, on mappe le premier Mo à l'identique, c'est à dire que les adresses virtuelles de 0x1000 à 0x100000 correspondent aux adresses physiques. Ainsi, le passage en mode paginé ne gêne pas l'execution du kernel.
+
+<P>
+Dans la suite du chapitre, lorsque l'on fera référence à des adresses situées entre 0x1000 et 0x100000, on ne précisera donc pas s'il s'agit d'adresses réelles ou virtuelles
+
+<P>
+On ne mappe pas la première page, de façon à provoquer une erreur de segmentation dans le cas où on essaierai d'accéder à l'emplacement mémoire 0x0. C'est utile pour gérer correctement le pointeur NULL.
+
+<P>
+La page qui contient le répertoire des pages est placée en 0x1000. La première table des pages est placée en 0x2000.
+
+<P>
+<BR><HR>
+<ADDRESS>
+
+2003-03-30
+</ADDRESS>
+</BODY>
+</HTML>

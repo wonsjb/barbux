@@ -1,0 +1,203 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+
+<!--Converted with LaTeX2HTML 2K.1beta (1.48)
+original version by:  Nikos Drakos, CBLU, University of Leeds
+* revised and updated by:  Marcus Hennecke, Ross Moore, Herb Swan
+* with significant contributions from:
+  Jens Lippmann, Marek Rouchal, Martin Wilck and others -->
+<HTML>
+<HEAD>
+<TITLE>Table des mati&#232;res</TITLE>
+<META NAME="description" CONTENT="Table des mati&#232;res">
+<META NAME="keywords" CONTENT="lan">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-1">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2K.1beta">
+<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+
+<LINK REL="STYLESHEET" HREF="lan.css">
+
+<LINK REL="next" HREF="node2.html">
+<LINK REL="previous" HREF="lan.html">
+<LINK REL="up" HREF="lan.html">
+<LINK REL="next" HREF="node2.html">
+</HEAD>
+
+<BODY >
+<!--Navigation Panel-->
+<A NAME="tex2html90"
+  HREF="node2.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html88"
+  HREF="lan.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html82"
+  HREF="lan.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A>   
+<BR>
+<B> suivant:</B> <A NAME="tex2html91"
+  HREF="node2.html">Introduction</A>
+<B> monter:</B> <A NAME="tex2html89"
+  HREF="lan.html">Projet Système - MiniKernel</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html83"
+  HREF="lan.html">Projet Système - MiniKernel</A>
+<BR>
+<BR>
+<!--End of Navigation Panel-->
+<BR>
+
+<H2><A NAME="SECTION00100000000000000000">
+Table des mati&#232;res</A>
+</H2>
+<!--Table of Contents-->
+
+<UL>
+<LI><A NAME="tex2html92"
+  HREF="node2.html">Introduction</A>
+<UL>
+<LI><A NAME="tex2html93"
+  HREF="node3.html">Rappel du sujet</A>
+<LI><A NAME="tex2html94"
+  HREF="node4.html">Notre projet</A>
+</UL>
+<BR>
+<LI><A NAME="tex2html95"
+  HREF="node5.html">Les grandes étapes de la mise en route de Barbux</A>
+<UL>
+<LI><A NAME="tex2html96"
+  HREF="node6.html">Le booter</A>
+<LI><A NAME="tex2html97"
+  HREF="node7.html">Setup</A>
+<LI><A NAME="tex2html98"
+  HREF="node8.html">Head</A>
+<LI><A NAME="tex2html99"
+  HREF="node9.html">Main</A>
+<LI><A NAME="tex2html100"
+  HREF="node10.html">Création des processus</A>
+<UL>
+<LI><A NAME="tex2html101"
+  HREF="node11.html">Création du processus Shell</A>
+</UL>
+</UL>
+<BR>
+<LI><A NAME="tex2html102"
+  HREF="node12.html">Gestion de la mémoire</A>
+<UL>
+<LI><A NAME="tex2html103"
+  HREF="node13.html">Le passage en mode protégé</A>
+<LI><A NAME="tex2html104"
+  HREF="node14.html">Le passage en mode paginé</A>
+<UL>
+<LI><A NAME="tex2html105"
+  HREF="node15.html">Principe</A>
+<LI><A NAME="tex2html106"
+  HREF="node16.html">Mappage du kernel</A>
+<LI><A NAME="tex2html107"
+  HREF="node17.html">La table des zones</A>
+<LI><A NAME="tex2html108"
+  HREF="node18.html">La page d'indirection</A>
+</UL>
+<LI><A NAME="tex2html109"
+  HREF="node19.html">L'allocation de pages</A>
+<LI><A NAME="tex2html110"
+  HREF="node20.html">Gestion de heap</A>
+<UL>
+<LI><A NAME="tex2html111"
+  HREF="node21.html">kalloc</A>
+<LI><A NAME="tex2html112"
+  HREF="node22.html">kfree</A>
+<LI><A NAME="tex2html113"
+  HREF="node23.html">kalloc = danger!!</A>
+</UL>
+<LI><A NAME="tex2html114"
+  HREF="node24.html">En résumé</A>
+<UL>
+<LI><A NAME="tex2html115"
+  HREF="node25.html">L'espace d'adressage kernel</A>
+<LI><A NAME="tex2html116"
+  HREF="node26.html">Détail: le premier méga-octet</A>
+</UL>
+</UL>
+<BR>
+<LI><A NAME="tex2html117"
+  HREF="node27.html">Multiprocess</A>
+<UL>
+<LI><A NAME="tex2html118"
+  HREF="node28.html">Structures de données mises en oeuvre</A>
+<UL>
+<LI><A NAME="tex2html119"
+  HREF="node29.html">struct process</A>
+<LI><A NAME="tex2html120"
+  HREF="node30.html">struct processi_context</A>
+</UL>
+<LI><A NAME="tex2html121"
+  HREF="node31.html">Le scheduling</A>
+<UL>
+<LI><A NAME="tex2html122"
+  HREF="node32.html">Mise en place du timer</A>
+<LI><A NAME="tex2html123"
+  HREF="node33.html">Entrée dans le kernel, sauvegarde du contexte</A>
+<LI><A NAME="tex2html124"
+  HREF="node34.html">Scheduler</A>
+<LI><A NAME="tex2html125"
+  HREF="node35.html">Retour dans les process, restauration du contexte</A>
+</UL>
+</UL>
+<BR>
+<LI><A NAME="tex2html126"
+  HREF="node36.html">Multiprocess et gestion de la mémoire</A>
+<UL>
+<LI><A NAME="tex2html127"
+  HREF="node37.html">Création d'un processus en mémoire</A>
+<LI><A NAME="tex2html128"
+  HREF="node38.html">L'allocation de pages d'un processus</A>
+</UL>
+<BR>
+<LI><A NAME="tex2html129"
+  HREF="node39.html">La LibB et les appels système</A>
+<UL>
+<LI><A NAME="tex2html130"
+  HREF="node40.html">La libB</A>
+<LI><A NAME="tex2html131"
+  HREF="node41.html">Les appels système</A>
+<UL>
+<LI><A NAME="tex2html132"
+  HREF="node42.html">Gestion de console</A>
+<LI><A NAME="tex2html133"
+  HREF="node45.html">int console_create()</A>
+<LI><A NAME="tex2html134"
+  HREF="node46.html">Gestion des processus</A>
+<LI><A NAME="tex2html135"
+  HREF="node57.html">Gestion de fichier</A>
+<LI><A NAME="tex2html136"
+  HREF="node65.html">Gestion de la mémoire</A>
+<LI><A NAME="tex2html137"
+  HREF="node68.html">Général</A>
+</UL>
+</UL>
+<BR>
+<LI><A NAME="tex2html138"
+  HREF="node73.html">Gestion des périphériques</A>
+<UL>
+<LI><A NAME="tex2html139"
+  HREF="node74.html">Ecran</A>
+<LI><A NAME="tex2html140"
+  HREF="node75.html">Clavier</A>
+<LI><A NAME="tex2html141"
+  HREF="node76.html">Lecteur de disquette</A>
+</UL>
+<BR>
+<LI><A NAME="tex2html142"
+  HREF="node77.html">&#192; propos de ce document...</A>
+</UL>
+<!--End of Table of Contents-->
+<P>
+<BR><HR>
+<ADDRESS>
+
+2003-03-30
+</ADDRESS>
+</BODY>
+</HTML>

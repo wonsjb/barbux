@@ -1,0 +1,136 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+
+<!--Converted with LaTeX2HTML 2K.1beta (1.48)
+original version by:  Nikos Drakos, CBLU, University of Leeds
+* revised and updated by:  Marcus Hennecke, Ross Moore, Herb Swan
+* with significant contributions from:
+  Jens Lippmann, Marek Rouchal, Martin Wilck and others -->
+<HTML>
+<HEAD>
+<TITLE>L'espace d'adressage kernel</TITLE>
+<META NAME="description" CONTENT="L'espace d'adressage kernel">
+<META NAME="keywords" CONTENT="lan">
+<META NAME="resource-type" CONTENT="document">
+<META NAME="distribution" CONTENT="global">
+
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=iso-8859-1">
+<META NAME="Generator" CONTENT="LaTeX2HTML v2K.1beta">
+<META HTTP-EQUIV="Content-Style-Type" CONTENT="text/css">
+
+<LINK REL="STYLESHEET" HREF="lan.css">
+
+<LINK REL="next" HREF="node26.html">
+<LINK REL="previous" HREF="node24.html">
+<LINK REL="up" HREF="node24.html">
+<LINK REL="next" HREF="node26.html">
+</HEAD>
+
+<BODY >
+<!--Navigation Panel-->
+<A NAME="tex2html449"
+  HREF="node26.html">
+<IMG WIDTH="37" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="next" SRC="next.png"></A> 
+<A NAME="tex2html445"
+  HREF="node24.html">
+<IMG WIDTH="26" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="up" SRC="up.png"></A> 
+<A NAME="tex2html439"
+  HREF="node24.html">
+<IMG WIDTH="63" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="previous" SRC="prev.png"></A> 
+<A NAME="tex2html447"
+  HREF="node1.html">
+<IMG WIDTH="65" HEIGHT="24" ALIGN="BOTTOM" BORDER="0" ALT="contents" SRC="contents.png"></A>  
+<BR>
+<B> suivant:</B> <A NAME="tex2html450"
+  HREF="node26.html">Détail: le premier méga-octet</A>
+<B> monter:</B> <A NAME="tex2html446"
+  HREF="node24.html">En résumé</A>
+<B> pr&eacute;c&eacute;dent:</B> <A NAME="tex2html440"
+  HREF="node24.html">En résumé</A>
+ &nbsp <B>  <A NAME="tex2html448"
+  HREF="node1.html">Table des mati&#232;res</A></B> 
+<BR>
+<BR>
+<!--End of Navigation Panel-->
+
+<H2><A NAME="SECTION00451000000000000000">
+L'espace d'adressage kernel</A>
+</H2>
+
+<P>
+Voici le shéma de l'espace d'adressage kernel:
+
+<P>
+<TABLE CELLPADDING=3 BORDER="1">
+<TR><TD ALIGN="CENTER">0x0</TD>
+</TR>
+<TR><TD ALIGN="CENTER">code kernel</TD>
+</TR>
+<TR><TD ALIGN="CENTER">0xa0000</TD>
+</TR>
+<TR><TD ALIGN="CENTER">réservé</TD>
+</TR>
+<TR><TD ALIGN="CENTER">0x100000</TD>
+</TR>
+<TR><TD ALIGN="CENTER">zone des tables de process</TD>
+</TR>
+<TR><TD ALIGN="CENTER">&nbsp;</TD>
+</TR>
+<TR><TD ALIGN="CENTER">&nbsp;</TD>
+</TR>
+<TR><TD ALIGN="CENTER">0x10000000</TD>
+</TR>
+<TR><TD ALIGN="CENTER">zone de mappage</TD>
+</TR>
+<TR><TD ALIGN="CENTER">des tables de pages</TD>
+</TR>
+<TR><TD ALIGN="CENTER">&nbsp;</TD>
+</TR>
+<TR><TD ALIGN="CENTER">&nbsp;</TD>
+</TR>
+<TR><TD ALIGN="CENTER">0x20000000</TD>
+</TR>
+<TR><TD ALIGN="CENTER">heap</TD>
+</TR>
+<TR><TD ALIGN="CENTER">&nbsp;</TD>
+</TR>
+<TR><TD ALIGN="CENTER">&nbsp;</TD>
+</TR>
+<TR><TD ALIGN="CENTER">0x50000000</TD>
+</TR>
+<TR><TD ALIGN="CENTER">zone de mappage</TD>
+</TR>
+<TR><TD ALIGN="CENTER">des tables de pages</TD>
+</TR>
+<TR><TD ALIGN="CENTER">des process</TD>
+</TR>
+<TR><TD ALIGN="CENTER">&nbsp;</TD>
+</TR>
+<TR><TD ALIGN="CENTER">&nbsp;</TD>
+</TR>
+<TR><TD ALIGN="CENTER">0xc0000000</TD>
+</TR>
+<TR><TD ALIGN="CENTER">zone de mappage</TD>
+</TR>
+<TR><TD ALIGN="CENTER">de la mémoire</TD>
+</TR>
+<TR><TD ALIGN="CENTER">des process</TD>
+</TR>
+<TR><TD ALIGN="CENTER">&nbsp;</TD>
+</TR>
+<TR><TD ALIGN="CENTER">&nbsp;</TD>
+</TR>
+<TR><TD ALIGN="CENTER">0xffffffff</TD>
+</TR>
+</TABLE>
+<BR>
+<P>
+L'utilisation de la zone des tables de process, des tables de page des process et de la zone de mappage de la mémoire des processus sera expliquée en détail dans le chapitre ``Multiprocess et gestion de la mémoire''.
+
+<P>
+<BR><HR>
+<ADDRESS>
+
+2003-03-30
+</ADDRESS>
+</BODY>
+</HTML>
