@@ -281,7 +281,10 @@ void ccat(char * com)
 	{
 	  while((out = read(f, Buffer, 800)) > 0)
 	    {
-	      writestring(Buffer, out);
+	      if(out > 0 && out <= 800)
+		writestring(Buffer, out);
+	      else
+		printf("Erreur de nombre!!\n");
 	    }
 	  close(f);
 	}

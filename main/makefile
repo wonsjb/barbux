@@ -233,9 +233,12 @@ $(OBJREP)devfs.o: $(SRCREP)devfs.c
 $(OBJREP)socket.o: $(SRCREP)socket.c
 	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)socket.c -o $(OBJREP)socket.o
 
+$(OBJREP)memzone.o: $(SRCREP)memzone.c
+	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)memzone.c -o $(OBJREP)memzone.o
+
 $(OBJREP)libbz2.a:
 	make -C src/bz2
 
-$(OBJREP)system: $(OBJREP)head.o $(OBJREP)entry.o $(OBJREP)console.o $(OBJREP)main.o $(OBJREP)floppy.o $(OBJREP)video.o $(OBJREP)io.o $(OBJREP)pagination.o $(OBJREP)clavier.o $(OBJREP)vsprintf.o $(OBJREP)mem.o $(OBJREP)interrupt.o $(OBJREP)process.o $(OBJREP)kalloc.o $(OBJREP)syscall.o $(OBJREP)memprocess.o $(OBJREP)erreur.o $(OBJREP)fichier.o $(OBJREP)fat12.o $(OBJREP)libbz2.a $(OBJREP)ne2k.o $(OBJREP)net.o $(OBJREP)arp.o $(OBJREP)ip.o $(OBJREP)tcp.o $(OBJREP)udp.o $(OBJREP)icmp.o $(OBJREP)file.o $(OBJREP)hd.o $(OBJREP)mutex.o $(OBJREP)vfs.o $(OBJREP)socket.o $(OBJREP)devfs.o
-	ld $(LINKFLAGS) $(OBJREP)head.o $(OBJREP)entry.o $(OBJREP)main.o $(OBJREP)floppy.o $(OBJREP)io.o $(OBJREP)video.o $(OBJREP)pagination.o $(OBJREP)console.o $(OBJREP)clavier.o $(OBJREP)mem.o $(OBJREP)vsprintf.o $(OBJREP)process.o $(OBJREP)kalloc.o $(OBJREP)memprocess.o $(OBJREP)syscall.o $(OBJREP)interrupt.o $(OBJREP)erreur.o $(OBJREP)fichier.o $(OBJREP)fat12.o $(OBJREP)libbz2.a $(OBJREP)net.o $(OBJREP)ip.o $(OBJREP)arp.o $(OBJREP)ne2k.o $(OBJREP)tcp.o $(OBJREP)udp.o $(OBJREP)icmp.o $(OBJREP)file.o $(OBJREP)hd.o  $(OBJREP)mutex.o $(OBJREP)socket.o $(OBJREP)vfs.o $(OBJREP)devfs.o -o $(OBJREP)systemelf -M > mappage_kernel
+$(OBJREP)system: $(OBJREP)head.o $(OBJREP)entry.o $(OBJREP)console.o $(OBJREP)main.o $(OBJREP)floppy.o $(OBJREP)video.o $(OBJREP)io.o $(OBJREP)pagination.o $(OBJREP)clavier.o $(OBJREP)vsprintf.o $(OBJREP)mem.o $(OBJREP)interrupt.o $(OBJREP)process.o $(OBJREP)kalloc.o $(OBJREP)syscall.o $(OBJREP)memprocess.o $(OBJREP)erreur.o $(OBJREP)fichier.o $(OBJREP)fat12.o $(OBJREP)libbz2.a $(OBJREP)ne2k.o $(OBJREP)net.o $(OBJREP)arp.o $(OBJREP)ip.o $(OBJREP)tcp.o $(OBJREP)udp.o $(OBJREP)icmp.o $(OBJREP)file.o $(OBJREP)hd.o $(OBJREP)mutex.o $(OBJREP)vfs.o $(OBJREP)socket.o $(OBJREP)devfs.o $(OBJREP)memzone.o 
+	ld $(LINKFLAGS) $(OBJREP)head.o $(OBJREP)entry.o $(OBJREP)main.o $(OBJREP)floppy.o $(OBJREP)io.o $(OBJREP)video.o $(OBJREP)pagination.o $(OBJREP)console.o $(OBJREP)clavier.o $(OBJREP)mem.o $(OBJREP)vsprintf.o $(OBJREP)process.o $(OBJREP)kalloc.o $(OBJREP)memprocess.o $(OBJREP)syscall.o $(OBJREP)interrupt.o $(OBJREP)erreur.o $(OBJREP)fichier.o $(OBJREP)fat12.o $(OBJREP)libbz2.a $(OBJREP)net.o $(OBJREP)ip.o $(OBJREP)arp.o $(OBJREP)ne2k.o $(OBJREP)tcp.o $(OBJREP)udp.o $(OBJREP)icmp.o $(OBJREP)file.o $(OBJREP)hd.o  $(OBJREP)mutex.o $(OBJREP)socket.o $(OBJREP)vfs.o $(OBJREP)devfs.o $(OBJREP)memzone.o -o $(OBJREP)systemelf -M > mappage_kernel
 	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr $(OBJREP)systemelf $(OBJREP)system
