@@ -256,7 +256,8 @@ int readf(Vortex * nf, char * data, int nb)
 
 int writef(Vortex * nf, char * data, int nb)
 {
-    return 0;
+  printk("On écrit\n");
+  return 0;
 }
 
 int seekf(Vortex * nf, int dec, int from)
