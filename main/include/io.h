@@ -54,4 +54,8 @@ __OUTS(w)
 __OUTS(l)
 
 
+void init_interrupt();
+#define cli() __asm__("cli")
+#define sti() __asm__("sti")
+    
 #endif

@@ -3,30 +3,9 @@
 #include <stdio.h>
 #include <mutex.h>
 #include <ioctl.h>
+#include <kalloc.h>
+#include <console.h>
 
-#define BUFFER_SIZE 10
-
-typedef struct console
-{
-    int x;
-    int y;
-    char * video;
-    char * couleur;
-    struct console * prev;
-    struct console * suiv;
-    int numero;
-    char buffer_clavier[BUFFER_SIZE];
-    int touche_in_buffer;
-    int pos_lire;
-    int pos_ecrire;
-    int wait;
-    char current_couleur;
-    struct process * pending;
-    int owner;
-    struct process * read_bloc;
-    int bloc;
-    int echo;
-} console;
 
 console * Console;
 console * derniere_console_utilisee;
@@ -34,6 +13,7 @@ static int current_console;
 mutex_t mutex_printk;
 
 console * get_console(int i);
+int vsprintf(char *buf, const char *fmt, va_list args);
 
 int set_owner(int i,int pid)
 {
@@ -312,6 +292,7 @@ int _putchar(console * c, char ch,int j)
 	printxy(ch,c->x-1,c->y-1,c->current_couleur);
 	cursorxy(c->x+1,c->y);
     }
+    return 0;
 }
 
 int putchar(int i,char ch)

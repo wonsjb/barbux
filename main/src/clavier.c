@@ -103,7 +103,7 @@ void do_clavier()
 {
     char a,ascii;
     int i = get_current_console();
-    a=in(0x60);
+    a=inb(0x60);
     
     if(!special(a))
     {
@@ -121,6 +121,6 @@ void do_clavier()
     
 	}
     }
-    out(0x20,0x20);
+    outb(0x20,0x20);
 }
 

@@ -1,4 +1,4 @@
-
+/*
 void out(unsigned short port,char c)
 {
     __asm__("mov %0,%%al;" "mov %1,%%dx;" "out %%al,%%dx" : "=m" (c) , "=m" (port) );
@@ -20,4 +20,4 @@ void sti()
 {
     __asm__("sti");
 }
-	
+*/	

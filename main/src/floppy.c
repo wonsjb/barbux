@@ -5,6 +5,7 @@
 #include <fichier.h>
 #include <string.h>
 #include <devfs.h>
+#include <console.h>
 /* globals */
 //static IrqSave oldirq6;
 //static IrqSave oldint1c;

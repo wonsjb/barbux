@@ -1,4 +1,5 @@
 #include <process.h>
+#include <io.h>
 
 #define _set_gate(gate_addr,type,dpl,addr) \
 __asm__ __volatile__ ("movw %%dx,%%ax\n\t" \
@@ -218,7 +219,7 @@ void appel_test()
 {
     __asm__ ("mov 0x666,%%ecx":);
     get_system_cr3();
-    out(0x20,0x20);
+    outb(0x20,0x20);
     video[0]='B'; 
     //printk("coucou");
     get_user_cr3();

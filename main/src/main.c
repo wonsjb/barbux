@@ -1,6 +1,7 @@
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
 #include <mem.h>
+#include <io.h>
 #include <process.h>
 #include <fat12.h>
 #include <stdio.h>
@@ -8,19 +9,19 @@
 #include <mutex.h>
 #include <vfs.h>
 #include <devfs.h>
+#include <console.h>
+#include <kalloc.h>
+#include <net.h>
+#include <hdreg.h>
 
 void gestion_disque();
 void shell_lanceur();
 void color_lanceur();
 void test_divers();
+void kernel_idle();
 
 int kernelc()
 {
-    int i,j,l=0;
-    char * k = (char*)0x90000000;
-    char a='0';
-    char b='1';
-    char *  mlop= "01";
 
     
     current = NULL;
@@ -52,13 +53,13 @@ int kernelc()
 
     init_hd();
    
-    pid_gestion_disque=kernel_thread(gestion_disque,0x60000);
+    pid_gestion_disque=kernel_thread(gestion_disque,(void*)0x60000);
 
 
 //    kernel_thread(test_divers,0x80000);
 
     
-    kernel_thread(shell_lanceur,0x70000);
+    kernel_thread(shell_lanceur,(void*)0x70000);
 
     kernel_idle();
     
@@ -90,19 +91,15 @@ void panic(char * s)
     printk("\n");
     for(;;);
 }
-static char buffer[101];
+//static char buffer[101];
 
 void shell_lanceur()
 {
-    int i,j;
+    int i;
     char * buf;
     Vortex * Init;
    // test_floppy();
     current->priority=100;
-/*    printk("Montage de la fat...\n");
-    i=fat12_mount(NULL);
-    if(i==0) printk("Montage OK\n");
-    else printk("Montage ECHEC\n");*/
 
     printk("Montage de /floppy ...\n");
     vfs_mount("/floppy",fat12_mount);
@@ -134,23 +131,25 @@ void shell_lanceur()
 int test_open(int param,struct process * p,int type)
 {
     printk("open : %d\n",param);
+    return 0;
 }
 
 int fake_open(struct process * p,char * name,int type,struct vfs_rep * vfs)
 {
     printk("fakeopen : %s\n",name);
+    return 0;
 }
     
 
 int fake_mount(struct vfs_rep * racine)
 {
     racine->open = fake_open;
+    return 0;
 }
 
 void test_divers()
 {
 
-    int i;
     vfs_init();
 
     vfs_mount("/devfs",devfs_mount);

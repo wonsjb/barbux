@@ -6,11 +6,11 @@ char * video = VIDEO;
 
 void init_video()
 {
-    out(0x3d4,0x0a);
-    out(0x3d5,0);
+    outb(0x0a,0x3d4);
+    outb(0,0x3d5);
     
-    out(0x3d4,0x0b);
-    out(0x3d5,13);
+    outb(0x0b,0x3d4);
+    outb(13,0x3d5);
 }
 
 void clear(void)
@@ -56,10 +56,10 @@ void cursorxy(int x,int y)
     short s;
     char a;
     s=(short) ((x-1)+(y-1)*80);
-    out(0x3d4,0x0e);
+    outb(0x0e,0x3d4);
     a=(char)(s>>8) & 0xff;
-    out(0x3d5,a);
-    out(0x3d4,0x0f);
+    outb(a,0x3d5);
+    outb(0x0f,0x3d4);
     a=(char)((s) & 0xff);
-    out(0x3d5,a);
+    outb(a,0x3d5);
 }

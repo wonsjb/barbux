@@ -166,4 +166,17 @@ extern struct process * current;
 extern struct process * init;
 extern volatile unsigned long jiffies;
 
+void wake(int pid);
+void get_system_cr3();
+
+void get_user_cr3();
+
+void get_cr3(unsigned long cr3);
+int go_to_sleep(int timeout);
+
+void init_scheduling();
+void init_scheduling2();
+int kernel_thread(void(*func)(void), void * pile);
+int user_process(void * prog , int taille,int console);
+
 #endif

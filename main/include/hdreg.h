@@ -168,7 +168,7 @@ typedef struct ide_controller
  *
  * @return 0 or error code
  */
-int _init_ide(void);
+int init_hd(void);
 
 /**
  * Perform an I/O operation in polled mode. 
@@ -193,6 +193,8 @@ int _ide_io_polled_operation(ide_device_t *dev, int op_type,
 
 /* _ide_karm.c */
 int _ide_register_disk(char *name, ide_device_t *device);
+
+
 
 
 #endif /* ___IDE_H__ */

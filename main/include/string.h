@@ -7,6 +7,7 @@ static inline int strcpy(char * a,char * b)
 	i++;
     }
     a[i]=0;
+    return i;
 }
 
 static inline int strncpy(char * a,char * b, int n )
@@ -18,6 +19,7 @@ static inline int strncpy(char * a,char * b, int n )
 	i++;
     }
     a[i]=0;
+    return i;
 }
 
 
