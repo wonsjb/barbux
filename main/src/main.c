@@ -73,6 +73,10 @@ int kernelc()
 
     
 //  printk("coucou\n"); 
+    #ifdef NEWMM
+    printk ("Kernel Heap usage %d pages\n", minfo.heap_pages);
+    #endif
+
     kernel_thread(shell_lanceur,(void*)0x70000);
 //  printk("coucou\n"); 
 

@@ -515,6 +515,7 @@ void e820_map_init (void)
 	
 	minfo.phys_pages = ((minfo.lowmem + minfo.highmem) * 1024) / PAGE_SIZE;
 	minfo.used_pages = 0;
+	minfo.heap_pages = 0;
 }
 
 const char *e820_str (uint32_t type)

@@ -291,23 +291,18 @@ void do_kfree (void *addr, int flags);
 
 int kalloc_init (void)
 {
-	int i;
-	uint32_t page;
-
 	heap.start = (struct kalloc_header *) HEAP_VIRT_ADDR;
 	heap.size = PAGE_SIZE;
 	if (page_alloc ((pg_entry_t **) KERNEL_PG_DIR, heap.start))
 		panic ("kalloc_init(): unable to alloc first heap page!");
 	
 	memset1 (heap.start, 0, sizeof (struct kalloc_header));
-	
-	page = (uint32_t) heap.start;
-	page += PAGE_SIZE;
+	minfo.heap_pages = 1;	
 
 	/* Prevent next pages from being returned by page_find_first() */
-	for (i = 1; i < PG_TABLE_ENTRIES; i++, page += PAGE_SIZE)
-		page_add_flags ((pg_entry_t **) KERNEL_PG_DIR, (void *) page, PG_TABLE_ALLOC);	
-
+	pages_add_flags ((pg_entry_t **) KERNEL_PG_DIR,
+		(void *) (((uint32_t) heap.start) + PAGE_SIZE),
+		PG_TABLE_ALLOC, PG_TABLE_ENTRIES - 1);	
 	
 	return mutex_init (&(heap.mutex), UNLOCKED);
 }
@@ -394,6 +389,7 @@ void *do_kalloc (int size, int flags)
 		beg_page += PAGE_SIZE;
 		if (page_alloc ((pg_entry_t **) KERNEL_PG_DIR, (void *) beg_page))
 			panic ("do_kalloc(): unable to increase heap size");
+		minfo.heap_pages++;
 	}
 	
 

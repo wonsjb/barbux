@@ -4,7 +4,7 @@
  *
  * ATA driver
  * with the help of Soren Schmidt, <sos@freebsd.dk>
- * @(#) $Id: hd.c,v 1.8 2004/06/30 23:16:48 gorzyne Exp $
+ * @(#) $Id: hd.c,v 1.9 2004/07/01 09:21:40 rmp91 Exp $
  */
 #include <process.h>
 #include <hdreg.h>
@@ -431,6 +431,8 @@ int init_hd(void)
 {
   unsigned int i;
   
+  printk ("Initialization du controleur IDE...\n");
+
   for (i = 0; i < IDE_MAX_CTRL; i++)
     {
       ide_controller_t *ctrl;

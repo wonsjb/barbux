@@ -96,6 +96,8 @@ int init_net()
     int i;
     struct eth_dev * tmp;
     
+    printk ("Initialisation du reseau...\n");
+
     paquet_tmp = (unsigned char *) kalloc(1600);
     paquet_entrant = (unsigned char *) kalloc(0x10000);
 
