@@ -251,6 +251,11 @@ int readf(Vortex * nf, char * data, int nb)
     }
 }
 
+int writef(Vortex * nf, char * data, int nb)
+{
+
+}
+
 int seekf(Vortex * nf, int dec, int from)
 {
   // On vérifie que le numéro est valide
