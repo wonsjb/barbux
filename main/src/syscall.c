@@ -228,7 +228,7 @@ int do_open(char * file, int type)
     }
     
     gest = get_process(pid_gestion_disque);	//
-//    printk("entree dans open %d ",i);
+//    printk("entree dans %s %d ","open",i);
     wake_up(gest);                        // Reveil du process de d7  
     
 	

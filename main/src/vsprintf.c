@@ -64,7 +64,7 @@ typedef char* va_list;
 int strlen(const char* a)
 {
     int i=0;
-    while((*a)!=0) i++;
+    while(a[i]!=0) i++;
     return i;
 }
     
