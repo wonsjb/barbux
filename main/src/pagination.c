@@ -120,9 +120,11 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page)
 
 	p = pg_dir[table];
 
-	if (!(((pg_entry_t) p) & PG_DIR_PRESENT))
+	if (!(((pg_entry_t) p) & PG_DIR_PRESENT)) {
 		page_table_alloc (pg_dir, table);
-	
+		p = pg_dir[table];		/* Refresh entry */
+	}	
+
 	/* Don't forget to mask 12 lower bits before using as a pointer */
 	p = (pg_entry_t *) PG_ENTRY_TO_ADDR(p);
 	p += (int) PAGE_TABLE (virt_page);

@@ -4,6 +4,9 @@
 #include <fichier.h>
 #include <console.h>
 
+
+#ifndef NEWMM
+
 // Implantation du heap
 #define START_ADDR (void*)0x20000000
 #define LIMIT 10000000
@@ -250,4 +253,191 @@ void heapdump()
     }
 }     
 
+
+#else	/* NEWMM */
+
+#include <types.h>
+#include <paging.h>
+#include <process.h>
+
+struct kalloc_header {
+	struct kalloc_header *prev;
+	struct kalloc_header *next;
+	int flags;
+};
+
+#define KALLOC_HEADER_USED	0x1
+
+struct heap_desc {
+	struct kalloc_header *start;
+	uint32_t size;
+	mutex_t mutex;
+} heap;
+
+#define HEAP_VIRT_ADDR	0x20000000
+/* XXX: Should depend of RAM size */
+#define MAX_HEAP_SIZE	(10 << 20)	/* 10 Megs */
+
+#define KALLOC_LOCK	0x1
+#define KALLOC_ZEROFILL	0x2
+
+/* Min size in bytes, including mem_header */
+#define KALLOC_MIN_SIZE		32
+/* Pad kalloced size of a 4 bytes boundary */
+#define KALLOC_SIZE_PADDING	4
+
+void *do_kalloc (int size, int flags);
+void do_kfree (void *addr, int flags);
+
+int kalloc_init (void)
+{
+	heap.start = (struct kalloc_header *) HEAP_VIRT_ADDR;
+	heap.size = PAGE_SIZE;
+	if (page_alloc ((pg_entry_t **) KERNEL_PG_DIR, heap.start))
+		panic ("kalloc_init(): unable to alloc first heap page!");
+	
+	memset1 (heap.start, 0, sizeof (struct kalloc_header));
+
+	
+	return mutex_init (&(heap.mutex), UNLOCKED);
+}
+
+void *kalloc (int size)
+{
+	return do_kalloc (size, KALLOC_LOCK);
+}
+
+void *kzalloc (int size)
+{
+	return do_kalloc (size, KALLOC_LOCK | KALLOC_ZEROFILL);
+}
+
+void *kalloc_mutex (int size)
+{
+	return do_kalloc (size, 0);
+}
+
+void kfree (void *addr)
+{
+	return do_kfree (addr, KALLOC_LOCK);
+}
+
+void kfree_mutex (void *addr)
+{
+	return do_kfree (addr, 0);
+}
+
+void *do_kalloc (int size, int flags)
+{
+	struct kalloc_header *kh, *kh2;
+	uint32_t beg_page, end_page;
+
+	size += sizeof (struct kalloc_header);
+	if (size < KALLOC_MIN_SIZE)
+		size = KALLOC_MIN_SIZE;
+	size = (((size - 1) / KALLOC_SIZE_PADDING) + 1) * KALLOC_SIZE_PADDING;
+
+	if (flags & KALLOC_LOCK)
+		mutex_lock (heap.mutex);
+
+	/* Ok now find a place */
+	
+	for (kh = heap.start; kh->next; kh = kh->next) {
+		int sz;
+		if (kh->flags & KALLOC_HEADER_USED)
+			continue;
+
+		sz = (int) ((uint32_t) (kh->next)) - ((uint32_t) kh);
+
+		if (sz < size)
+			continue;
+
+		/* There is enough place here */
+		if (sz > size + KALLOC_MIN_SIZE) {
+			kh2 = (struct kalloc_header *) (((uint32_t) kh) + size);
+
+			kh2->next = kh->next;
+			kh2->prev = kh;
+			kh2->next->prev = kh2;
+			kh->next = kh2;
+
+			kh2->flags &= ~(KALLOC_HEADER_USED);
+		}
+		else
+			size = sz;
+
+		kh->flags |= KALLOC_HEADER_USED;
+
+		if (flags & KALLOC_ZEROFILL)
+			memset4 (kh + 1, 0, size - sizeof (struct kalloc_header));
+		
+		if (flags & KALLOC_LOCK)
+			mutex_unlock (heap.mutex);
+
+		return (void *) (kh + 1);
+	}
+
+	/* We are at end because we found no gap */
+	beg_page = PG_ENTRY_TO_ADDR (kh);
+	end_page = PG_ENTRY_TO_ADDR (((uint32_t) kh) + size + sizeof (struct kalloc_header));
+	while (beg_page < end_page) {
+		beg_page += PAGE_SIZE;
+		if (page_alloc ((pg_entry_t **) KERNEL_PG_DIR, (void *) beg_page))
+			panic ("do_kalloc(): unable to increase heap size");
+	}
+	
+
+	kh2 = (struct kalloc_header *)  (((uint32_t) kh) + size);
+
+	memset1 (kh2, 0, sizeof (struct kalloc_header));
+
+
+	kh2->prev = kh;
+	kh->next = kh2;
+	kh->flags |= KALLOC_HEADER_USED;
+
+	if (flags & KALLOC_ZEROFILL)
+		memset4 (kh + 1, 0, size - sizeof (struct kalloc_header));
+		
+	if (flags & KALLOC_LOCK)
+		mutex_unlock (heap.mutex);
+
+	return (void *) (kh + 1);
+}
+
+
+void do_kfree (void *addr, int flags)
+{
+	struct kalloc_header *kh;
+
+	kh = (struct kalloc_header *) (((uint32_t) addr) - sizeof (struct kalloc_header));
+
+	if (flags & KALLOC_LOCK)
+		mutex_lock (heap.mutex);
+
+	if (!(kh->flags & KALLOC_HEADER_USED))
+		panic ("do_kree(): memory area unused according to kalloc header");
+
+	/* Entry seems ok */
+	kh->flags &= ~(KALLOC_HEADER_USED);
+
+	if (kh->prev && !(kh->prev->flags & KALLOC_HEADER_USED)) {
+		/* Previous entry is empty too, merge */
+		kh->prev->next = kh->next;
+		if (kh->next)
+			kh->next->prev = kh->prev;
+		kh = kh->prev;
+	}
+
+	if (kh->next && !(kh->next->flags & KALLOC_HEADER_USED) && kh->next->next) {
+		/* Next is empty, merge */
+		kh->next = kh->next->next;
+			kh->next->prev = kh;
+	}
+
+	if (flags & KALLOC_LOCK)
+		mutex_unlock (heap.mutex);
+}
+
+#endif	/* NEWMM */
 

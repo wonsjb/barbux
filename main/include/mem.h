@@ -16,6 +16,7 @@
 #define PAGE_SIZE_LOG		12
 #define PAGE_MASK		0xfffff000
 
+#define ADDR_PAGE_ROUNDUP(x)  (((((uint32_t) x) / PAGE_SIZE) + 1) * PAGE_SIZE)
 
 #ifndef __ASSEMBLY__
 
