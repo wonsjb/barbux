@@ -96,14 +96,14 @@ void * kalloc(int size)
 		{
 				// On écrit une nouvelle structure
 		  memheader * inter;
-		  inter = (memheader *)(size + (unsigned int)current);
+		  inter = (memheader *)(size + (unsigned int)current + 12);
 		  inter->previous = current;
 		  inter->next = current->next;
 		  current->next->previous = inter;
 		  current->next = inter;
 		  current->state = 0;
 		  inter->state = FREE;
-				// Et on renvoie l'addresse de la structure
+		  // Et on renvoie l'addresse de la structure
 		  return (void *)(((unsigned int)current)+12);
 		}
 	      else
@@ -118,12 +118,11 @@ void * kalloc(int size)
       current = current->next;
     }
 }
-  
+   
 void kfree(void * p)
 {
   // Bon, on va chercher la structure. C'est là qu'on risque de faire un joyeux seg-fault si on se gourre
   memheader * addr;
-  return;
   addr = (memheader *)((int)p - 12);
   // Maintenant, le moment de vérité. Est-ce qu'on retrouve des "choses"?
   if(addr->state == 0x0)

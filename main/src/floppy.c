@@ -734,11 +734,10 @@ void gestion_disque()
 	    {
 		char * buf;
 		int i;
+		int * p;
 		Vortex * newp;
 		struct process * proc;
                 
-		newp = kalloc(512);
-
 		get_cr3(disque_a.p->context->cr3);
                 strncpy(bu,disque_a.buf,255);
                 get_system_cr3();
