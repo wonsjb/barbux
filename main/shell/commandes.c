@@ -72,6 +72,11 @@ void cexec(char * com)
 	char file[255];
 	char Buffer[1000];
 	strcopy(file, CurDir);
+	// Faut-il rajouter un / après? Ah ah!!
+	if(file[strlen(file)-1] != '/')
+	  {
+	    stringcat(file, "/");
+	  }
 	stringcat(file, param);
 	if((e = getparam(com, 2, param2)) > 0)
 	  {
@@ -177,20 +182,88 @@ void cls(char * com)
 
 void ccd(char * com)
 {
-
+  char param[255];
+  int e;
+  if(getparam(com, 1, param) > 0)
+    {
+      // Est-ce un cd ..?
+      if(stringncmp("..", param, 3))
+	{
+	  // On supprime une rangée de /, si on peut
+	  int n = strlen(CurDir);
+	  if(n>1)
+	    {
+	      do
+		{
+		  n--;
+		}
+	      while(CurDir[n] != '/');
+	      CurDir[n+1] = '\0';
+	    }
+	  n = strlen(CurDir);
+	  if(n>1)
+	    {
+	      CurDir[n-1] = '\0';
+	    }
+	}
+      else
+	{
+	  fichier12 f12;
+	  int f = openf(CurDir);
+	  if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
+	  else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
+	  else if(f == ERR_FNOF) Erreur(4, "Fichier non trouvé");
+	  else if(f == ERR_FLIMIT) Erreur(4, "Trop de fichiers ouverts");
+	  else if(f == ERR_INVFILE) Erreur(4, "Nom de fichier invalide");
+	  else 
+	    {
+	      int Taille = 0;
+	      int Nombre = 0;
+	      while(readf(f, (char *)&f12, sizeof(fichier12)) >= 1)
+		{
+		  // On prépare la ligne d'affichage
+		  if(stringncmp(f12.nom, param, 255))
+		    {
+		      // C'est bon! On a un nom! Vérifions qu'il s'agit d'une directory
+		      if(f12.attributs&0x10)
+			{
+			  // C'est bien une directory, on change, après avoir vérifié la présence d'un /
+			  if(CurDir[strlen(CurDir)-1] != '/')
+			    {
+			      stringcat(CurDir, "/");
+			    }
+			  stringcat(CurDir, param);
+			  closef(f);
+			  return;
+			}
+		      else
+			{
+			  puts("Ce fichier n'est pas un répertoire");
+			}
+		    }
+		}
+	      puts("Fichier non trouvé\n");
+	      closef(f);
+	    }
+	}
+    }
 }
 
 void ccat(char * com)
 {
   char param[255];
-  int e;
   int f;
   int out;
-  if((e = getparam(com, 1, param)) > 0)
+  if(getparam(com, 1, param) > 0)
     {
       char file[255];
       char Buffer[1000];
       strcopy(file, CurDir);
+      // Faut-il rajouter un / après? Ah ah!!
+      if(file[strlen(file)-1] != '/')
+	{
+	  stringcat(file, "/");
+	}
       stringcat(file, param);
       puts("On ouvre le fichier ");
       puts(file);
@@ -262,6 +335,13 @@ void cquit(char * com)
   puts("Au revoir...\n");
   quit();
 }
+
+void cwd(char * com)
+{
+  puts(CurDir);
+  puts("\n");
+}
+
 
 /*************************************/
 /* Fonctions utilitaires             */

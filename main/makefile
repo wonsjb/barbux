@@ -61,10 +61,15 @@ bochs: $(KERREP)kernelimage
 	utils/d7mont shell/loginbin login
 	utils/d7mont src/userbin user
 	utils/d7mont shell/passwd passwd
-	utils/d7mont fille.txt fille
+	utils/d7mont data
+	utils/d7mont data2
+	utils/d7mont data3
+	utils/d7mont data/test
+	utils/d7mont fille.txt data/fille
 	utils/d7mont app/mainbin color
 	utils/d7mont app/flag flag
 	utils/d7mont app/compteurbin compteur
+	utils/d7mont app/compteurbin data/test/compteur
 	utils/bootcpy tmp/bootblock tmp/d7
 	cp tmp/d7 ~/.bochs/kernelimage.fd0
 #	gcc -c src/user.S -o src/user.o

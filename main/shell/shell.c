@@ -228,6 +228,7 @@ void ParseCommande()
   if(ComCmp("ps")) cps(Commande);
   if(ComCmp("exit")) cquit(Commande);
   if(ComCmp("cls")) clear();
+  if(ComCmp("wd")) cwd(Commande);
   putchar('\n');
   Pos = 0;
   Commande[0] = '\0';
@@ -237,7 +238,9 @@ void ParseCommande()
 void WritePrompt()
 {
   puts(user);
-  printf("@barbux # ");
+  puts("@barbux");
+  puts(CurDir);
+  puts(" # ");
 }
 
 void Trim()
