@@ -3,9 +3,11 @@ all:
 	make -C compteur
 	make -C pagetest
 	make -C testjb
+	make -C calc
 
 clean:
 	make -C colors clean
 	make -C compteur clean
 	make -C pagetest clean
 	make -C testjb clean
+	make -C calc clean

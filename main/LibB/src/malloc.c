@@ -118,8 +118,18 @@ void * malloc(int size)
     }
   return (void *)0x0;
 }
-  
-void mfree(void * p)
+
+static int taille_buffer(void * p)
+{
+    memheader * addr;
+    int i,j;
+    addr = (memheader *)((int)p - 12);
+    i=((int)p - 12);
+    j=((int)addr->next);
+    return j-i;
+}
+
+void free(void * p)
 {
   // Bon, on va chercher la structure. C'est là qu'on risque de faire un joyeux seg-fault si on se gourre
   memheader * addr;
@@ -179,7 +189,22 @@ void mfree(void * p)
     }
 }
 
+#define MIN(a,b) (a<b)?a:b
 
-     
-
-
+void * realloc(void * ptr, int taille)
+{
+    void * p;
+    int min;
+    if (ptr == NULL) return malloc(taille);
+    if (taille == 0)
+    {
+	free(ptr);
+	return NULL;
+    }
+    min = MIN(taille,taille_buffer(ptr));
+    p=malloc(taille);
+    memcopy(p,ptr,min);
+    free(ptr);
+    return p;
+    
+}

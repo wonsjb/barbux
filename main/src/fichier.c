@@ -29,7 +29,17 @@ int create_fichier(struct fichier ** dest)
     fich->nb = 1;
 
     dest[1] = fich;
+ 
+    fich = (struct fichier *) kalloc(sizeof(struct fichier));
+    fich->close = NULL;
+    fich->read = NULL;
+    fich->write = user_console_write;
+    fich->nb = 2;
+
+    dest[2] = fich;
     
+
+   
 
 }
 

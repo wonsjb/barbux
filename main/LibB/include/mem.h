@@ -22,4 +22,6 @@ int page_free(void * dest); // Libère la page correspondante
 
 void * malloc(int size);
 
-void mfree(void * p);
+void free(void * p);
+
+void * realloc(void * p, int size);

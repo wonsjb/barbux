@@ -77,19 +77,19 @@ typedef struct fichier12
 int mount(int mnt); // Appel système n°10
 
 // Ouvre un fichier
-int openf(char * file, int type); // Appel système n°11
+int open(char * file, int type); // Appel système n°11
 
 // Lit au plus nb octets à partir de la position courante
-int readf(int fd, char * data, int nb); // Appel système n°12
+int read(int fd, char * data, int nb); // Appel système n°12
 
 // Ecrit nb octets à partir de la position courante
-int writef(int fd, char * data, int nb); // Appel système n°13
+int write(int fd, char * data, int nb); // Appel système n°13
 
 // Déplace le fichier
 int seek(int fd, int depl, int mode); // Appel système n°14
 
 // Ferme le fichier
-int closef(int fd); // Appel système n°15
+int close(int fd); // Appel système n°15
 
 // Créé un pipe
 int pipe(int uid); // Appel système n°16

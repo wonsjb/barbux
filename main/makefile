@@ -6,7 +6,7 @@ INCREP = ./include/
 
 AS86FLAGS = 
 OPTAFLAGS = 
-OPTCFLAGS = -fno-builtin #-fno-zero-initialized-in-bss
+OPTCFLAGS = -nostdinc -fno-builtin #-fno-zero-initialized-in-bss
 LINKFLAGS = -m elf_i386 -Ttext 0x10200 -N -e stext
 
 
@@ -101,6 +101,7 @@ bochs: $(KERREP)kernelimage
 	utils/d7mont app/mainbin color
 	utils/d7mont app/flag flag
 	utils/d7mont app/testjbin testjb
+	utils/d7mont app/calcbin calc
 	utils/d7mont app/compteurbin compteur
 	utils/d7mont app/compteurbin data/test/compteur
 	utils/bootcpy tmp/bootblock tmp/d7

@@ -20,7 +20,7 @@ int mount(int mnt)
 }
 
 // Ouvre un fichier
-int openf(char * file, int type)
+int open(char * file, int type)
 {
 #ifdef FAKE
   fakeopenf(file);
@@ -31,7 +31,7 @@ int openf(char * file, int type)
 }
 
 // Lit au plus nb octets à partir de la position courante
-int readf(int fd, char * data, int nb)
+int read(int fd, char * data, int nb)
 {
 #ifdef FAKE
   fakereadf(fd, data, nb);
@@ -41,7 +41,7 @@ int readf(int fd, char * data, int nb)
 }
 
 // Ecrit nb octets à partir de la position courante
-int writef(int fd, char * data, int nb)
+int write(int fd, char * data, int nb)
 {
 #ifdef FAKE
   //fakewritef(fd, data, nb);
@@ -61,7 +61,7 @@ int seek(int fd, int depl, int mode)
 }
 
 // Ferme le fichier
-int closef(int fd)
+int close(int fd)
 {
 #ifdef FAKE
   fakeclosef(fd);

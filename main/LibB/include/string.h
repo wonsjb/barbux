@@ -7,6 +7,8 @@
 
 int memcopy(char * dest, char * src, int size);
 
+int memcpy(char * dest, char * src, int size);
+
 int stringnlen(int n, char * str);
 
 int strcopy(char * dest, char * src);
@@ -17,7 +19,7 @@ int printf(const char *fmt, ...);
 
 void puts(char * str);
 
-int atoi(char * str);
+//int atoi(char * str);
 
 void stringcat(char * str1, char * str2);
 

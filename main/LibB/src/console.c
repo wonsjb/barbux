@@ -1,6 +1,16 @@
 // Gestion de console
 #include "../include/console.h"
 
+FILE __stdin = {NULL,0,0,0,0};
+FILE __stdout = {NULL,0,0,0,1};
+FILE __stderr = {NULL,0,0,0,2};
+
+
+FILE * stdin = &__stdin;
+FILE * stdout = &__stdout;
+FILE * stderr = &__stderr;
+
+
 // Envoie un caractère à la position courante dans la console courante
 void putchar(char c)
 {
@@ -12,6 +22,12 @@ void putchar(char c)
 }
 
 // Envoie le prochain caractère situé dans le buffer clavier de la console courante
+
+char getc()
+{
+    return getchar(1);
+}
+
 char getchar(int block)
 {
 #ifdef FAKE
@@ -65,4 +81,10 @@ void clear()
 	}
     }
   setxy(10,10);
+}
+
+int isatty ( int desc )
+{
+    if(desc<=2 && desc>=0) return 1;
+    return 0;
 }

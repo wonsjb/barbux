@@ -10,6 +10,10 @@
 /**************************/
 
 
+#ifndef __CONSOLE_HEADER_FILE
+#define __CONSOLE_HEADER_FILE
+#include <stdio.h>
+
 // TODO: vérifier les appels systèmes avec un $$
 
 
@@ -20,6 +24,7 @@
 void putchar(char c);
 
 // Envoie le prochain caractère situé dans le buffer clavier de la console courante
+char getc();
 char getchar(int block);
 
 // Créé une nouvelle console. Renvoie l'identifiant de la console
@@ -35,6 +40,8 @@ int writestring(char * data, int nb);
 // Nettoie la console en cours
 void clear();
 
+extern FILE * stdin;
+extern FILE * stdout;
+extern FILE * stderr;
 
-
-
+#endif

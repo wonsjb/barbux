@@ -15,6 +15,11 @@ int stringnlen(int n, char * str)
 
 int memcopy(char * dest, char * src, int size)
 {
+    return memcpy(dest, src, size);
+}
+
+int memcpy(char * dest, char * src, int size)
+{
   int i;
   for(i = 0; i < size; i++)
     {
@@ -51,7 +56,7 @@ int stringncmp(char * c1, char * c2, int max)
     }
   return 0;
 }
-
+/*
 int atoi(char * str)
 {
   int Acc = 0;
@@ -77,7 +82,7 @@ int atoi(char * str)
       Pos--;
     }
   return Acc;
-}
+}*/
 
 void puts(char * str)
 {

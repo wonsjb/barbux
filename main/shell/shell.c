@@ -57,7 +57,7 @@ void Login()
   char fpass[500];
   int size;
   
-  int f = openf("/passwd", 1);
+  int f = open("/passwd", 1);
   if(f < 0)
     {
       printf("\033%cPas de fichier de passwords\033\007\n\n", 5*12+11);
@@ -65,7 +65,7 @@ void Login()
       return;
     }
 
-  size = readf(f, fpass, 500);
+  size = read(f, fpass, 500);
 
   Pos = 0;
   

@@ -32,5 +32,11 @@ void setbuffer(FILE *stream, char *buf, size_t size);
 void setlinebuf(FILE *stream);
 int setvbuf(FILE *stream, char *buf, int mode , size_t size);
 
+#define EOF -1
+
+
+// defines pour les valeurs de errno
+
+#define EINTR -15
 
 #endif

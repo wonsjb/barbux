@@ -79,7 +79,6 @@
 #define free(x) kfree(x)
 #include <kalloc.h>
 #else 
-#define free(x) mfree(x)
 #include <mem.h>
 #endif
 

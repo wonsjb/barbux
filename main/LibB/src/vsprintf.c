@@ -5,6 +5,7 @@
 
 #include <bstdarg.h>
 //#include <string.h>
+#include <fichier.h>
 
 /* we use this so that we can do without the ctype library */
 #define is_digit(c)	((c) >= '0' && (c) <= '9')
@@ -284,6 +285,19 @@ int printf(const char *fmt, ...)
         i = vsprintf(buffer, fmt, args);
         va_end(args);
 	writestring(buffer, stringnlen(255, buffer));
+        return i;
+}
+
+int fprintf(FILE * dest,const char *fmt, ...)
+{
+        int i;
+        va_list args;
+        char buffer[255];
+
+        va_start(args, fmt);
+        i = vsprintf(buffer, fmt, args);
+        va_end(args);
+        fwrite(buffer, stringnlen(255, buffer),1,dest);
         return i;
 }
 

@@ -19,7 +19,7 @@ void hello(char * com)
   printf("Le pointeur malloqué est en %p\n", test);
   memcopy(test, "Bonjour, je suis le shell de Barbux\n", 40);
   puts(test);
-  mfree(test);
+  free(test);
 }
 
 void cgettime(char * com)
@@ -34,7 +34,7 @@ void cuptime(char * com)
 
 void copen(char * com)
 {
-    int i = openf("/fille", 1);
+    int i = open("/fille", 1);
     printf("open a revoye %d !\n",i);
     return;
 }
@@ -48,7 +48,7 @@ void cread(char * com)
       {
 	int j;
 	j = atoi(param);
-	i=readf(j,buf,1050);
+	i=read(j,buf,1050);
 	printf("read de %d : valeur renvoye : %d\n",j,i);
 	writestring(buf, i);
       }
@@ -136,7 +136,7 @@ void ckill(char * com)
 void cls(char * com)
 {
   fichier12 f12[5];
-  int f = openf(CurDir, 1);
+  int f = open(CurDir, 1);
   if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
   else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
   else if(f == ERR_FNOF) Erreur(4, "Fichier non trouvé");
@@ -150,7 +150,7 @@ void cls(char * com)
       int NbFLus = 1;
       int nbl;
       //f12 = (fichier12*)malloc(NbFLus*sizeof(fichier12));
-      while((nbl = readf(f, (char *)(f12), NbFLus*sizeof(fichier12))) >= 1)
+      while((nbl = read(f, (char *)(f12), NbFLus*sizeof(fichier12))) >= 1)
 	{
 	  int j;
 	  nbl = nbl / sizeof(fichier12);
@@ -184,8 +184,8 @@ void cls(char * com)
 	      Nombre++;
 	    }
 	}
-      //mfree(f12);
-      closef(f);
+      //free(f12);
+      close(f);
       printf("     Total: %d fichiers\n", Nombre);
       printf("            %d octets\n", Taille);
     }
@@ -220,7 +220,7 @@ void ccd(char * com)
       else
 	{
 	  fichier12 f12;
-	  int f = openf(CurDir, 1);
+	  int f = open(CurDir, 1);
 	  if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
 	  else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
 	  else if(f == ERR_FNOF) Erreur(4, "Fichier non trouvé");
@@ -230,7 +230,7 @@ void ccd(char * com)
 	    {
 	      int Taille = 0;
 	      int Nombre = 0;
-	      while(readf(f, (char *)&f12, sizeof(f12)) >= 1)
+	      while(read(f, (char *)&f12, sizeof(f12)) >= 1)
 		{
 		    
 		    // On prépare la ligne d'affichage
@@ -246,7 +246,7 @@ void ccd(char * com)
 			      stringcat(CurDir, "/");
 			    }
 			  stringcat(CurDir, param);
-			  closef(f);
+			  close(f);
 			  return;
 			}
 		      else
@@ -256,7 +256,7 @@ void ccd(char * com)
 		    }
 		}
 	      puts("Fichier non trouvé\n");
-	      closef(f);
+	      close(f);
 	    }
 	}
     }
@@ -281,7 +281,7 @@ void ccat(char * com)
       puts("On ouvre le fichier ");
       puts(file);
       puts("\n");
-      f = openf(file, 1);
+      f = open(file, 1);
       if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
       else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
       else if(f == ERR_FNOF) Erreur(4, "Fichier non trouvé");
@@ -289,11 +289,11 @@ void ccat(char * com)
       else if(f == ERR_INVFILE) Erreur(4, "Nom de fichier invalide");
       else 
 	{
-	  while((out = readf(f, Buffer, 800)) > 0)
+	  while((out = read(f, Buffer, 800)) > 0)
 	    {
 	      writestring(Buffer, out);
 	    }
-	  closef(f);
+	  close(f);
 	}
       
     }
@@ -370,8 +370,8 @@ void ctouch(char * com)
 	  stringcat(file, "/");
 	}
       stringcat(file, param);
-      f = openf(file, 2);
-      closef(f);
+      f = open(file, 2);
+      close(f);
     }
   else
     {
@@ -393,7 +393,7 @@ void cappend(char * com)
 	  stringcat(file, "/");
 	}
       stringcat(file, param);
-      f = openf(file, 1);
+      f = open(file, 1);
       if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
       else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
       else if(f == ERR_FNOF) Erreur(4, "Fichier non trouvé");
@@ -405,9 +405,9 @@ void cappend(char * com)
 	  if(getparam(com, 2, param) > 0)
 	    {
 	      printf("Ajout du mot\n");
-	      writef(f, param, strlen(param));
+	      write(f, param, strlen(param));
 	    }
-	  closef(f);
+	  close(f);
 	}
     }
 }

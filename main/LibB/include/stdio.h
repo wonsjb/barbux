@@ -4,5 +4,6 @@
 #define NULL (void*) 0
 
 #include <fichier.h>
+#include <console.h>
 
 #endif
