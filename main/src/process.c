@@ -170,8 +170,8 @@ void schedule(struct process_context * old)
 	    }
 	    if(p->state == MORT)
 	    {
-    if(current->pid==1) text(0,"e");
 		struct process * p2=p->suiv;
+		if(current->pid==1) text(0,"e");
 		delete_process(p->pid);
 		p=p2;
 		continue;
