@@ -4,6 +4,7 @@
 #include <fat12.h>
 #include <fichier.h>
 #include <string.h>
+#include <devfs.h>
 /* globals */
 //static IrqSave oldirq6;
 //static IrqSave oldint1c;
@@ -27,9 +28,11 @@ int getbyte();
 void irq6(void);
 void int1c(void);
 BOOL waitfdc(BOOL sensei);
-BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read);
+BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read,struct process * p);
 
 static struct floppydev device1;
+
+int floppy_open(int param, struct process * p,int type);
 
 /* helper functions */
 
@@ -42,6 +45,7 @@ void init_floppy(void)
    
    /* allocate track buffer (must be located below 1M) */
    tbaddr = alloc_dma_buffer(512);
+   mutex_init(&(device1.mutex),UNLOCKED);
    
    /* install IRQ6 handler */
    //set_irq_handler(6,irq6,&oldirq6);
@@ -64,8 +68,9 @@ void init_floppy(void)
    else
      printk("enhanced controller found\n");
    log_disk(NULL);
-   mutex_init(&(device1.mutex),UNLOCKED);
    
+   devfs_register("fd0", floppy_open, 0);
+   devfs_register("fd0bloc", floppy_open, 1);
 }
 
 /* sendbyte() routine from intel manual */
@@ -338,20 +343,120 @@ BOOL log_disk(DrvGeom *g)
 /* read block (blockbuff is 512 byte buffer) */
 BOOL read_block(int block,BYTE *blockbuff)
 {
-   return fdc_rw(block,blockbuff,TRUE);
+    BOOL i;
+    mutex_lock(device1.mutex);
+    i=fdc_rw(block,blockbuff,TRUE,NULL);
+    mutex_unlock(device1.mutex);
+    return i;
 }
 
 /* write block (blockbuff is 512 byte buffer) */
 BOOL write_block(int block,BYTE *blockbuff)
 {
-   return fdc_rw(block,blockbuff,FALSE);
+    BOOL i;
+    mutex_lock(device1.mutex);
+    i=fdc_rw(block,blockbuff,FALSE,NULL);
+    mutex_unlock(device1.mutex);
+    return i;
 }
 
+int floppy_read(char * dest,int nb,struct fichier * fich)
+{
+    int nnb,pos,i;
+    struct floppydev * fd;
+    int param;
+    param = fich->param;
+    if(param==0)
+    {
+	nnb = nb >> 9;
+	pos = fich->pos >> 9;
+    } else
+    {
+	nnb = nb;
+	pos = fich->pos;
+    }
+    i=0;
+    fd = (struct floppydev *)fich->data;
+    while(nnb>0)
+    {
+	mutex_lock(fd->mutex);
+	fdc_rw(pos,dest+i,TRUE,fich->owner);
+	mutex_unlock(fd->mutex);
+	pos++;
+	if(param==0) nnb-=0x200; else nnb--;
+	i+=0x200;
+    }
+    if(param==0) fich->pos=(pos<<9); else fich->pos=pos;
+}
+
+int floppy_write(char * dest,int nb,struct fichier * fich)
+{
+    int nnb,pos,i;
+    struct floppydev * fd;
+    int param;
+    param = fich->param;
+    if(param==0)
+    {
+	nnb = nb >> 9;
+	pos = fich->pos >> 9;
+    } else
+    {
+	nnb = nb;
+	pos = fich->pos;
+    }
+    i=0;
+    fd = (struct floppydev *)fich->data;
+    while(nnb>0)
+    {
+	mutex_lock(fd->mutex);
+	fdc_rw(pos,dest+i,FALSE,fich->owner);
+	mutex_unlock(fd->mutex);
+	pos++;
+	if(param==0) nnb-=0x200; else nnb--;
+	i+=0x200;
+    }
+    if(param==0) fich->pos=(pos<<9); else fich->pos=pos;
+    
+}
+
+int floppy_close(struct fichier * fich)
+{
+    struct process * p;
+    p=fich->data;
+    p->fichier[fich->nb]=NULL;
+    kfree(fich);
+}
+ 
+int floppy_open(int param, struct process * p,int type)
+{
+    int i;
+
+    i=get_first_libre(p->fichier);
+    if(i==-1) return -6;
+
+    p->fichier[i]=(struct fichier*)kalloc(sizeof(struct fichier));
+    p->fichier[i]->nb=i;
+
+    p->fichier[i]->data = &device1;
+
+    p->fichier[i]->pos = 0;
+    p->fichier[i]->read = floppy_read;
+    p->fichier[i]->close = floppy_close;
+    p->fichier[i]->write = floppy_write;
+    p->fichier[i]->ioctl = NULL;
+    p->fichier[i]->param = param;
+    p->fichier[i]->owner = p;
+
+    return i;
+
+}
+
+   
 /*
  * since reads and writes differ only by a few lines, this handles both.  This
  * function is called by read_block() and write_block()
  */
-BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read)
+BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read,struct process * p)
 {
    int head,track,sector,tries,i;
 
@@ -366,7 +471,10 @@ BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read)
 
    if (!read && blockbuff) {
       /* copy data from data buffer into track buffer */
+       if(p!=NULL)get_cr3(p->context->cr3);
       memcpy((void*)tbaddr,blockbuff,512);
+      if(p!=NULL)get_system_cr3();
+      
    }
    
    for (tries = 0;tries < 3;tries++) {
@@ -427,7 +535,9 @@ BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read)
 
    if (read && blockbuff) {
       /* copy data from track buffer into data buffer */
+       if(p!=NULL)get_cr3(p->context->cr3);
       memcpy(blockbuff,(void*)tbaddr,512);
+      if(p!=NULL)get_system_cr3();
    }
 
 /*   printk("status bytes: ");
@@ -438,6 +548,7 @@ BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read)
 
    return (tries != 3);
 }
+
 
 /* this formats a track, given a certain geometry */
 BOOL format_track(BYTE track,DrvGeom *g)

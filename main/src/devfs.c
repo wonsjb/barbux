@@ -27,7 +27,7 @@ static struct devfs_file * get_from_name(char * name)
     
 static struct devfs_file * getbyint(struct devfs_file * racine,int n)
 {
-    struct vfs_rep * tmp=racine;
+    struct devfs_file * tmp=racine;
     while(n>0)
     {
         if(tmp==NULL) return NULL;
@@ -39,20 +39,25 @@ static struct devfs_file * getbyint(struct devfs_file * racine,int n)
 
 
 
-int devfs_register(char * name, int (*open)(int param),int param)
+int devfs_register(char * name, int (*open)(int param,struct process * p,int type) ,int param)
 {
     struct devfs_file * newdev;
     newdev = (struct devfs_file *) kalloc(sizeof(struct devfs_file));
     newdev->name = kalloc(strlen(name)+1);
 
+//    printk("devfs_register %s %d\n",name,param);
+    
     strcpy(newdev->name,name);
     
     newdev->open = open;
     newdev->param = param;
 
     newdev->count = 0;
+
+    newdev->next=devfs_root;
+    devfs_root=newdev;
     
-    ADD_TO_LIST(devfs_root,newdev);
+//    ADD_TO_LIST(devfs_root,newdev);
 }
 
 int devfs_unregister(char * name)
@@ -87,7 +92,7 @@ int devfs_read(char * dest,int nb,struct fichier * fich)
     
     while (nb>=sizeof(struct vfs_fichier))
     {
-        rep = getbyint(fich->data,fich->pos);
+        rep = getbyint(devfs_root,fich->pos);
         if (rep==NULL) return i;
         strcpy(send.nom,rep->name);
         send.taille = 0;
@@ -115,8 +120,8 @@ int devfs_close(struct fichier * fich)
 
 int devfs_open(struct process * p,char * name,int type,struct vfs_rep * vfs)
 {
-//    printk("devfs test: ___ %s ___\n",name);
     struct devfs_file * tmp;
+//    printk("devfs open test: ___ %s ___\n",name);
 
     while (*name == '/') name++;
 
@@ -133,7 +138,7 @@ int devfs_open(struct process * p,char * name,int type,struct vfs_rep * vfs)
 	p->fichier[i]=(struct fichier*)kalloc(sizeof(struct fichier));
 	p->fichier[i]->nb=i;
 
-	p->fichier[i]->data = devfs_root;
+//	p->fichier[i]->data = devfs_root;
 
 	p->fichier[i]->pos = 0;
 	p->fichier[i]->read = devfs_read;

@@ -130,7 +130,7 @@ int mutex_lock(mutex_t mutex)
     state=current->state;
     current->state=UNINTERRUPTIBLE;
     
-//    printk("process %d: lock %x state %d\n",current->pid,mutex,mutex->state);
+//   printk("process %d: lock %x state %d\n",current->pid,mutex,mutex->state);
     
     if(mutex->state==UNLOCKED)
     {

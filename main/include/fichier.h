@@ -15,6 +15,7 @@ struct fichier
     int (*ioctl)(int call, void * param,struct fichier * fich);
 //    int (*seek)(int seek,struct fichier * fich);
     void * data;
+    int param;
     int block;
     int pos;
     int state;

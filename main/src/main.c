@@ -42,6 +42,10 @@ int kernelc()
     init_clavier();
 
   //  while(1);
+    printk("Montage de / ...\n");
+    vfs_init();
+    printk("Montage de /devfs ...\n");
+    vfs_mount("/devfs",devfs_mount);
     
     
     init_net();
@@ -100,10 +104,6 @@ void shell_lanceur()
     if(i==0) printk("Montage OK\n");
     else printk("Montage ECHEC\n");*/
 
-    printk("Montage de / ...\n");
-    vfs_init();
-    printk("Montage de /devfs ...\n");
-    vfs_mount("/devfs",devfs_mount);
     printk("Montage de /floppy ...\n");
     vfs_mount("/floppy",fat12_mount);
 	

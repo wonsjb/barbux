@@ -15,7 +15,7 @@ struct devfs_file
 };
 
 int devfs_mount(struct vfs_rep * vfs);
-int devfs_register(char * name, int (*open)(int param),int param);
+int devfs_register(char * name, int (*open)(int param,struct process * p,int type),int param);
 int devfs_unregister(char * name);
 int devfs_open(struct process * p,char * name,int type,struct vfs_rep * vfs);
 
