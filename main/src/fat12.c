@@ -101,6 +101,8 @@ int mount(char mode)
     }
 }
 
+
+// Bon, on se décide une bonne fois pour toutes: 1 = read, 2 = write. Voilà!
 int openf(char * nom,Vortex ** vort, int type)
 {
   // Est-ce que la disquette est montée???
@@ -154,7 +156,25 @@ int openf(char * nom,Vortex ** vort, int type)
       // On ouvre le fichier précédent
       numfile = openf(recnom,&fprec, 1);
       if(numfile < 0) return numfile;
-      if(recherchef12(&nom[cf+1], fprec, &((*vort)->f12)) == -1) return -3;
+      // Si on est en mode création, c'est limite normal qu'on trouve rien.
+      // Attention, on a pas géré le cas où on veut créer un fichier qui existe
+      if(recherchef12(&nom[cf+1], fprec, &((*vort)->f12)) == -1)
+	{
+	  if(type == 2)
+	    {
+	      // On créé une nouvelle entrée, et on bouge de là!!
+	      if(fprec->typefichier == 0)
+		{
+		  // AddRootEntry();
+		}
+	      return 1;
+	    }
+	  else
+	    {
+	      // Ouuhhhh, on a pas trouvé, le fichier, il n'existe pas... Bah on renvoie l'erreur -3
+	      return -3;
+	    }
+	}
       closef(&fprec);
       // On regarde les attributs du nouveau fichier, et on l'ouvre
       
@@ -491,11 +511,29 @@ void getheure(heure * h, unsigned short hh)
   h->secondes = (char)((hh & 0x001f)*2);
 }
 
+unsigned short heures(heure h)
+{
+  unsigned short hh;
+  hh = (h.heures)<<11;
+  hh += (h.minutes)<<5;
+  hh += (h.secondes/2);
+  return hh;
+}
+
 void getdate(date * d, unsigned short dd)
 {
   d->annee = 1980 + ((dd & 0xfe00)>>9);
   d->mois = (char)((dd & 0x01e0)>>5);
   d->jour = (char)(dd & 0x001f);
+}
+
+unsigned short dateds(date d)
+{
+  unsigned short dd;
+  dd = (d.annee - 1980)<<9;
+  dd += (d.mois)<<5;
+  dd += d.jour;
+  return dd;
 }
 
 void CopieNom(char * unin, char * nom)
@@ -566,6 +604,7 @@ unsigned short GetNextSecteur(unsigned short secteur)
   return t;
 }
 
+// Assigne le dernier secteur, le rattache au précédent, et renvoie son numéro.
 unsigned short AddSecteur(unsigned short prec)
 {
   int t;
@@ -602,6 +641,7 @@ unsigned short AddSecteur(unsigned short prec)
   return n;
 }
 
+// Trouve un secteur libre
 unsigned short GetFreeSecteur()
 {
   int n;
@@ -631,6 +671,11 @@ unsigned short GetFreeSecteur()
       return 0;
     }
   return n;
+}
+
+void addfat12entry(char * nom)
+{
+
 }
 
 /******************************************/
