@@ -86,6 +86,7 @@ struct eth_dev device_ne2k;
 int init_net()
 {
     int i;
+    struct eth_dev * tmp;
     
     paquet_tmp = (unsigned char *) kalloc(1600);
     paquet_entrant = (unsigned char *) kalloc(0x10000);
@@ -113,10 +114,20 @@ int init_net()
     device_ne2k.iobase = 0x280;
     device_ne2k.irq = 9;
     init_ne2k(&device_ne2k);
+  
+
+    add_eth("ne2k",0,&device_ne2k);
+
+    tmp = kalloc(sizeof(struct eth_dev));
     
-    modules[0].eth = &device_ne2k;
-    strcpy(modules[0].name,"ne2k");
-    modules[0].id=0;
+    init_lo(tmp);
+
+    add_eth("lo",0,tmp);
+    
+    
+//    modules[0].eth = &device_ne2k;
+//    strcpy(modules[0].name,"ne2k");
+//    modules[0].id=0;
    
 
 //   device_ne2k.ip = &device_ip;
@@ -159,10 +170,11 @@ int add_eth(char * name, int id,struct eth_dev * eth)
     int i;
     for(i=0;i<20;i++)
     {
-	if(modules[i].eth!=NULL)
+	if(modules[i].eth==NULL)
 	{
+//	    printk("%s ajouté en position %d\n",name,i);
 	    modules[i].eth=eth;
-	    strncpy(modules[i].name,name,49);
+	    strcpy(modules[i].name,name);
 	    modules[i].id=id;
 	    return 0;
 	}

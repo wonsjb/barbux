@@ -9,6 +9,9 @@
 struct ip_dev
 {
     unsigned int ip;
+    unsigned int masque;
+    unsigned int broadcast;
+    unsigned int gw;
     struct eth_dev * eth;
     char name[50];
 };

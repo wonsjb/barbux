@@ -388,7 +388,11 @@ int do_add_ip(char * namedev, char * nameip, int id, unsigned int ip)
 
     eth = get_eth_by_name(namedev,id);
 
-    if(eth==NULL) return -1;
+    if(eth==NULL) 
+    {
+	printk("net.c : device %s not found\n",namedev);
+	return -1;
+    }
     
     ipd = ip_create(ip,nameip); 
     j=add_dev_to_ip(eth,ipd);

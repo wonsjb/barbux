@@ -754,7 +754,7 @@ int do_addip(char * namedev, char * nameip, int id, unsigned int ip)
     strncpy(buf, namedev,49);
     strncpy(buf2, nameip,49);
     get_system_cr3();
-//    printk("dev: %s, id=%d, name:%s, ip=%x\n",buf, id, buf2, ip);
+//    printk("addip : dev: %s, id=%d, name:%s, ip=%x\n",buf, id, buf2, ip);
     i=do_add_ip(buf, buf2, id, ip);
     get_user_cr3();
     return i;
