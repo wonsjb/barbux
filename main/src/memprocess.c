@@ -2,6 +2,7 @@
 #include <memprocess.h>
 #include <process.h>
 #include <mem.h>
+#include <memzone.h>
 
 int CreateMemProcess(MemProc * memProc)
 {
@@ -12,7 +13,7 @@ int CreateMemProcess(MemProc * memProc)
   // On commence par créer pgtable et ttpage
   // pg_table
 
-  current->space = mm_create_space(2);
+  current->space = mm_create_space(3);
   memProc->Out.cr3 = mm_get_phys_cr3(current->space);
   current->meminfo = mm_get_phys_meminfo(current->space);
 
@@ -31,31 +32,19 @@ int CreateMemProcess(MemProc * memProc)
   memProc->Out.CodeEntry = (void *)e;
 
   // On implante les pages de code, et on les partage
-  for(i = 0; i < memProc->In.NbCodePage; i++)
-    {
-      int m = kpage_alloc(memProc->In.CodeEntry + i*0x1000, cr3);
-      kpage_partage(e, 0, m);
-      e += 0x1000;
-    }
+  mm_add_section(current->space, memProc->In.CodeEntry, memProc->In.NbCodePage, e);
+  e += 0x1000 * memProc->In.NbCodePage;
   // On enregistre la zone de data
   memProc->Out.DataEntry = (void *)e;
 
-
   // On implante les pages de data, et on les partage
-  for(i = 0; i < memProc->In.NbDataPages; i++)
-    {
-      int m = kpage_alloc(memProc->In.DataEntry + i*0x1000, cr3);
-      kpage_partage(e, 0, m);
-      e += 0x1000;
-    }
-
+  mm_add_section(current->space, memProc->In.DataEntry, memProc->In.NbDataPages, e);
+  e += 0x1000 * (memProc->In.NbDataPages);
+  
   // On implante les pages de stack, et on les partage
-  for(i = 0; i < memProc->In.NbStackPages; i++)
-    {
-      int m = kpage_alloc(memProc->In.StackEntry + i*0x1000, cr3);
-      kpage_partage(e, 0, m);
-      e += 0x1000;
-    }
+  mm_add_section(current->space, memProc->In.StackEntry, memProc->In.NbStackPages, e);
+  e += 0x1000 * memProc->In.NbStackPages;
+  
   // On enregistre la zone de stack
   memProc->Out.StackEntry = (void *)(e - 0x1);
 

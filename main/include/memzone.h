@@ -18,7 +18,7 @@ struct Space * mm_create_space(int max_section);
 int mm_delete_space(struct Space * space);
 
 // Add a section to the space
-int mm_add_section(struct Space * uspace, void * base, int size);
+int mm_add_section(struct Space * uspace, void * base, int size, void * shared);
 
 // Resize the section
 int mm_resize_section(struct Space * uspace, void * base, int increment);
@@ -43,3 +43,9 @@ int mm_get_numprocess(struct Space * uspace);
 
 // Get the cr3 of the userspace
 unsigned long mm_get_cr3(struct Space * uspace);
+
+// Get the physical location of the cr3
+unsigned long mm_get_phys_cr3(struct Space * uspace);
+
+// Get the physical location of the meminfo page
+unsigned long mm_get_phys_meminfo(struct Space * uspace);

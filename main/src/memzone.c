@@ -6,6 +6,7 @@
 #include <memzone.h>
 #include <kalloc.h>
 #include <mem.h>
+#include <string.h>
 
 struct cr3stack
 {
@@ -95,22 +96,24 @@ struct Space * mm_create_space(int max_section)
     }
   s->cr3 = s->cr3place*0x2000 + 0x100000;
   // allocate this cr3, and the tt
-  s->phys_cr3 = kpage_alloc(s->cr3, 0);
-  s->phys_meminfo = kpage_alloc(s->cr3 + 0x1000, 0);
+  s->phys_cr3 = kpage_alloc((void *)s->cr3, 0);
+  s->phys_meminfo = kpage_alloc((void *)s->cr3 + 0x1000, 0);
   return s;
 }
 
 int mm_delete_space(struct Space * uspace)
 {
-  kpage_free(uspace->cr3, 0);
-  kpage_free(uspace->cr3 + 0x1000, 0);
+  kpage_free((void *)uspace->cr3, 0);
+  kpage_free((void *)uspace->cr3 + 0x1000, 0);
   kfree(uspace);
   return 0;
 }
 
-// Add a section to the space
-int mm_add_section(struct Space * uspace, void * base, int size)
+// Add a section to the space. If shared != 0, the zone is shared with
+// the kernel at the shared address
+int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 {
+  int  m;
   if(uspace->max_section > 0)
     {
       if(uspace->cur_section >= uspace->max_section)
@@ -125,12 +128,15 @@ int mm_add_section(struct Space * uspace, void * base, int size)
 	  uspace->cur_section++;
 	  for(i = 0; i < size; i++)
 	    {
-	      if(kpage_alloc(base + i*0x1000, uspace->numprocess) == -1)
+	      if((m = kpage_alloc(base + i*0x1000, uspace->cr3)) == -1)
 		{
 		  return -1;
 		}
+	      else if(shared != 0)
+		{
+		  kpage_partage(shared + i*0x1000, 0, (void *)m);
+		}
 	    }
-	  uspace->cur_section++;
 	}
     }
   else
@@ -144,6 +150,11 @@ int mm_add_section(struct Space * uspace, void * base, int size)
 	  if(kpage_alloc(base + i*0x1000, uspace->numprocess) == -1)
 	    {
 	      return -1;
+	    }
+	  else if(shared != 0)
+	    {
+	      kpage_partage(shared, 0, (void *)m);
+	      shared += 0x1000;
 	    }
 	}
       d->next = uspace->first;
@@ -186,8 +197,8 @@ int mm_remove_section(struct Space * uspace, void * base)
 	{
 	  int nbcopy = uspace->cur_section - 1 - found;
 	  struct SSection * zonemem = (struct SSection *)kalloc(nbcopy*sizeof(struct SSection));
-	  memcopy(zonemem, uspace->mem[found + 1], nbcopy*sizeof(struct SSection));
-	  memcopy(uspace->mem[found], nbcopy*sizeof(struct SSection));
+	  memcpy(zonemem, uspace->mem[found + 1].base, nbcopy*sizeof(struct SSection));
+	  memcpy(uspace->mem[found].base, zonemem, nbcopy*sizeof(struct SSection));
 	  kfree(zonemem);
 	}
       uspace->cur_section--;
@@ -283,7 +294,6 @@ int mm_get_size(struct Space * uspace,void * base)
     {
       // Search for the section, keep the previous section to link
       struct DSection * d = uspace->first;
-      struct DSection * p = d;
       while(d != 0)
 	{
 	  if(d->base != base)
@@ -296,11 +306,13 @@ int mm_get_size(struct Space * uspace,void * base)
 	    }
 	}
     }
+  return -1;
 }
 
 // Create a space for numprocess which is the exact copy of uspace
 struct Space * mm_copy(struct Space * uspace, int numprocess)
 {
+  return 0;
 }
 
 // Get the process number for a process
