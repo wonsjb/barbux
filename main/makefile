@@ -25,6 +25,7 @@ mrproper:
 	@cd app/pagetest && co -f -q *,v
 	@cd app/skel && co -f -q *,v
 	@cd app/testjb && co -f -q *,v
+	@cd app/init && co -f -q *,v
 	@cd doc && co -f -q *,v
 	@cd doc/lan && co -f -q *,v
 	@cd doc/lan2 && co -f -q *,v
@@ -97,12 +98,15 @@ bochs: $(KERREP)kernelimage
 	utils/d7mont data2
 	utils/d7mont data3
 	utils/d7mont data/test
+	utils/d7mont etc
 	utils/d7mont fille.txt data/fille
 	utils/d7mont app/mainbin color
 	utils/d7mont app/flag flag
 	utils/d7mont app/testjbin testjb
 	utils/d7mont app/pingbin ping
 	utils/d7mont app/calcbin calc
+	utils/d7mont app/initbin init
+	utils/d7mont app/init/init.bs etc/init.bs
 	utils/d7mont app/compteurbin compteur
 	utils/d7mont app/compteurbin data/test/compteur
 	utils/bootcpy tmp/bootblock tmp/d7

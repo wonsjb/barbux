@@ -8,7 +8,7 @@ typedef struct
     void * buffer;
     int taille;
     int offset_global;
-    int offet_relatif;
+    int offset_relatif;
     int fichier;
 } FILE;
 

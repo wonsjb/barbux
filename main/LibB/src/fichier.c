@@ -1,8 +1,26 @@
 #include <fichier.h>
+#include <stdio.h>
 
 FILE *fopen  (const char * name, const char * mode)
 {
-    printf("%s : fonction non implémentée\n",__FUNCTION__);
+    //printf("%s : fonction non implémentée\n",__FUNCTION__);
+    FILE * fich ;
+    int i ;
+    int mod;
+    mod=((*mode)=='r')?0:((*mode)=='w')?1:-1;
+    if (mod == -1) return NULL;
+    i = open(name,mod);
+
+    if(i<0) return NULL;
+    
+    fich = (FILE*) malloc(sizeof(FILE));
+    fich->fichier = i;
+    fich->buffer = NULL;
+    fich->taille = 0;
+    fich->offset_global=0;
+    fich->offset_relatif=0;
+    return fich;
+    
 }
 
 FILE *fdopen (int fildes, const char *mode)
@@ -61,8 +79,12 @@ int fileno( FILE *stream)
 
 int fclose( FILE *stream)
 {
-    printf("%s : fonction non implémentée\n",__FUNCTION__);
-
+//    printf("%s : fonction non implémentée\n",__FUNCTION__);
+    int i;
+    if (stream->buffer!=NULL) free(stream->buffer);
+    i = close(stream->fichier);
+    free(stream);
+    return i;
 }
 
 int fflush(FILE *stream)

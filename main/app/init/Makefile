@@ -1,0 +1,34 @@
+FLAGS = -O2 -W -nostdinc -I../../LibB/include -I../../include -fno-builtin
+
+
+all: initbin
+
+initbin: start.o main.o init.lex.o init.y.o utils.o
+	ld -m elf_i386 -Ttext 0x1000000 -N -e stext start.o init.y.o init.lex.o main.o utils.o ../../LibB/obj/LibB.a  -ll -o main
+	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr main initbin
+	cp initbin ..
+
+start.o: start.S
+	gcc -c start.S -o start.o ${FLAGS}
+
+main.o: main.c
+	gcc -c main.c -o main.o ${FLAGS}
+
+
+clean:
+	rm init.tab.c init.tab.h lex.yy.c main initbin *.o ../initbin -f
+
+init.tab.c init.tab.h: init.y
+	bison -d init.y
+
+lex.yy.c : init.lex
+	flex init.lex
+
+init.lex.o : lex.yy.c init.tab.h
+	gcc -c lex.yy.c -o init.lex.o ${FLAGS}
+
+init.y.o : init.tab.c
+	gcc -c init.tab.c -o init.y.o ${FLAGS}
+
+utils.o : utils.c
+	gcc -c utils.c -o utils.o ${FLAGS}

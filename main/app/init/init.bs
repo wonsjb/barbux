@@ -1,0 +1,62 @@
+begin
+
+section network
+{
+    subsection eth0
+    {
+	ip=10.0.0.1;
+	gw=10.0.0.2;
+	mask=0.255.255.255;
+    }
+}
+
+section mount
+{
+    subsection devfs
+    {
+	path = /devfs;
+	module = devfs;
+	option = standard;
+    }
+    subsection floppy
+    {
+	path = /floppy;
+	module = /devfs/fd0;
+	option = standard;
+    }
+}
+
+section consoles
+{
+    nb = 4;
+}
+
+section exec
+{
+    subsection console1
+    {
+	path = /floppy/shell;
+	console = 1;
+	uid = 0;
+    }
+    subsection console2
+    {
+	path = /floppy/shell;
+	console = 2;
+	uid = 0;
+    }
+    subsection console3
+    {
+	path = /floppy/shell;
+	console = 3;
+	uid = 0;
+    }
+    subsection console4
+    {
+	path = /floppy/shell;
+	console = 4;
+	uid = 0;
+    }
+}
+
+end
