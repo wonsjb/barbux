@@ -1,6 +1,6 @@
 #include<ip.h>
 
-/*unsigned short icmpcksum(unsigned short * addr, int len) 
+static unsigned short cksum(unsigned short * addr, int len) 
 { 
     int nleft = len; 
     int sum = 0; 
@@ -25,9 +25,9 @@
     
     return answer; 
 } 
-*/
+
 // fonction de callback appelée par le noyeau quand un paquet icmp est arrivé
-int new_icmp(unsigned char * buf, int taille)
+int new_icmp(unsigned char * buf, int taille, struct ip_dev * dev, int ipsource)
 {
   if(taille < 8)
     {
@@ -35,12 +35,30 @@ int new_icmp(unsigned char * buf, int taille)
     }
   else
     {
-      // Lisons les infos...
-      unsigned short chksum;
-      memcpy(&chksum, &buf[2], 2*sizeof(char));
+      // Let's read the information
+      char type = buf[0];
+      char code = buf[1];
+      int chks = 0;
+      memcpy(&chks, &buf[2], 2*sizeof(char));
+      // Put the checksum at 0, to recompute the checksum
       buf[2] = 0;
       buf[3] = 0;
-      printk("%d\n", res_to_intel(chksum));//, cksum(buf, taille));
+      if(chks == cksum((unsigned short *)buf, taille))
+	{
+	  switch(type)
+	    {
+	    case 8:
+	      printk("Echo request\n");
+	      buf[type] = 0;
+	      send_over_ip(dev, taille, buf, ICMP_PROTOCOL, ipsource);
+	      break;
+	    case 0:
+	      printk("Echo reply\n");
+	      break;
+	    default:
+	      printk("Other ICMP message\n");
+	    }
+	}
       }
     return 0;
 }

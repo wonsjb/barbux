@@ -134,7 +134,7 @@ struct adresse_mac ip2mac(unsigned int ip)
     
     struct demande_arp_logique * dem = (struct demande_arp_logique *) kalloc(sizeof (struct demande_arp_logique));
     
-    while((arp= get_by_ip(ip))==NULL)
+    while((arp = get_by_ip(ip))==NULL)
     {
 
         // sinon, on envoie une requete, et on attend la reponse
@@ -147,7 +147,7 @@ struct adresse_mac ip2mac(unsigned int ip)
 
         add_to_liste(dem);
 
-        go_to_sleep(100);
+        go_to_sleep(1000);
     }
     
     remove_from_liste(dem);

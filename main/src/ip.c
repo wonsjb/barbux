@@ -90,7 +90,7 @@ unsigned int ip_str_to_int(unsigned char * ip)
     return i;
 }
 
-int ip_new(unsigned char* buf)
+int ip_new(struct ip_dev * dev, unsigned char* buf)
 {
     unsigned short taille;
     unsigned short taille_ip;
@@ -99,7 +99,7 @@ int ip_new(unsigned char* buf)
     printk("paquet ip\n");
 
     taille = res_to_intel(buf_ip->lg_totale);
-    taille_ip = (unsigned short) buf_ip->lg_entete ;
+    taille_ip = (unsigned short) buf_ip->lg_entete;
 
     csav = buf_ip->checksum;
     buf_ip->checksum=0;
@@ -115,13 +115,13 @@ int ip_new(unsigned char* buf)
     switch(buf_ip->protocole)
     {
 	case ICMP_PROTOCOL:
-	    new_icmp(buf + taille_ip, taille - taille_ip);
+	    new_icmp(buf + taille_ip*4, taille - taille_ip, dev, buf_ip->ip_source);
 	    break;
 	case TCP_PROTOCOL:
-	    new_tcp(buf + taille_ip, taille - taille_ip);
+	    new_tcp(buf + taille_ip*4, taille - taille_ip*4);
 	    break;
 	case UDP_PROTOCOL:
-	    new_udp(buf + taille_ip, taille - taille_ip);
+	    new_udp(buf + taille_ip*4, taille - taille_ip*4);
 	    break;
     }			
     return 0;
