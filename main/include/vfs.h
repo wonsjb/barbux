@@ -55,4 +55,11 @@ typedef struct vfs_fichier
 } vfs_fichier;
 
 
+
+int vfs_open(struct process * p,char * name,int type);
+int vfs_umount(char * dest);
+int vfs_mount(char * dest, int (*mount)(struct vfs_rep * racine));
+int vfs_init();
+
+
 #endif

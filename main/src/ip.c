@@ -134,11 +134,19 @@ int add_dev_to_ip(struct eth_dev * hdev,struct ip_dev * idev)
     return 0;
 }
 
+static struct ip_dev * _vil_hack;
+
+struct ip_dev * get_ip_dev()
+{
+    return _vil_hack;
+}
+
 struct ip_dev * ip_create(int ip)
 {
     struct ip_dev * dev;
     dev=(struct ip_dev*) kalloc(sizeof(struct ip_dev));
     dev->ip=ip;
+    _vil_hack=dev;
     return dev;
 }
 
@@ -206,6 +214,8 @@ int ip_new(struct eth_dev * hdev, unsigned char* buf)
 #define MAX(a,b) ((a>b)?a:b)
 #define MIN(a,b) ((a<b)?a:b)
 
+static struct adresse_mac mac_hack = {0xfe,0xfd,0,0,0,0};
+
 int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip)
 {
     struct paquet_ip tmp;
@@ -222,15 +232,15 @@ int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protoc
     tmp.protocole = (unsigned char) protocole;
     tmp.checksum = 0;
     tmp.ip_source = dev->ip;
-    tmp.ip_dest = ip;
+    tmp.ip_dest = ip; // get_ip_int(192,168,16,10);
     
     tmp.checksum = ip_fast_csum((unsigned char *)&tmp,tmp.lg_entete);
 
     memcpy(buffer_ip, &tmp, sizeof(struct paquet_ip));
     memcpy(buffer_ip+sizeof(struct paquet_ip),buf, 0x0800);
     mac = ip2mac(ip,dev->eth);
-	
-    send_paquet(dev->eth,buffer_ip, MIN(1000,taille)+sizeof(struct paquet_ip),mac,0x0800);
+    
+    send_paquet(dev->eth,buffer_ip, MIN(1000,taille)+sizeof(struct paquet_ip),mac_hack,0x0800);
     return MIN(1000,taille);
 }
 

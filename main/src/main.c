@@ -10,7 +10,7 @@
 void gestion_disque();
 void shell_lanceur();
 void color_lanceur();
-void fonction3();
+void test_divers();
 
 int kernelc()
 {
@@ -41,7 +41,6 @@ int kernelc()
 
   //  while(1);
     
-   // kernel_thread(fonction3,0x60000);
     
     init_net();
 
@@ -49,6 +48,10 @@ int kernelc()
    
     pid_gestion_disque=kernel_thread(gestion_disque,0x60000);
 
+
+//    kernel_thread(test_divers,0x80000);
+
+    
     kernel_thread(shell_lanceur,0x70000);
 
     kernel_idle();
@@ -119,20 +122,10 @@ void shell_lanceur()
     while (1); 
 }
 
-void fonction3()
+void test_divers()
 {
-    mutex_t mut;
-    printk("coucou1\n");
-    mutex_init(&mut,UNLOCKED);
-    printk("mutex :%x state:%d wait:%x\n",mut,mut->state,mut->wait);
- 
-    
-    mutex_lock(mut);
-    printk("mutex :%x state:%d wait:%x\n",mut,mut->state,mut->wait);
-    mutex_lock(mut);
-    printk("mutex :%x state:%d wait:%x\n",mut,mut->state,mut->wait);
-    
-    while(1);
+
+    vfs_init();
     
     
     while (1); 

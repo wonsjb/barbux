@@ -201,7 +201,7 @@ int kill_udp()
 static char rw_buffer[256];
 #define MIN(a,b) (a<b)?a:b
 
-int read_udp(void * dest, int nb, struct fichier * fich)
+int read_udp(char * dest, int nb, struct fichier * fich)
 {
     struct udp_socket * sock;
     struct paquet_udp * paquet;
@@ -233,8 +233,54 @@ int read_udp(void * dest, int nb, struct fichier * fich)
 
 }
 
-int write_udp(void * dest, int nb, struct fichier * fich)
+int write_udp(char * dest, int nb, struct fichier * fich)
 {
+    struct udp_socket * sock;
+    struct paquet_udp * paquet;
+
+    unsigned char * buffer;
+    struct entete_udp * entete;
+
+    unsigned short port,ck;
+    unsigned int ip;
+    int i,j,pos;
+    
+    paquet = (struct paquet_udp *) dest;
+
+    sock = (struct udp_socket *) fich->data;
+    
+    get_cr3(current->context->cr3);
+    port = htons(paquet->port);
+    ip = paquet->ip;
+    ck = paquet->taille;
+    get_system_cr3();
+    
+    buffer = sock->buffer;//(unsigned char *)kalloc(0x10000);
+
+    entete = (struct entete_udp *) buffer;
+
+    entete->port_source=htons(sock->request->port);
+    entete->port_dest=port;
+    entete->longueur=htons(nb+8);
+    entete->checksum=0;
+    
+    i=sizeof(struct entete_udp)+nb;
+    pos=0;
+    while(i>0)
+    {
+	j=MIN(256,i);
+	get_cr3(current->context->cr3);
+	memcpy(rw_buffer,paquet->data+pos,j);
+	get_system_cr3();
+	memcpy(buffer + sizeof(struct entete_udp) + pos,rw_buffer,j);
+	i-=j;
+	pos+=j;
+    }
+
+//    add_to_ip(sock->request->dev,nb,buffer, UDP_PROTOCOL, ip);
+  
+    send_over_ip(sock->request->dev,nb,buffer, UDP_PROTOCOL, ip);
+//    kfree(buffer);
     
 }
 
@@ -247,9 +293,13 @@ int close_udp(struct fichier * fich)
     
     req = sock->request;
 
+    
+    
     remove_udp_request(req);
     kfree(req);
 
+    kfree(sock->buffer);
+    
     destroy_file(sock->file_udp);
     kfree(sock);
 }
@@ -275,7 +325,6 @@ int open_sock_udp(struct fichier * fich,unsigned short port)
     {
 	return -1;
     }
-
    // printk("requete UDP, port %d\n",port);
     sock = (struct udp_socket *) kalloc(sizeof(struct udp_socket));
     fich->read = read_udp;
@@ -286,8 +335,10 @@ int open_sock_udp(struct fichier * fich,unsigned short port)
     fich->data = sock;
     req = (struct udp_request *) kalloc(sizeof(struct udp_request));
     req->port=port;
+    req->dev=get_ip_dev();
     req->sock = sock;
     sock->request=req;
+    sock->buffer=kalloc(0x10000);
     add_udp_request(req);
     return 0;
 }

@@ -16,12 +16,14 @@ struct udp_request;
 struct udp_socket
 {
     struct udp_request * request;
+    unsigned char * buffer;
     file file_udp;
 };
 
 struct udp_request
 {
     unsigned short port;
+    struct ip_dev * dev;
     struct udp_socket * sock;
     struct udp_request * next;
 };

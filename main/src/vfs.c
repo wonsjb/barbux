@@ -23,7 +23,7 @@ int vfs_generic_close(struct fichier * fich)
 
 int vfs_generic_read(void * dest,int nb,struct fichier * fich)
 {
-    
+    return 0;    
 }
 
 static char bu[256];
@@ -44,7 +44,6 @@ int vfs_generic_open(struct process * p,char * name,int type,struct vfs_rep * vf
     p->fichier[i]->nb=i;
     j=vfs_get_rep_null(name,root);
 
-    //printk("openf a dit %d!!!\n",j);
 
     if(j==NULL)
     {
@@ -148,7 +147,7 @@ int remove_from_rep(struct vfs_rep * pere,struct vfs_rep * fils)
     return 0;
 }
     
-
+// TODO : virer le récursif, on est en taille de pile limitée...
 struct vfs_rep * vfs_get_rep(char * file,struct vfs_rep * racine)
 {
     int i;
@@ -178,6 +177,7 @@ struct vfs_rep * vfs_get_rep(char * file,struct vfs_rep * racine)
     
 }
 
+// TODO : virer le récursif, on est en taille de pile limitée...
 int vfs_get_chaine_taille(char * file,struct vfs_rep * racine)
 {
     int i,j=0;
@@ -209,6 +209,7 @@ int vfs_get_chaine_taille(char * file,struct vfs_rep * racine)
     
 }
 
+// TODO : virer le récursif, on est en taille de pile limitée...
 struct vfs_rep * vfs_get_rep_null(char * file,struct vfs_rep * racine)
 {
     int i;
@@ -237,7 +238,7 @@ struct vfs_rep * vfs_get_rep_null(char * file,struct vfs_rep * racine)
     
 }
 
-int vfs_mount(char * dest, int (*open)(struct process * p,char * name,int type,struct vfs_rep * racine), int (*umount)(struct vfs_rep * racine))
+int vfs_mount(char * dest, int (*mount)(struct vfs_rep * racine))
 {
     struct vfs_rep * tmp,*tmp2,*tmp3;
     int i;
@@ -278,17 +279,14 @@ int vfs_mount(char * dest, int (*open)(struct process * p,char * name,int type,s
 	tmp2->pere=tmp;
 	tmp2->fils=NULL;
 	tmp2->next=NULL;
-	tmp2->open=open;
-	tmp2->umount=umount;
 	tmp2->owner = current->uid;
+	i=mount(tmp2);
 	add_to_rep(tmp,tmp2);
-	return 0;
+	return i;
     }else if (tmp2->umount==NULL && tmp2->open==vfs_generic_open && ((tmp2->owner == current->uid) || (current->uid == 0)))
     {
-	tmp2->open=open;
-	tmp2->umount=umount;
 	tmp2->owner = current->uid;
-	return 0;
+	return mount(tmp2);
     }
     
     return -1;
