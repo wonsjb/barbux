@@ -225,21 +225,34 @@ int readf(Vortex * nf, char * data, int nb)
   // On regarde les attributs du fichier
   if((nf->typefichier == 0)||(nf->typefichier == 2))
     {
-      // C'est une directory. On choppe la prochaine entrée
-      unsigned char entry[32];
-      int i;
-      ((fichier12*)data)->lfn = 0;
-      for(i = 0; i < nb/sizeof(fichier12); i++)
+      // Si nb = taille de vfs_fichier, on sort un vfs_fichier!!
+      if(nb == sizeof(vfs_fichier))
 	{
-	  do
-	    {
-	      if(GetNextEntry(nf, entry) == -1)
-		return 0;
-	    }
-	  while(ProcessEntry(entry, (fichier12 *)(data+i*sizeof(fichier12))) == 0);
-	  if(((fichier12 *)(data+i*sizeof(fichier12)))->lfn == -1) return i*sizeof(fichier12);
+	  unsigned char entry[32];
+	  fichier12 f12;
+	  if(GetNextEntry(nf, entry) == -1)
+	    return 0;
+	  ProcessEntry(entry, &f12);
+	  
 	}
-      return nb;
+      else
+	{
+	  // C'est une directory. On choppe la prochaine entrée
+	  unsigned char entry[32];
+	  int i;
+	  ((fichier12*)data)->lfn = 0;
+	  for(i = 0; i < nb/sizeof(fichier12); i++)
+	    {
+	      do
+		{
+		  if(GetNextEntry(nf, entry) == -1)
+		    return 0;
+		}
+	      while(ProcessEntry(entry, (fichier12 *)(data+i*sizeof(fichier12))) == 0);
+	      if(((fichier12 *)(data+i*sizeof(fichier12)))->lfn == -1) return i*sizeof(fichier12);
+	    }
+	  return nb;
+	}
     }
   else
     {

@@ -3,22 +3,9 @@
 /**********************/
 
 #include <fichier.h>
+#include <vfs.h>
 
 // Une entrée standard de fichier
-
-typedef struct heure
-{
-  char heures;
-  char minutes;
-  char secondes;
-} heure;
-
-typedef struct date
-{
-  char jour;
-  char mois;
-  int annee;
-} date;
 
 typedef struct fichier12
 {
