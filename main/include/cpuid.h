@@ -1,4 +1,4 @@
-/* $Id: cpuid.h,v 1.2 2004/07/02 13:02:23 rmp91 Exp $ */
+/* $Id: cpuid.h,v 1.3 2004/07/03 17:33:48 rmp91 Exp $ */
 
 #ifndef __CPUID_H__
 #define __CPUID_H__
@@ -65,6 +65,8 @@ extern struct cpuinfo cpuinfos;
 #define CPUID_FEAT2_CID		10
 #define CPUID_FEAT2_xPTR	14
 
+#define CPU_HAS_FEATURE(cpu, feat)	\
+	(cpu.features & (1 << feat))
 
 /* Assembly routines */
 void do_cpuid (uint32_t fn, uint32_t *regs);

@@ -1,15 +1,14 @@
-/* $Id: cpuid.c,v 1.1 2004/07/02 13:02:23 rmp91 Exp $
+/* $Id: cpuid.c,v 1.2 2004/07/03 17:33:48 rmp91 Exp $
  *
  * CPU Identification routines
  * 
  */
 
-#include <types.h>
-#include <cpuid.h>
-#include <barbux.h>
 #include <stdio.h>
 #include <string.h>
-#include <mem.h>
+#include <types.h>
+#include <barbux.h>
+#include <cpuid.h>
 
 struct cpuinfo cpuinfos;
 void use_cpuid (void);
@@ -18,11 +17,10 @@ static const char *features[32] = { "FPU", "VME", "DE", "PSE", "TSC", "MSR", "PA
 				NULL, "SEP", "MTRR", "PGE", "MCA", "CMOV", "PAT", "PSE-36", "PSN", "CLFSH",
 				NULL, "DS", "ACPI", "MMX", "FXSR", "SSE", "SSE2", "SS", "HTT", "TM", NULL, "PBE"
 				};
-/*
-static const char *features2[32] = { "SSE3", NULL, NULL, "MONITOR", "DS-CPL", NULL,  NULL, "EIST", "TM2", NULL,
-				"CID", NULL, NULL, NULL, "xPTR", NULL, 
+
+static const char *features2[32] = { "SSE3", NULL, NULL, "MONITOR", "DS-CPL", NULL, NULL, "EIST", "TM2", NULL,
+				"CID", NULL, NULL, NULL, "xPTR", NULL,
 				};
-*/
 
 static const char *intel_486[] = {
 		"486 DX-25/33", 
@@ -74,7 +72,7 @@ static const char *intel_p4[] = {
 
 void identify_cpu (void)
 {
-	memset1 (&cpuinfos, 0, sizeof (struct cpuinfo));
+	memset (&cpuinfos, 0, sizeof (struct cpuinfo));
 
 	cpuinfos.base_model = cpuid_probe ();
 
@@ -170,9 +168,10 @@ void print_cpuinfo (struct cpuinfo c)
 
 		printk ("CPU: Family %d, Model %d, Stepping %d\n", c.family, c.model, c.stepping);
 
+		printk ("CPU: Features: 0x%.8x\n", c.features);
 		printk ("CPU: Features: ");
 		for (count = 15, i = 0, val = c.features; i < 32; i++, val >>= 1) {
-			if (!val || !features[i])
+			if (!(val & 0x1) || !features[i])
 				continue;
 			count += strlen (features[i]);
 
@@ -186,7 +185,24 @@ void print_cpuinfo (struct cpuinfo c)
 			count++;
 		}
 
+		for (i = 0, val = c.features2; i < 32; i++, val >>= 1) {
+			if (!(val & 0x1) || !features2[i])
+				continue;
+			count += strlen (features2[i]);
+
+			if (count >= 80) {
+				printk ("\nCPU: Features: ");
+				count = 15 + strlen (features2[i]);
+			}
+			printk (features2[i]);
+
+			printk (" ");
+			count++;
+		}
 		printk ("\n");
+
+		if (CPU_HAS_FEATURE (cpuinfos, CPUID_FEAT_HTT) && cpuinfos.ht_count > 0)
+			printk ("CPU: Intel Hyper Threading Technology: %d logical CPUs\n", cpuinfos.ht_count);
 	}
 }
 
