@@ -12,6 +12,10 @@ int main()
 
   write(1,buffer,strlen(buffer));
   
+  malloc(8000);
+
+  write(1,buffer,strlen(buffer));
+
   for(i=0;i<10;i++)
   {
       read(0,&c,1);

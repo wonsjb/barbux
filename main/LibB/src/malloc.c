@@ -22,15 +22,10 @@ void * malloc(int size)
   memheader * current;
   memheader * next;
 
-  write(1, "Coucou", 6);
-
-  printf("%d\n", size);
-
   current = START_ADDR;
   
   result = page_alloc((void *)START_ADDR);
-  printf("Page allouée en %x: %d\n", START_ADDR, result);
-  if(result == 0)
+  if(result > 0x1000)
     {
       // Le Heap était vide. Donc on écrit la structure de démarrage
       memheader * Header;
@@ -53,7 +48,7 @@ void * malloc(int size)
   for(p = 0; p < LIMIT; p++)
     {
       // regardons combien on a de place entre cette structure et la prochaine:
-    
+      
       if(current->next == NULL)
 	{
 	  // On peut s'installer ici. Il faut allouer toute la mémoire, puis remplir correctemnent la structure
@@ -61,7 +56,6 @@ void * malloc(int size)
 	  for(i = (char *)((unsigned int)current & 0xfffff000); i < (char *)(24 + size + (unsigned int)current); i+= 0x1000)
 	    {
 	      int Res = page_alloc(i);
-	      printf("Page allouée en %x\n", i);
 	      if((Res < 0x1000)&&(Res != 2))
 		{
 		  // Erreur, on sort
@@ -70,7 +64,6 @@ void * malloc(int size)
 	    }
 	  // Tout ce qui faut a été alloué, on peut continuer!!
 	  // Ecrivons la prochaine structure
-	  //printk("Ajout d'une structure en %x\n", current->next);
 	  next = (memheader *)(((char *)current) + size + 12);
 	  current->next = next;
 	  next->previous = current;
@@ -92,7 +85,6 @@ void * malloc(int size)
 	      for(i = (char *)((unsigned int)current & 0xfffff000); i < (char *)(24 + size + ((unsigned int)current & 0xfffff000)); i+= 0x1000)
 		{
 		  int Res = page_alloc(i);
-		  printf("Page allouée en %x\n", i);
 		  if((Res < 0x1000)&&(Res != 2))
 		    {
 		      // Erreur, on sort

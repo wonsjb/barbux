@@ -49,7 +49,7 @@ void * do_kalloc(int size,int mutex)
   current = START_ADDR;
   
   result = kpage_alloc((void *)START_ADDR, 0);
-  if(result == 0)
+  if(result > 0x1000)
     {
       // Le Heap était vide. Donc on écrit la structure de démarrage
       memheader * Header;
