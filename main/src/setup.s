@@ -57,10 +57,10 @@ e820_bcl:
     mov edx, #SMAP		; Memory map 
     mov ecx, #20		; Entry size (8 + 8 + 4) bytes 
     int #0x15			; Here we go! 
-    jc e820_end			; Failed 
+    jc e820_error		; Failed 
     
     cmp eax, #SMAP		; Should return "SMAP" if success 
-    jne e820_end
+    jne e820_error
     
     pop cx
     cmp cl, #MAX_E820_ENTRIES	; Last ? 
@@ -71,29 +71,33 @@ e820_bcl:
 
     cmp ebx, #0			; EOF ? 
     jne e820_bcl
-    
+    jmp e820_end    
+
+e820_error:
+    xor cx, cx
+
 e820_end:
     xor di, di
     xor eax, eax
     mov al, cl
     stosd			; Store entries count 
 
-    ; Get e801 ram size
+    mov di, #(MAX_E820_ENTRIES * 20)	; Set di points to next field in realmode_data struct 
+    add di, #4
+
+   ; Get e801 ram size
     
     stc				; BUG
     xor ecx, ecx
     xor edx, edx
 
-   ; mov ah, #0x03
+ ; mov ah, #0x03
+e801:
     mov ax, #0xe801
     int #0x15			; Get it
+e801_res:
     jc pic			; Beuh!
     
-    mov ax, #REALDATASEG
-    mov es, ax
-    mov di, #(MAX_E820_ENTRIES * 20)	; Set di points to next field in realmode_data struct 
-    add di, #4
-
     cmp cx, #0			; Result registers depends on BIOS, check it
     jne e801_cxdx
     cmp dx, #0
@@ -102,13 +106,12 @@ e820_end:
     mov dx, bx
 
 e801_cxdx:
-    and ecx, #0xffff
-    mov eax, ecx
+    xor eax, eax
+    mov ax, cx
     cld
     stosd
 
-    and edx, #0xffff
-    mov eax, edx
+    mov ax, dx
     stosd
 
 pic:
