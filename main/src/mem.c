@@ -24,8 +24,8 @@
 /************************************************************/
 
 void * ChercheEmplacementVide();
-void SetMemInfos(void ** pagerep, void ** ttpage, void ** acces, int NumProcess);
-void SetMemInfosS(void ** pagerep, void ** ttpage, void ** acces, int NumProcess, unsigned int meminfo);
+void SetMemInfos(void ** pagerep, void ** ttpage, void ** acces, unsigned long cr3);
+void SetMemInfosS(void ** pagerep, void ** ttpage, void ** acces, unsigned long cr3, unsigned int meminfo);
 int VideEmplacement(int addr);
 /************************************************************/
 /* Implémentation des fonctions publiques                   */
@@ -51,7 +51,7 @@ pagerep, pg0, ttpage.
 Voili!!
 */
 // OLD: unsigned int kpage_alloc(void * entry, void * pagerep, void * ttpage)
-unsigned int kpage_alloc(void * entry, int NumProcess)
+unsigned int kpage_alloc(void * entry, unsigned long cr3)
 {
   void * mem;
   // On va chercher un emplacement vide dans la table des zones, et s'y installer
@@ -59,7 +59,7 @@ unsigned int kpage_alloc(void * entry, int NumProcess)
   mem = ChercheEmplacementVide();
   if(mem == 0) return 1; // Plus de mémoire
   
-  return kpage_partage(entry, NumProcess, mem);
+  return kpage_partage(entry, cr3, mem);
 }
 
 /* Libère la page située à l'adresse virtuelle entry
@@ -70,7 +70,7 @@ Valeurs de retour:
 -4: adresse de table non valide
 -5: bloc de page système
 */
-int kpage_free(void * entry, int NumProcess)
+int kpage_free(void * entry, unsigned long cr3)
 {
   // On choppe l'adresse réelle du truc
   unsigned int * p;
@@ -82,7 +82,7 @@ int kpage_free(void * entry, int NumProcess)
   void * ttpage;
   void * acces;
 
-  SetMemInfos(&pagerep, &ttpage, &acces, NumProcess);
+  SetMemInfos(&pagerep, &ttpage, &acces, cr3);
 
   p = (unsigned int *)pagerep + (((unsigned int)entry & 0xffc00000)>>22);
 
@@ -146,7 +146,7 @@ int kpage_free(void * entry, int NumProcess)
   return 0;
 }
 
-int kpartage_free(void * entry, int NumProcess)
+int kpartage_free(void * entry, unsigned long cr3)
 {
   // On choppe l'adresse réelle du truc
   unsigned int * p;
@@ -159,7 +159,7 @@ int kpartage_free(void * entry, int NumProcess)
   void * acces;
 
 
-  SetMemInfos(&pagerep, &ttpage, &acces, NumProcess);
+  SetMemInfos(&pagerep, &ttpage, &acces, cr3);
 
   p = (unsigned int *)pagerep + (((unsigned int)entry & 0xffc00000)>>22);
 
@@ -220,7 +220,7 @@ int kpartage_free(void * entry, int NumProcess)
 }
 
 // Old unsigned int kpage_partage(void * entry, void * pagerep, void * ttpage, void * mem)
-unsigned int kpage_partage(void * entry, int NumProcess, void * mem)
+unsigned int kpage_partage(void * entry, unsigned long cr3, void * mem)
 {
   int * rent;
   //int * addrtb;	// Addresse de la table des pages courante
@@ -233,9 +233,9 @@ unsigned int kpage_partage(void * entry, int NumProcess, void * mem)
   int Flags;
 
   // Remplissage des infos en fontion du numéro de process
-  SetMemInfos(&pagerep, &ttpage, &acces, NumProcess);
+  SetMemInfos(&pagerep, &ttpage, &acces, cr3);
   
-  if(NumProcess < 100)
+  if(cr3 == 0 || cr3 == 0x1000)
     {
       Flags = 5;
     }
@@ -308,7 +308,7 @@ unsigned int kpage_partage(void * entry, int NumProcess, void * mem)
 
 }
 
-int FreeMemory(int NumProcess, unsigned int meminfo)
+int FreeMemory(unsigned long cr3, unsigned int meminfo)
 {
   // C'est parti pour une fonction top délire top dangereuse!!
   // L'algo est simple: on fouille cr3 jusqu'à ce qu'on ait tout
@@ -320,7 +320,7 @@ int FreeMemory(int NumProcess, unsigned int meminfo)
   void * acces; // Adresse virtuelle d'accès aux tables
 
   // Remplissage des infos en fontion du numéro de process
-  SetMemInfosS(&pagerep, &ttpage, &acces, NumProcess, meminfo);
+  SetMemInfosS(&pagerep, &ttpage, &acces, cr3, meminfo);
   
   for(cur = 0; cur < 1024; cur++)
     {
@@ -343,9 +343,7 @@ int FreeMemory(int NumProcess, unsigned int meminfo)
 	}
     }
 
-  // Enfin, libération de cr3...
-  kpage_free(pagerep, 0);
-  kpage_free(ttpage, 0);
+  // Pas de libération de cr3
   return 0;
 }
 
@@ -412,20 +410,19 @@ int VideEmplacement(int addr)
   return 0;
 }
 
-void SetMemInfos(void ** pagerep, void ** ttpage, void ** acces, int NumProcess)
+void SetMemInfos(void ** pagerep, void ** ttpage, void ** acces, unsigned long cr3)
 {
-  if(NumProcess == 0)
+  if(cr3 == 0 || cr3 == 0x1000)
     {
       // Processus système
       *pagerep = (void *)0x1000;
       *ttpage = (void *)0x3000;
       *acces = (void *)0x10000000;
     }
-  // TODO: Récupération des zones pour les processus utilisateurs
-  else if(NumProcess >= 100)
+  else
     {
-      unsigned int prep = (NumProcess - 100)*0x2000 + 0x100000;
-      unsigned int tt = (NumProcess - 100)*0x2000 + 0x101000;
+      unsigned int prep = cr3;
+      unsigned int tt = cr3 + 0x1000;
       unsigned int acc = 0x70000000;
       unsigned int * p;
       p = (unsigned int *)0x1000 + (0x70000000 >> 22);
@@ -434,26 +431,21 @@ void SetMemInfos(void ** pagerep, void ** ttpage, void ** acces, int NumProcess)
       *ttpage = (void *)tt;
       *acces = (void *)acc;
     }
-  else
-    {
-      panic("mem - SetMemInfos - Numéro de process invalide\n");
-    }
 }
 
-void SetMemInfosS(void ** pagerep, void ** ttpage, void ** acces, int NumProcess, unsigned int meminfo)
+void SetMemInfosS(void ** pagerep, void ** ttpage, void ** acces, unsigned long cr3, unsigned int meminfo)
 {
-  if(NumProcess == 0)
+  if(cr3 == 0 || cr3 == 0x1000)
     {
       // Processus système
       *pagerep = (void *)0x1000;
       *ttpage = (void *)0x3000;
       *acces = (void *)0x10000000;
     }
-  // TODO: Récupération des zones pour les processus utilisateurs
-  else if(NumProcess >= 100)
+  else
     {
-      unsigned int prep = (NumProcess - 100)*0x2000 + 0x100000;
-      unsigned int tt = (NumProcess - 100)*0x2000 + 0x101000;
+      unsigned int prep = cr3;
+      unsigned int tt = cr3 + 0x1000;
       unsigned int acc = 0x70000000;
       unsigned int * p;
       p = (unsigned int *)0x1000 + (0x70000000 >> 22);
@@ -461,10 +453,6 @@ void SetMemInfosS(void ** pagerep, void ** ttpage, void ** acces, int NumProcess
       *pagerep = (void *)prep;
       *ttpage = (void *)tt;
       *acces = (void *)acc;
-    }
-  else
-    {
-      panic("mem - SetMemInfos - Numéro de process invalide - 2");
     }
 }
 

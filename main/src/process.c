@@ -161,7 +161,10 @@ int do_delete_process(int i)
     tmp->suiv->prev=tmp->prev;
     detruire_fichier(tmp->fichier);
     if(tmp->pid >= 100)
-	FreeMemProcess(tmp->pid, (unsigned int)tmp->meminfo);
+      {
+	FreeMemProcess(mm_get_cr3(tmp->space), (unsigned int)tmp->meminfo);
+	mm_delete_space(tmp->space);
+      }
     kfree(tmp->context);
     if (tmp->pilesave!=NULL) kfree(tmp->pilesave);
     kfree(tmp);
@@ -408,6 +411,7 @@ int user_process(void * prog , int taille,int console)
     create_fichier(p->fichier,p);    
     p->priority=5;
     i=NettoieKernel(&M);
+
     p->state=RUNNING;
 
     p->wait_fils=0;

@@ -41,7 +41,7 @@ int CreateMemProcess(MemProc * memProc);
 int NettoieKernel(MemProc * memProc);
 
 // Cette fonction supprime les entrées mémoire d'un process, et libère toutes les ressources mémoires utilisées (Oui, c'est bien!)
-int FreeMemProcess(int uid, unsigned int meminfo);
+int FreeMemProcess(unsigned long cr3, unsigned int meminfo);
 
 
 

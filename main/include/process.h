@@ -4,6 +4,7 @@
 #include<sched.h>
 #include<fichier.h>
 #include<mutex.h>
+#include<memzone.h>
 
 struct semaphore
 {
@@ -136,6 +137,7 @@ struct process
     mutex_t mutex_wait3;
     int ret_val;
     int wait_for_wait;
+  struct Space * space;
 };
 
 

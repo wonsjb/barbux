@@ -7,11 +7,32 @@
 #include <kalloc.h>
 #include <mem.h>
 
+struct cr3stack
+{
+  int cr3place;
+  struct cr3stack * next;
+};
+
+// Process informations
+// max_used is the number of the next greater free cr3 zone. 
+// free_stack is the stack containing the free numbers of cr3 zones. 
+// The algorithm, to find a cr3 zone, is:
+// If the stack is not empty, get the number in it
+// Else, use the max_free, and increment it
+// When destroying a space, add the cr3 zone in the stack
+
+static int max_free = 0;
+static struct cr3stack * free_stack = 0;
+
 struct Space
 {
   int max_section;
   int cur_section;
   int numprocess;
+  int cr3place;
+  unsigned long cr3;
+  unsigned long phys_cr3;
+  unsigned long phys_meminfo;
   union
   {
     struct SSection * mem;
@@ -33,7 +54,7 @@ struct DSection
 };
 
 // Create a space. If max_sections = -1, the space is dynamic
-struct Space * mm_create_space(int max_section, int numprocess)
+struct Space * mm_create_space(int max_section)
 {
   struct Space * s = (struct Space *)kalloc(sizeof(struct Space));
   if(s == 0) return 0;
@@ -58,9 +79,32 @@ struct Space * mm_create_space(int max_section, int numprocess)
       return 0;
     }
   s->max_section = max_section;
-  s->numprocess = numprocess;
   s->cur_section = 0;
+  // Allocate the cr3
+  if(free_stack != 0)
+    {
+      struct cr3stack * f = free_stack;
+      s->cr3place = free_stack->cr3place;
+      free_stack = free_stack->next;
+      kfree(f);
+    }
+  else
+    {
+      s->cr3place = max_free;
+      max_free++;
+    }
+  s->cr3 = s->cr3place*0x2000 + 0x100000;
+  // allocate this cr3, and the tt
+  s->phys_cr3 = kpage_alloc(s->cr3, 0);
+  s->phys_meminfo = kpage_alloc(s->cr3 + 0x1000, 0);
   return s;
+}
+
+void mm_delete_space(struct Space * uspace)
+{
+  kpage_free(uspace->cr3, 0);
+  kpage_free(uspace->cr3 + 0x1000, 0);
+  kfree(uspace);
 }
 
 // Add a section to the space
@@ -267,14 +311,15 @@ int mm_get_numprocess(struct Space * uspace)
 // Get the cr3 of the userspace
 unsigned long mm_get_cr3(struct Space * uspace)
 {
-  if(uspace->numprocess == 0)
-    {
-      // Processus système
-      return 0x1000;
-    }
-  else if(uspace->numprocess >= 100)
-    {
-      return (uspace->numprocess - 100)*0x2000 + 0x100000;
-    }
-  else return 0;
+  return uspace->cr3;
+}
+
+unsigned long mm_get_phys_cr3(struct Space * uspace)
+{
+  return uspace->phys_cr3;
+}
+
+unsigned long mm_get_phys_meminfo(struct Space * uspace)
+{
+  return uspace->phys_meminfo;
 }

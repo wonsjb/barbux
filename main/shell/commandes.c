@@ -174,7 +174,6 @@ void cls(char * com)
 	  Taille += vf.taille;
 	  Nombre++;
 	}
-      //free(f12);
       close(f);
       printf("     Total: %d fichiers\n", Nombre);
       printf("            %d octets\n", Taille);

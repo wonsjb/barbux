@@ -7,6 +7,7 @@
 #include <floppy.h>
 #include <mem.h>
 #include <string.h>
+#include <memzone.h>
 #define SYSTEM 3
 int process_en_attente;
 
@@ -496,7 +497,7 @@ void * do_page_alloc(void * dest)
   void * addr;
   get_system_cr3();
     SYSENTRY;
-  addr = kpage_alloc(dest, current->pid);
+  addr = kpage_alloc(dest, mm_get_cr3(current->space));
   get_user_cr3();
   return addr;
 }
@@ -505,7 +506,7 @@ void do_page_free(void * dest)
 {
   get_system_cr3();
     SYSENTRY;
-  kpage_free(dest, current->pid);
+  kpage_free(dest, mm_get_cr3(current->space));
   get_user_cr3();
 }
 
