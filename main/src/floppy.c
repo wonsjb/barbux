@@ -387,6 +387,7 @@ int floppy_read(char * dest,int nb,struct fichier * fich)
 	i+=0x200;
     }
     if(param==0) fich->pos=(pos<<9); else fich->pos=pos;
+    if(param==0) return i; else return i>>9;
 }
 
 int floppy_write(char * dest,int nb,struct fichier * fich)
@@ -416,6 +417,7 @@ int floppy_write(char * dest,int nb,struct fichier * fich)
 	i+=0x200;
     }
     if(param==0) fich->pos=(pos<<9); else fich->pos=pos;
+    if(param==0) return i; else return i>>9;
     
 }
 
