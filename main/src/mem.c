@@ -537,9 +537,7 @@ const char *e820_str (uint32_t type)
 void print_mem_infos (void)
 {
 	#ifdef NEWMM
-	printk ("\nmm: Using NEWMM code by RMP.\n");
-	printk ("This is a testing memory manager!\n");
-	printk ("Do not send us bug reports until it's finished\n\n");
+	printk ("mm: Using NEWMM code by RMP.\n");
 	#endif
 
 	if (minfo.map.n_entries > 0) {
