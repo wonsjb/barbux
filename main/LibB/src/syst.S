@@ -36,6 +36,7 @@
 .global sys_page_free
 .global sys_setxy
 .global sys_getconsole
+.global sys_wait
 		
 	SYSCALL(0, sys_sleep, 1)
 	SYSCALL(1, sys_usleep, 1)
@@ -72,5 +73,6 @@
 	SYSCALL(32, sys_page_free, 1)
 	SYSCALL(33, sys_setxy, 2)
 	SYSCALL(34, sys_getconsole, 0)
+	SYSCALL(35, sys_wait, 1)
 
 	

@@ -79,3 +79,9 @@ int wait_child()
 {
   return sys_wait_child();
 }
+
+// attendre qu'un fils meure et rende sa valeur
+int wait()
+{
+    return sys_wait(1);
+}
