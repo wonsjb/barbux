@@ -142,6 +142,7 @@ void cls(char * com)
   else if(f == ERR_FNOF) Erreur(4, "Fichier non trouvé");
   else if(f == ERR_FLIMIT) Erreur(4, "Trop de fichiers ouverts");
   else if(f == ERR_INVFILE) Erreur(4, "Nom de fichier invalide");
+  else if(f == -6) Erreur(4, "Plus de Vortex libres");
   else 
     {
       int Taille = 0;
@@ -371,6 +372,7 @@ void ctouch(char * com)
 	}
       stringcat(file, param);
       f = openf(file, 2);
+      closef(f);
     }
   else
     {

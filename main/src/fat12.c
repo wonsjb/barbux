@@ -173,6 +173,7 @@ int openf(char * nom,Vortex ** vort, int type)
 	      char curnom[255];
 	      Rewind(fprec);
 	      memcopy(curnom, &nom[cf+1], strlen(&nom[cf+1]));
+	      curnom[strlen(&nom[cf+1])] = '\0';
 	      CreateFichier(fprec, curnom);
 	      closef(&fprec);
 	      return 1;
@@ -432,6 +433,7 @@ int GetNextEntry(Vortex * f, unsigned char * entry)
 	      f->CurSecteur++;
 	      LoadSecteur(f, f->CurSecteur);
 	      f->Current = 0;
+	      printk("Changement de secteur:%d %d\n", f->CurSecteur, f->Current);
 	    }
 	}
       // On lit l'entrée courante

@@ -685,7 +685,7 @@ void gestion_disque()
 		i=get_first_libre(disque_a.p->fichier);
 		if(i==-1)
 		{
-		    disque_a.retour=-1;
+		    disque_a.retour=-6;
 		    disque_a.p->state=SYSTEM;
 		    break;
 		}
