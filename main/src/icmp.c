@@ -38,7 +38,8 @@ int new_icmp(unsigned char * buf, int taille, struct ip_dev * dev, int ipsource)
       // Let's read the information
       char type = buf[0];
       char code = buf[1];
-      int chks = 0;
+      short chks = 0;
+      short ck;
       memcpy(&chks, &buf[2], 2*sizeof(char));
       // Put the checksum at 0, to recompute the checksum
       buf[2] = 0;
@@ -49,7 +50,7 @@ int new_icmp(unsigned char * buf, int taille, struct ip_dev * dev, int ipsource)
 	    {
 	    case 8:
 	      buf[0] = 0;
-	      short ck = cksum((unsigned short *)buf, taille);
+	      ck = cksum((unsigned short *)buf, taille);
 	      memcpy(&buf[2], &ck, 2*sizeof(char));
 	      add_to_ip(dev, taille, buf, ICMP_PROTOCOL, ipsource);
 	      break;

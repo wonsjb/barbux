@@ -30,23 +30,20 @@ unsigned int get_ip_str(char * ip);
 
 struct paquet_ip
 {
-    // grr, gcc inverse les 2 premiers champs
-    unsigned lg_entete:4;
-    unsigned version:4;
-    unsigned char type;
-    unsigned short lg_totale;
-    unsigned short id;
-    unsigned zero:1;
-    unsigned AF:1;
-    unsigned DF:1;
-    unsigned offset:13;
-    unsigned char ttl;
-    unsigned char protocole;
-    unsigned short checksum;
-    unsigned int ip_source;
-    unsigned int ip_dest;
+  // grr, gcc inverse les 2 premiers champs
+  unsigned lg_entete:4;
+  unsigned version:4;
+  unsigned char type;
+  unsigned short lg_totale;
+  unsigned short id;
+  unsigned short frag;
+  unsigned char ttl;
+  unsigned char protocole;
+  unsigned short checksum;
+  unsigned int ip_source;
+  unsigned int ip_dest;
 };
 
-   
+
 
 #endif

@@ -5,7 +5,6 @@
 #include <process.h>
 
 // Pile des appels IP
-
 struct demande_ip
 {
   struct ip_dev * dev;
@@ -155,7 +154,6 @@ int ip_new(struct eth_dev * hdev, unsigned char* buf)
     struct ip_dev * dev;
     ip_source = buf_ip->ip_source;
     ip_dest=buf_ip->ip_dest;
-//    printk("paquet ip\n");
 
     taille = res_to_intel(buf_ip->lg_totale);
     taille_ip = (unsigned short) buf_ip->lg_entete;
@@ -177,7 +175,7 @@ int ip_new(struct eth_dev * hdev, unsigned char* buf)
         switch(buf_ip->protocole)
 	{
 	    case ICMP_PROTOCOL:
-	      new_icmp(buf + taille_ip*4, taille - taille_ip, dev, buf_ip->ip_source);
+	      new_icmp(buf + taille_ip*4, taille - taille_ip*4, dev, buf_ip->ip_source);
 	    break;
 	    case TCP_PROTOCOL:
 		new_tcp(buf + taille_ip*4, taille - taille_ip*4);
@@ -209,11 +207,8 @@ int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protoc
     tmp.lg_entete = 5;
     tmp.type = 0;
     tmp.lg_totale = res_to_intel(MIN(1000,taille)+sizeof(struct paquet_ip));
-    tmp.id = i++;
-    tmp.zero=0;
-    tmp.AF=1;
-    tmp.DF=0;
-    tmp.offset = 0;
+    tmp.id = 0;
+    tmp.frag = 0x0040;
     tmp.ttl = 200;
     tmp.protocole = (unsigned char) protocole;
     tmp.checksum = 0;
@@ -227,7 +222,6 @@ int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protoc
     mac = ip2mac(ip,dev->eth);
 	
     send_paquet(dev->eth,buffer_ip, MIN(1000,taille)+sizeof(struct paquet_ip),mac,0x0800);
-    printk("%d %d\n", sizeof(struct paquet_ip), taille);
     return MIN(1000,taille);
 }
 
@@ -241,11 +235,8 @@ int add_to_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole
   memcpy(demande->buf, buf, taille*sizeof(char));
   demande->protocole = protocole;
   demande->ip = ip;
-  printk("Test?\n");
   enfiler(demande, file_ip);
-  printk("Test réussi...\n");
-  printk("Bon, réveillons l'aut' glandeur\n");
-  //wake(pid_gestion_ip);*/
+  wake(pid_gestion_ip);
   return 0;
 }
 
@@ -273,24 +264,19 @@ unsigned int get_ip_str(char * ip)
 void gestion_ip()
 {
   struct demande_ip * demande;
-//  printk("11\n");
   while(1)
     {
       current->state = UNINTERRUPTIBLE;
       while (file_vide(file_ip))
 	{
-//	  printk("Je dors...\n");
 	  go_to_sleep(0);
-//	  printk("Je me réveille!!\n");
 	}
 
       // Il y a quelque chose dans la file IP, envoyons tout ça
-      printk("Demande!!\n");
       current->state = UNINTERRUPTIBLE;
       demande = dernier(file_ip);
       defiler(file_ip);
       current->state=RUNNING;
-
       send_over_ip(demande->dev, demande->taille, demande->buf, demande->protocole, demande->ip);
       current->state=UNINTERRUPTIBLE;
       kfree(demande->buf);
@@ -313,9 +299,7 @@ int init_ip()
     if (buffer_ip==0) goto nomem;
     if(stack == 0) goto nomem;
 
- //   printk("1\n");
     pid_gestion_ip = kernel_thread(gestion_ip, stack+4090*4);
- //   printk("2\n");
 
     if (init_tcp()<0) goto notcp;
     if (init_udp()<0) goto noudp;
