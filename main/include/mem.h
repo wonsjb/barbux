@@ -55,6 +55,9 @@ int GetUsedMemory();
 #define E820_ACPI	3
 #define E820_NVS	4
 
+/* Returns a string describing the e820 type */
+const char *e820_str (uint32_t type);
+
 struct e820_entry {
         uint64_t start;
         uint64_t size;

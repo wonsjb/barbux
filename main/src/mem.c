@@ -514,6 +514,22 @@ void e820_map_init (void)
 	}
 }
 
+const char *e820_str (uint32_t type)
+{
+	switch (type) {
+		case E820_RAM:
+			return "Usable";
+		case E820_RESERVED:
+			return "Reserved";
+		case E820_ACPI:
+			return "ACPI Data";
+		case E820_NVS:
+			return "ACPI NVS";
+		default:
+			return "Unknown";
+	}
+}
+
 void print_mem_infos (void)
 {
 	printk ("Memory infos (from %xh): low %d kB, high %d kB, total %d kB\n",
@@ -526,10 +542,10 @@ void print_mem_infos (void)
 
 		printk ("e820 map (%d entries):\n", minfo.map.n_entries);
 		for (i = 0; i < minfo.map.n_entries; i++)
-			printk ("0x%.8X - 0x%.8x, type %d\n",
+			printk ("0x%.8X - 0x%.8x, type: %s\n",
 				(uint32_t) minfo.map.entries[i].start,
 				(uint32_t) (minfo.map.entries[i].start + minfo.map.entries[i].size),
-				minfo.map.entries[i].type
+				e820_str (minfo.map.entries[i].type)
 			);
 	}
 	else
