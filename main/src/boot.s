@@ -8,7 +8,8 @@ chaine:
 .byte 0,0
 SEGBARBUX = 0x1000
 SEGBOOT = 0x07c0
-BARBUXSIZE = 3000
+BARBUXSIZE = 0x3000 
+SEGSTACK = 0x100
 SEGFIN  = SEGBARBUX + BARBUXSIZE
 sectors = 18
 
@@ -16,10 +17,17 @@ sectors = 18
 
 start:
    
+;    mov ax, #SEGSTACK
+;    mov ss, ax
+;    mov ax, #0x100
+;    mov sp, ax
+
+    
     mov ax, #SEGBOOT
     mov ds, ax
     mov ax, #chaine
     call print
+   
    
     mov ax, #SEGBARBUX     ; on charge barbux en 0x10000
     mov es,ax
@@ -139,8 +147,8 @@ read_track:
 	and dx,#0x0100
 	mov ah,#2
 	int 0x13
-	call dot
 	jc bad_rt
+	call dot
 	pop dx
 	pop cx
 	pop bx

@@ -205,6 +205,7 @@ void schedule(struct process_context * old)
 
 void do_switch_task(struct process_context ebx)
 {
+    
     if (current->state==UNINTERRUPTIBLE) goto fin;  // process systeme non interruptible
     if (ebx.cs == 0x10 && !current->kernel && current->state!=SYSTEM_SLEEP) goto fin; // en appel systeme
     if (current->kernel && current->state==STOPPED && self_sleep == 0) goto fin; // un process systeme va bientot se coucher, on le laisse faire
@@ -260,6 +261,7 @@ void create_init()
     init=&_init;
     init->context=&_init_context;
     current=init;
+    init->kernel =1;
     init->uid=0;
     init->pid=0;
     init->priority=1;
