@@ -123,14 +123,13 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page)
 	if (!(((pg_entry_t) p) & PG_DIR_PRESENT))
 		page_table_alloc (pg_dir, table);
 	
+	/* Don't forget to mask 12 lower bits before using as a pointer */
+	p = (pg_entry_t *) PG_ENTRY_TO_ADDR(p);
 	p += (int) PAGE_TABLE (virt_page);
 	
 	if ((*p) & PG_TABLE_PRESENT)
 		return -1;
-	
-	/* Don't forget to mask 12 lower bits before using as a pointer */
-	p = (pg_entry_t *) PG_ENTRY_TO_ADDR(p);
-	
+		
 	*p = 1;		/* Set present before all */
 	*p |= (pg_entry_t) (((pg_entry_t) phys_page) & PG_TABLE_ADDR);
 	*p |= PG_TABLE_RW | PG_TABLE_US;	/* User & RW */

@@ -1,4 +1,4 @@
-/* $Id: memset.S,v 1.2 2004/06/14 08:27:12 rmp91 Exp $
+/* $Id: memset.S,v 1.3 2004/06/15 15:19:13 rmp91 Exp $
  *
  * Low-level assembly routines for fast memory setting
  *
@@ -21,7 +21,7 @@ memset1:
 	pushl %edi
 
 	movl	0x8(%ebp), %edi
-	movb	0xf(%ebp), %al
+	movb	0xc(%ebp), %al
 	movl	0x10(%ebp), %ecx
 
 	cld
@@ -45,7 +45,7 @@ memset2:
 	pushl %edi
 
 	movl	0x8(%ebp), %edi
-	movw	0xe(%ebp), %ax
+	movw	0xc(%ebp), %ax
 	movl	0x10(%ebp), %ecx
 
 	cld

@@ -29,14 +29,32 @@ void early_printk (const char *fmt, ...);
 
 int kernelc()
 {
+    #ifdef NEWMM
+    void *start_page;
+    uint32_t p;
+    int i;
+    uint32_t *ptr;
+    #endif
 
-    
     current = NULL;
 
     #ifdef NEWMM
-    /* RAM BitMAP testing */
-    rbmap_alloc_any ();
-    while(1);
+    start_page = page_alloc_any ((pg_entry_t **) KERNEL_PG_DIR);
+    for (i = 0, p = ((uint32_t) start_page) + PAGE_SIZE; i < 511; i++, p += PAGE_SIZE)
+    	if (page_alloc ((pg_entry_t **) KERNEL_PG_DIR, (void *) p))
+		panic ("kernelc(): mass alloc test failed");
+
+    for (ptr = (uint32_t *) start_page, p = 0; p < 0x00080000; p++, ptr++)
+	*ptr = i;
+    for (ptr = (uint32_t *) start_page, p = 0; p < 0x00080000; p++, ptr++)
+	if (*ptr != i)
+		panic ("kernelc(): paging autotest failed");
+
+    for (i = 0, p = ((uint32_t) start_page) + PAGE_SIZE; i < 511; i++, p += PAGE_SIZE)
+    	page_free ((pg_entry_t **) KERNEL_PG_DIR, (void *) p);
+
+    clear ();
+    while (1);
     #endif
 
     init_kalloc();

@@ -9,7 +9,12 @@
 /* RAM infos */
 
 #define MAX_E820_ENTRIES        32
-#define REALMODE_DATA	0x4000
+#define REALMODE_DATA	 	0x4000
+
+/* Page defines */
+#define PAGE_SIZE		4096
+#define PAGE_SIZE_LOG		12
+#define PAGE_MASK		0xfffff000
 
 
 #ifndef __ASSEMBLY__
@@ -74,7 +79,7 @@ struct mem_info {
 	uint32_t highmem;	/* High memory size */
 	struct e820_map map;	/* Memory map given by int 0x15, func 0xe820 */
 	uint32_t phys_pages;	/* Total physical pages */
-	uint32_t avail_pages;	/* Currently available pages */
+	uint32_t used_pages;	/* Currently used pages */
 	uint16_t src;		/* Where did meminfo comes ? */
 };
 
@@ -96,16 +101,7 @@ void e820_map_init (void);
 /* Print ram infos on console */
 void print_mem_infos (void);
 
-#endif	/* __ASSEMBLY__ */
-
-
 #ifdef NEWMM
-
-#define PAGE_SIZE		4096
-#define PAGE_SIZE_LOG		12
-#define PAGE_MASK		0xfffff000
-
-#ifndef __ASSEMBLY__
 
 /* rbmap stands for Ram BbitMAP */
 
@@ -146,9 +142,9 @@ int rbmap_unshare (void *page);
 
 
 
-#endif	/* __ASSEMBLY__ */
-
 #endif	/* NEWMM */
+
+#endif	/* __ASSEMBLY__ */
 
 #endif	/* _MEM_H_ */
 

@@ -512,6 +512,9 @@ void e820_map_init (void)
 		minfo.highmem = data->old_high_sz;
 		minfo.src = 0x88;
 	}
+	
+	minfo.phys_pages = ((minfo.lowmem + minfo.highmem) * 1024) / PAGE_SIZE;
+	minfo.used_pages = 0;
 }
 
 const char *e820_str (uint32_t type)
@@ -532,11 +535,6 @@ const char *e820_str (uint32_t type)
 
 void print_mem_infos (void)
 {
-	printk ("Memory infos (from %xh): low %d kB, high %d kB, total %d kB\n",
-		(uint32_t) minfo.src,
-		(int) minfo.lowmem, (int) minfo.highmem,
-		(int) (minfo.lowmem + minfo.highmem));
-
 	if (minfo.map.n_entries > 0) {
 		int i;
 
@@ -551,5 +549,13 @@ void print_mem_infos (void)
 	else
 		printk ("No e820 map, comply to your BIOS constructor\n");
 
+	printk ("Memory infos (from %xh): low %d kB, high %d kB, total %d kB\n",
+		(uint32_t) minfo.src,
+		(int) minfo.lowmem, (int) minfo.highmem,
+		(int) (minfo.lowmem + minfo.highmem));
+
+	printk ("Physical pages: %d used, %d free, %d total\n", minfo.used_pages,
+		minfo.phys_pages - minfo.used_pages,
+		minfo.phys_pages);
 }
 

@@ -1,4 +1,4 @@
-/* $Id: rbmap.c,v 1.2 2004/06/14 08:27:12 rmp91 Exp $
+/* $Id: rbmap.c,v 1.3 2004/06/15 15:19:13 rmp91 Exp $
  *
  * RAM BitMAP implementation
  *
@@ -46,6 +46,7 @@ void rbmap_init (void)
 	/* Mark first meg as used */
 	/* XXX: Must be sure that DYNAMIC OFFSET % RAM_BITMAP_PAGES_PER_ENTRY == 0 */
 	memset1 (rbmap[0], 0xff, DYNAMIC_RAM_OFFSET / RAM_BITMAP_PAGES_PER_ENTRY);
+	minfo.used_pages = DYNAMIC_RAM_OFFSET / PAGE_SIZE;
 }
 
 
@@ -82,12 +83,11 @@ int rbmap_is_empty_entry (int id)
 	if (! rbmap[id])
 		return 1;
 
-	p = (int *) rbmap[id];
+	p = (uint32_t *) rbmap[id];
 
-	for (i = 0; i < RAM_BITMAP_ENTRY_SIZE / 4; i++)
-		if (p[i])
+	for (i = 0; i < RAM_BITMAP_ENTRY_SIZE / 4; i++, p++)
+		if (*p)
 			return 0;
-
 	return 1;
 }
 
@@ -107,6 +107,7 @@ void rbmap_page_alloc (void *page)
 		panic ("rbmap_page_alloc(): trying to allocate used page");
 
 	p[offset] = 1;
+	minfo.used_pages++;
 }
 
 void rbmap_page_free (void *page)
@@ -125,8 +126,10 @@ void rbmap_page_free (void *page)
 		panic ("rbmap_page_free(): attempting to free free page");
 
 	p[offset] = 0;
+	
+	minfo.used_pages--;
 
-	if (! p[offset] && rbmap_is_empty_entry (entry))
+	if (rbmap_is_empty_entry (entry))
 		rbmap_entry_free (entry);
 }
 
@@ -162,7 +165,7 @@ int rbmap_page_check (void *page)
 {
 	int i;
 
-	if (page < (void *) DYNAMIC_RAM_OFFSET || page > (void *) (minfo.lowmem + minfo.highmem - PAGE_SIZE))
+	if (page < (void *) DYNAMIC_RAM_OFFSET || page > (void *) (((minfo.lowmem + minfo.highmem) * 1024) - PAGE_SIZE))
 		return 0;
 
 	for (i = 0; i < minfo.map.n_entries; i++) {
@@ -214,7 +217,7 @@ void * rbmap_find_free_page (void)
 
 		/* Do not allocate more than RAM size! */
 		if (end > minfo.lowmem + minfo.highmem)
-			end = minfo.lowmem + minfo.highmem;
+			end = (minfo.lowmem + minfo.highmem) * 1024; /* RAM size in kB !! */
 
 		/* Round up to page size */
 		beg = ((beg / PAGE_SIZE) + 1) * PAGE_SIZE;
@@ -303,6 +306,9 @@ int rbmap_unshare (void *page)
 		return -1;
 
 	p[offset]--;
+	
+	if (! p[offset])
+		minfo.used_pages--;
 
 	return 0;
 }
