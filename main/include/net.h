@@ -1,6 +1,6 @@
 #ifndef __NET_H
 #define __NET_H
-
+#include<ip.h>
 struct adresse_mac
 {
     unsigned char a0;
@@ -17,6 +17,9 @@ struct eth_dev
     int iobase;
     int irq;
     struct adresse_mac mac;
+    struct ip_dev * ip;
+    int (*write)(struct eth_dev*, int count, const unsigned char *buf);
+    int start_page;
 };
 
 void decode_paquet(struct eth_dev * dev, unsigned char * buf, int taille);

@@ -17,6 +17,13 @@ int taille_ip(unsigned char* buf)
     return i;
 }
 
+int compare_str_int(unsigned char * ip1, unsigned int ip2)
+{
+    unsigned int i;
+    i=get_ip_int((int)ip1[0],(int)ip1[1],(int)ip1[2],(int)ip1[3]);
+    return (i==ip2);
+}
+
 int ip_new(unsigned char* buf)
 {
     unsigned short taille;
@@ -74,7 +81,7 @@ static inline unsigned short ip_fast_csum(unsigned char * iph,
 }
 
 
-#define MAX(a,b) (a>b)?a:b
+#define MAX(a,b) ((a>b)?a:b)
 
 int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip)
 {

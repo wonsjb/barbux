@@ -111,6 +111,7 @@
 #define ENTSR_CDH 0x40  /* The collision detect "heartbeat" signal was lost. */
 #define ENTSR_OWC 0x80  /* There was an out-of-window collision. */
 
+static void ne2k_pci_block_output(struct eth_dev * dev, int count,const unsigned char *buf);
 
 /* Hard reset the card.  This used to pause for the same period that a
    8390 reset command required, but that shouldn't be necessary. */
@@ -240,6 +241,8 @@ void init_ne2k(struct eth_dev * dev)
 	// je sais pas pourquois, mais l'irq 9 se trouve en irq1 slave
 	outb(inb_p(0xa1)&~0xff,0xa1);
 	outb(1,ioaddr + EN0_IMR);
+    
+	outb_p(0xff, ioaddr + EN0_ISR); /* Ack. all intrs. */
 
 	buffer_ethernet = kalloc(0x10000);
 	
@@ -251,6 +254,12 @@ void init_ne2k(struct eth_dev * dev)
 	mymac.a5=mac[5];
 
 	dev->mac = mymac;
+
+	dev->start_page=0x40;
+	dev->write = ne2k_pci_block_output;
+
+	// vil hack, on doit envoyer un paquet vers la carte avant que les interruption marchent
+	ne2k_pci_block_output(dev,42,"ceci est un paquet débile contenant au moins 42 octets");
 	
 	printk("Carte Ne2k initialisée\nAdresse mac : %x:%x:%x:%x:%x:%x\n",
 		((int) mac[0])&0xff,((int) mac[1])&0xff,((int) mac[2])&0xff,
@@ -258,8 +267,10 @@ void init_ne2k(struct eth_dev * dev)
 	
 }
 
-static unsigned char paquet_arp[]={0xff,0xff,0xff,0xff,0xff,0xff,0xfe,0xfd,0x0,0x0,0x0,0x01,0x08,0x06,0,0x01,0x08,0,6,4,0,0x01,0xfe,0xfd,0x0,0x0,0x0,0x01,10,0,0,2,0,0,0,0,0,0,10,0,0,1};
+//static unsigned char paquet_arp[]={0xff,0xff,0xff,0xff,0xff,0xff,0xb0,0xc4,0x20,0,0,0,0x08,0x06,0,0x01,0x08,0,6,4,0,0x01,0xb0,0xc4,0x20,0,0,0,192,168,16,11,0,0,0,0,0,0,192,168,16,8};
+//static unsigned char paquet_arp[]={0xff,0xff,0xff,0xff,0xff,0xff,0xfe,0xfd,0,0,0,0x01,0x08,0x06,0,0x01,0x08,0,6,4,0,0x01,0xfe,0xfd,0,0,0,1,10,0,0,2,0,0,0,0,0,0,10,0,0,1};
 
+/*
 int net_sem;
 void testnet(struct eth_dev * dev)
 {
@@ -267,7 +278,7 @@ void testnet(struct eth_dev * dev)
     net_sem=0;
     {
 	printk("envoie de la requette arp\n");
-	ne2k_pci_block_output(dev,42,paquet_arp,0x40);
+	ne2k_pci_block_output(dev,42,paquet_arp);
 //	printk("attente 1000000 cycles\n");
 //	for(i=0; i<1000000; i++);
 	while(net_sem==0);
@@ -280,13 +291,18 @@ void testnet(struct eth_dev * dev)
     }
     while(1);
 }
-
-static void ne2k_pci_block_output(struct eth_dev * dev, int count,const unsigned char *buf, const int start_page)
+*/
+static void ne2k_pci_block_output(struct eth_dev * dev, int count,const unsigned char *buf)
 {
         long nic_base = dev->iobase;
         unsigned long dma_start;
 	int i;
+	int start_page = dev->start_page;
 
+//	for(i = 0; i < count ; i++) printk("%x ",buf[i] );
+
+//	printk("envoie de %d octets\n", count);
+	
         /* On little-endian it's always safe to round the count up for
            word writes. */
 //        if (ei_status.ne2k_flags & ONLY_32BIT_IO)
@@ -452,5 +468,5 @@ void do_network()
     outb_p(0x20,0x20);
     
     outb_p(0xff, ioaddr + EN0_ISR); /* Ack. all intrs. */
-    net_sem = 1;
+  //  net_sem = 1;
 }

@@ -1,4 +1,4 @@
-
+#include <ip.h>
 #include <net.h>
 
 unsigned short res_to_intel(unsigned short taille)
@@ -23,7 +23,7 @@ void decode_paquet(struct eth_dev * dev,unsigned char * buf, int taille)
 	if(is_arp(buf+ptr))
 	{
 	    i=((taille_arp(buf+ptr)&0xff00)+0x100);
-	    arp_new(buf+ptr+4+6+6+2);
+	    arp_new(dev,buf+ptr+4+6+6+2);
 	    nb-=i;
 	    ptr+=i;
 	    continue;
@@ -42,7 +42,7 @@ void decode_paquet(struct eth_dev * dev,unsigned char * buf, int taille)
 
 static unsigned char * paquet_tmp;
 
-#define MAX(a,b) (a<b)?a:b
+#define MAX(a,b) ((a<b)?a:b)
 
 int send_paquet(struct eth_dev * dev,unsigned char * buf, int taille, struct adresse_mac mac,unsigned short protocol)
 {
@@ -53,14 +53,17 @@ int send_paquet(struct eth_dev * dev,unsigned char * buf, int taille, struct adr
     memcpy(paquet_tmp, &tmp, sizeof(struct paquet_eternet));
     memcpy(paquet_tmp + sizeof(struct paquet_eternet), buf, MAX(taille, 1500));
 
+    dev->write(dev,MAX(taille, 1500)+sizeof(struct paquet_eternet),paquet_tmp);
+    
     return MAX(taille, 1500);
 }
 
 struct eth_dev device_ne2k;
+struct ip_dev device_ip;
 
 int init_net()
 {
-    paquet_tmp = kalloc(1600);
+    paquet_tmp = (unsigned char *) kalloc(1600);
     
     device_ne2k.iobase = 0x280;
     device_ne2k.irq = 9;
@@ -78,8 +81,14 @@ int init_net()
     }
     
     init_ne2k(&device_ne2k);
+
+    device_ne2k.ip = &device_ip;
+    device_ip.eth = &device_ne2k;
+
+    device_ip.ip = get_ip_int(10,0,0,2);
     
-    testnet(&device_ne2k);
+//    testnet(&device_ne2k);
+//   while(1);
     
     return 0;
     
