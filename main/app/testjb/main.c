@@ -19,7 +19,6 @@ int main()
   struct paquet_udp * paquet = malloc(sizeof(struct paquet_udp) + 0x1000);
 
 
-  *p=2;
   
   write(1,buffer,strlen(buffer));
   

@@ -83,8 +83,8 @@ int special(char a)
 	return 1;
     }
 
-    if(ctrl && alt && min[a]=='0') __debug=0;
-    if(ctrl && alt && min[a]=='1') __debug=1;
+    if(ctrl && alt && min[(int)a]=='0') __debug=0;
+    if(ctrl && alt && min[(int)a]=='1') __debug=1;
 
     switch (ua)
     {
