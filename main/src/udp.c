@@ -2,6 +2,7 @@
 #include <process.h>
 #include <udp.h>
 #include <stdio.h>
+#include <string.h>
 
 static unsigned short cksum(unsigned short * addr, int len)
 {

@@ -1,5 +1,6 @@
 #include <ip.h>
 #include <net.h>
+#include <string.h>
 
 unsigned short res_to_intel(unsigned short taille)
 {

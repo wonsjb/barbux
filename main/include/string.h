@@ -1,3 +1,6 @@
+#ifndef __BARBUX_STRING_FILE
+#define __BARBUX_STRING_FILE
+
 static inline int strcpy(char * a,char * b)
 {
     int i=0;
@@ -55,3 +58,16 @@ static inline int strncmp(char * a,char * b,int n)
 
     return 0;
 }
+
+
+static inline int memcpy(char * dest, char * src, int nb)
+{
+    int i;
+    for(i=0;i<nb;i++)
+    {
+        dest[i]=src[i];
+    }
+    return i;
+}
+
+#endif

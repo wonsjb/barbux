@@ -138,7 +138,7 @@ void init_console()
     Console->echo = 0;
 }
 
-static int get_first_libre(console ** prevnew)
+static int get_first_libre_console(console ** prevnew)
 {
     console * c;
     int i=1;
@@ -160,7 +160,7 @@ int add_console()
     console * curr;
     console * prev;
     console * suiv;
-    i=get_first_libre(&prev);
+    i=get_first_libre_console(&prev);
     suiv=prev->suiv;
     curr=(console*)kalloc(sizeof(console));
     curr->x=1;

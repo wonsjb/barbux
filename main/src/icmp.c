@@ -1,4 +1,5 @@
 #include<ip.h>
+#include <string.h>
 
 static unsigned short cksum(unsigned short * addr, int len) 
 { 

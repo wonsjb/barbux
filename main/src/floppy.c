@@ -6,6 +6,7 @@
 #include <string.h>
 #include <devfs.h>
 #include <console.h>
+#include <kalloc.h>
 /* globals */
 //static IrqSave oldirq6;
 //static IrqSave oldint1c;
@@ -428,6 +429,7 @@ int floppy_close(struct fichier * fich)
     p=fich->data;
     p->fichier[fich->nb]=NULL;
     kfree(fich);
+    return 0;
 }
  
 int floppy_open(int param, struct process * p,int type)
@@ -461,7 +463,7 @@ int floppy_open(int param, struct process * p,int type)
  */
 BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read,struct process * p)
 {
-   int head,track,sector,tries,i;
+   int head,track,sector,tries;
 
 //   printk("read ... %d\n",current->pid);
    device1.to_wake=current;
@@ -745,27 +747,29 @@ int format_floppy()
 int read_floppy(char * buff,int sector,int nb)
 {
     int i;
-    DrvGeom geometry;
+    //DrvGeom geometry;
     for(i=0;i<nb;i++) read_block(sector+i,buff+512*i);
     motoroff();
     outb_p(0x0c,FDC_DOR);  /* turn off floppy motor */
     motor = FALSE;
+    return nb;
 		
 }
 
 int write_floppy(char * buff,int sector,int nb)
 {
     int i;
-    DrvGeom geometry;
+    //DrvGeom geometry;
     for(i=0;i<nb;i++) write_block(sector+i,buff+512*i);
     motoroff();
     outb_p(0x0c,FDC_DOR);  /* turn off floppy motor */
     motor = FALSE;
+    return nb;
 }   
 
 int test_floppy(void)
 {
-   int block,i,c,track;
+   int i;
    BYTE trackbuff[512];
    DrvGeom geometry;
 
@@ -825,7 +829,7 @@ void gestion_disque()
 	    }
 	    case 1:
 	    {
-		int i,j;
+		int i;
 
 		i=open_fat_12(disque_a.p,disque_a.buf,disque_a.param,NULL);
 		

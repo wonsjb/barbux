@@ -3,6 +3,7 @@
 #include <file.h>
 #include <process.h>
 #include <stdio.h>
+#include <string.h>
 
 #define ARP_PROTOCOL 0x0806
 

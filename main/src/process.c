@@ -2,8 +2,10 @@
 #include <process.h>
 #include <memprocess.h>
 #include <stdio.h>
-
+#include <process.h>
+#include <kalloc.h>
 #include <file.h>
+#include <string.h>
 
 #define LATCH (1193180/HZ)
 
@@ -41,16 +43,6 @@ inline void get_cr3(unsigned long cr3)
         __asm__("movl %0,%%eax ;" "movl %%eax,%%cr3" : "=m" (cr3));
 }
 
-
-int memcpy(char * dest, char * src, int nb)
-{
-    int i;
-    for(i=0;i<nb;i++)
-    {
-	dest[i]=src[i];
-    }
-    return i;
-}
 
 void affiche_process(struct process_context *p)
 {

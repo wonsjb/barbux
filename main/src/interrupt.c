@@ -208,11 +208,6 @@ void Floating_Point_Error()
     panic("Floating-Point Error");
 }
 
-void asm_invalid_opcode(void);
-void system_call(void);
-void add_idt(int , void(*)(void));
-void add_idt_user(int , void(*)(void));
-
 static char * video = (char) 0xb8000;
 
 void appel_test()

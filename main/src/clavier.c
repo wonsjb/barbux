@@ -2,6 +2,7 @@
 #include<process.h>
 #include <stdio.h>
 #include <barbux.h>
+#include <console.h>
 
 void clavier();
 
@@ -59,6 +60,10 @@ static char scan_to_ascii(char a)
     {
 	return(maj[ua]);
     }
+    if(!shift && !ctrl && alt && make)
+    {
+	return(altg[ua]);
+    }
     return -1;
 
 }
@@ -93,7 +98,7 @@ int special(char a)
     return 1;
 }
     
-static struct process * asker = NULL;
+//static struct process * asker = NULL;
 
 void wait_for_clavier(struct process * ask)
 {

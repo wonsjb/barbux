@@ -4,6 +4,7 @@
 #include <file.h>
 #include <process.h>
 #include <stdio.h>
+#include <string.h>
 
 // Pile des appels IP
 struct demande_ip

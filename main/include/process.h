@@ -167,7 +167,11 @@ extern struct process * init;
 extern volatile unsigned long jiffies;
 
 void wake(int pid);
+void wake_up(struct process * p);
 void get_system_cr3();
+
+void udelay(unsigned long usecs);
+void k_msleep(int msec);
 
 void get_user_cr3();
 

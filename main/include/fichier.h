@@ -9,8 +9,8 @@ struct process;
 
 struct fichier
 {
-    int (*write)(void * src,int nb,struct fichier * fich);
-    int (*read)(void * dest,int nb,struct fichier * fich);
+    int (*write)(char * src,int nb,struct fichier * fich);
+    int (*read)(char * dest,int nb,struct fichier * fich);
     int (*close)(struct fichier * fich);
     int (*ioctl)(int call, void * param,struct fichier * fich);
 //    int (*seek)(int seek,struct fichier * fich);
@@ -28,5 +28,7 @@ struct process;
 
 int create_fichier(struct fichier ** dest,struct process * proc);
 int detruire_fichier(struct fichier ** dest);
+
+int get_first_libre(struct fichier ** dest);
 
 #endif
