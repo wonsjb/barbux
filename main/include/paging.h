@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.1 2004/06/14 08:28:20 rmp91 Exp $ */
+/* $Id: paging.h,v 1.2 2004/06/23 14:38:26 rmp91 Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
@@ -20,8 +20,9 @@ typedef uint32_t pg_entry_t;
 
 /* Allocate virtual page. 0 on success, -1 on error */
 int page_alloc (pg_entry_t **pg_dir, void *virt_page);
-/* Allocates a page, use any virtual address available */
-void *page_alloc_any (pg_entry_t **pg_dir);
+/* Allocates a page, use any virtual address available.
+ * If phys_page != NULL, copy address of physical in  */
+void *page_alloc_any (pg_entry_t **pg_dir, void **phys_page);
 /* Allocates a new page with phys_addr == virt_addr */
 void *page_id_alloc (pg_entry_t **pg_dir);
 /* Free virtual page */
@@ -40,7 +41,10 @@ void *page_share_any (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest
 void page_add_flags (pg_entry_t **pg_dir, void *page, int flags);
 /* Remove flags from page with logical AND */
 void page_rm_flags (pg_entry_t **pg_dir, void *page, int flags);
-
+/* Map a physical at the first free virtual location */
+void *page_map (pg_entry_t **pg_dir, void *page);
+/* Unmap a virtual page. Remove entry but keeps physical page allocated */
+void page_unmap (pg_entry_t **pg_dir, void *page);
 
 /* ASM func */
 void pg_table_linear_fill (pg_entry_t *table, void *phys_addr, int flags, int count);
@@ -81,6 +85,8 @@ void pg_table_linear_fill (pg_entry_t *table, void *phys_addr, int flags, int co
 #define PG_TABLE_PAT		(1 << 7)	/* Page table attribute index (Pentium III and above) */
 #define PG_TABLE_GLOBAL		(1 << 8)	/* Global page (Pentium Pro and above) */
 /* Bits 9-11 are available for OS use */
+#define PG_TABLE_ALLOC		(1 << 9)	/* The mm is trying to alloc this page */
+						/* Set before return by page_find_free(). Cleared by page_link () */
 #define PG_TABLE_ADDR		0xfffff000	/* Address bits */
 
 
