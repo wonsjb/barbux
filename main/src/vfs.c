@@ -119,7 +119,9 @@ int vfs_generic_open(struct process * p,char * name,int type,struct vfs_rep * vf
 int vfs_init()
 {
     root = (struct vfs_rep *)kalloc(sizeof(struct vfs_rep));
+    printk("coucou\n");
     root->name = (char *)kalloc(1);
+    printk("coucou2\n");
     root->name[0]='\0';
     root->next = NULL;
     root->pere = NULL;

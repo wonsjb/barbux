@@ -136,6 +136,7 @@ void do_seg_fault(void * addr,unsigned long code,struct process_context ebb)
     printk("Acces fautif : %s\n",((code & 2)==2)?"ecriture":"lecture");
     printk("Acces en mode %s\n",((code & 4)==4)?"user":"superviseur");
     printk("Faute %scausée par le bit reserved\n",((code & 8)==8)?"":"non ");
+    printk("Scheduler : o%s\n",(scheduling==1)?"n":"ff");
     if ((code & 4)==0) kernel_panic();
     reschedule = 1;
     return;

@@ -43,12 +43,13 @@ int kernelc()
     init_clavier();
 
   //  while(1);
-    printk("Montage de / ...\n");
     vfs_init();
+    printk("Montage de / ...\n");
     printk("Montage de /devfs ...\n");
     vfs_mount("/devfs",devfs_mount);
     
-    
+    init_console_drivers();
+
     init_net();
 
     init_hd();
@@ -121,7 +122,7 @@ void shell_lanceur()
     kfree(buf);
     
    
-    current->state=STOPPED; 
+    current->state=MORT; 
     current->ttl=0;
     __asm__("int $0x68");
     while (1); 

@@ -5,6 +5,11 @@
 #define NB_FICHIER 10
 #define BLOCK_FLAG 0x00000001
 
+#define O_RDONLY 0x00000001
+#define O_WRONLY 0x00000002
+
+#define O_RDWR   0x00000003
+
 struct process;
 
 struct fichier
@@ -26,8 +31,8 @@ struct fichier
 
 struct process;
 
-int create_fichier(struct fichier ** dest,struct process * proc);
-int detruire_fichier(struct fichier ** dest);
+int create_fichier(struct process * proc);
+int detruire_fichier(struct process* dest);
 
 int get_first_libre(struct fichier ** dest);
 

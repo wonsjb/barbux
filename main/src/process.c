@@ -17,6 +17,8 @@ int piletss[4096];
 
 int self_sleep;
 
+int scheduling;
+
 struct tss * tss_systeme ;
 
 struct process _init;
@@ -167,7 +169,7 @@ int do_delete_process(int i)
 	tmp->parent->state=RUNNING; 
     tmp->prev->suiv=tmp->suiv;
     tmp->suiv->prev=tmp->prev;
-    detruire_fichier(tmp->fichier);
+    detruire_fichier(tmp);
     if(tmp->pid >= 100)
       {
 	FreeMemProcess(mm_get_cr3(tmp->space), (unsigned int)tmp->meminfo);
@@ -247,8 +249,9 @@ void do_switch_task(struct process_context ebx)
     if (!current->kernel && current->state==SYSTEM_SLEEP && self_sleep == 0) goto fin; // un process user va bientot se coucher, on le laisse faire
  //   text(0,"4");
    
-    
+    scheduling=1; 
     schedule(&ebx);
+    scheduling=0;
 
 //    printk("%x %x \n",inb_p(0x21),inb_p(0xa1));
     
@@ -308,7 +311,7 @@ void create_init()
     init->state=RUNNING;
     init->prev=init;
     init->suiv=init;
-    create_fichier(init->fichier,init);    
+    init->fichier = NULL;    
     init->wait_fils=0;
     init->wait_for_wait=0;
     init->nb_fils=0;
@@ -341,7 +344,7 @@ int kernel_thread(void(*func)(void), void * pile)
     
     p->semaphore = 0;
     p->priority=50;
-    create_fichier(p->fichier,p);    
+    p->fichier = NULL;    
 //    printk("creation de process: pile=%x\n",p->context->esp);
 //    printk("sortie de create_process\n");
     p->wait_fils=0;
@@ -416,7 +419,7 @@ int user_process(void * prog , int taille,int console)
 
     p->console = console;
  
-    create_fichier(p->fichier,p);    
+    create_fichier(p);    
     p->priority=5;
     i=NettoieKernel(&M);
 
@@ -538,7 +541,7 @@ void init_scheduling()
 
 void init_scheduling2()
 {
-    kernel_thread(process_garbage,kalloc(4096*4)+4094*4);
+   // kernel_thread(process_garbage,kalloc(4096*4)+4094*4);
 }
 
 void relatch()

@@ -140,6 +140,64 @@ void init_console()
     Console->echo = 0;
 }
 
+int video_close(struct fichier * file)
+{
+    free_file_descriptor(file);
+    return 0;
+}
+
+int video_ioctl(int call, void * param,struct fichier * fich)
+{
+
+    return 0;
+
+}
+
+int video_open(int param,struct process * p,int type)
+{
+    struct fichier * file;
+    if(param==2) return tty_open(p->console, p,type);
+    file = get_file_descriptor(p);
+    if(file == NULL) return -1;
+    if(param==1)
+    {
+	file->read=NULL;
+	file->write=NULL;
+	file->close=video_close;
+	file->ioctl=video_ioctl;
+	return file->nb;
+    } 
+    return -1;
+}
+
+int tty_open(int param,struct process * p,int type)
+{
+    struct fichier * file;
+    file = get_file_descriptor(p);
+    if(type & O_RDONLY != 0) 
+    {
+	file->read = user_console_read;
+    } else file->read = NULL;
+    if(type & O_WRONLY != 0)
+    {
+	file->write = user_console_write;
+    } else file->write = NULL;
+    file->ioctl = user_console_ioctl;
+    file->close = user_console_close;
+    file->data = get_console(param);
+    file->block = 1;
+    file->timeout = 0;
+
+    return file->nb;
+}
+
+int init_console_drivers()
+{
+    devfs_register("video",video_open,1);
+    devfs_register("tty",video_open,2);
+    devfs_register("tty0",tty_open,0);
+}
+
 static int get_first_libre_console(console ** prevnew)
 {
     console * c;
@@ -159,6 +217,7 @@ static int get_first_libre_console(console ** prevnew)
 int add_console()
 {
     int i;
+    char buf[50];
     console * curr;
     console * prev;
     console * suiv;
@@ -182,6 +241,8 @@ int add_console()
     suiv->prev=curr;
     curr->echo=0;
     clear_console(i);
+    sprintf(buf,"tty%d",i);
+    devfs_register(buf,tty_open,i);
     return i;
 }
 
@@ -465,6 +526,12 @@ int user_console_ioctl(int call, void * param,struct fichier * fich)
 	    break;
     }
     
+    return 0;
+}
+
+int user_console_close(struct fichier * fich)
+{
+    free_file_descriptor(fich);
     return 0;
 }
 

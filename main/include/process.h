@@ -121,7 +121,7 @@ struct process
     unsigned long tts;
     int console;
     void * meminfo;
-    struct fichier * fichier[NB_FICHIER];
+    struct fichier ** fichier;
     int semaphore;
     void (*vengence)(void);
     struct process * parent;
@@ -167,6 +167,7 @@ extern struct process _init;
 extern struct process * current;
 extern struct process * init;
 extern volatile unsigned long jiffies;
+extern int scheduling;
 
 void wake(int pid);
 void wake_up(struct process * p);

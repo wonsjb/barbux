@@ -43,4 +43,10 @@ void init_console();
 void init_clavier();
 int set_console_xy(int i,int x,int y);
 
+int user_console_read(char * buffer,int nb,struct fichier * fich);
+int user_console_write(char * buffer,int nb,struct fichier * fich);
+int user_console_ioctl(int call,void * param,struct fichier * fich);
+int user_console_close(struct fichier * fich);
+
+
 #endif
