@@ -100,11 +100,12 @@ struct Space * mm_create_space(int max_section)
   return s;
 }
 
-void mm_delete_space(struct Space * uspace)
+int mm_delete_space(struct Space * uspace)
 {
   kpage_free(uspace->cr3, 0);
   kpage_free(uspace->cr3 + 0x1000, 0);
   kfree(uspace);
+  return 0;
 }
 
 // Add a section to the space

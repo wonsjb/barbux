@@ -8,6 +8,9 @@
 #include <mem.h>
 #include <string.h>
 #include <memzone.h>
+#include <socket.h>
+#include <console.h>
+
 #define SYSTEM 3
 int process_en_attente;
 
@@ -35,7 +38,7 @@ int do_sleep(unsigned long time)
     current->ttl = 0;
     get_user_cr3();
     reschedule=1;
-    
+    return 0;    
 }
 
 int do_usleep(unsigned long time)
@@ -51,6 +54,7 @@ int do_usleep(unsigned long time)
     current->ttl = 0;
     get_user_cr3();
     reschedule=1;
+    return 0;
 }
 
 int do_putchar(char ch)
@@ -62,6 +66,7 @@ int do_putchar(char ch)
     putchar(current->console,ch);
     SYSEND; 
     get_user_cr3();
+    return 0;
 }
 
 char do_getchar(int block)
@@ -78,7 +83,7 @@ char do_getchar(int block)
 	process_en_attente = 1;
 	current->state=STOPPED;
 	current->ttl = 0;
-	wait_for_clavier(current);
+	//wait_for_clavier(current);
 	SYSEND;
 	get_user_cr3();
 	return 2; // on rexecute le getchar quand le buffer n'est plus vide
@@ -101,6 +106,7 @@ int do_geterreur(char * dest)
     get_user_cr3();
     
     get_erreur(dest,pid);
+    return 0;
 }
 
 int do_console_create()
@@ -128,7 +134,6 @@ int do_console_destroy(int console)
 int do_exec(char * file,int console,int block)
 {
     int i;
-    struct process * gest;
     
     strncpy(buffer_name,file,250);
     get_system_cr3();
@@ -265,10 +270,12 @@ int do_addpriority(int incr)
 	return -1;
     }
     get_user_cr3();
+    return 0;
 }
 
 int do_mount(int mount)
 {
+    return 0;
 }
 
 int do_socket(int type, unsigned short port)
@@ -291,7 +298,6 @@ int do_socket(int type, unsigned short port)
 int do_open(char * file, int type)
 {
     int i;
-    struct process * gest;
     
     strncpy(buffer_name,file,250);
     get_system_cr3();
@@ -492,6 +498,7 @@ int do_close(int fd)
 
 int do_pipe(int uid)
 {
+    return -1;
 }
 
 void * do_page_alloc(void * dest)
@@ -499,7 +506,7 @@ void * do_page_alloc(void * dest)
   void * addr;
   get_system_cr3();
     SYSENTRY;
-  addr = kpage_alloc(dest, mm_get_cr3(current->space));
+  addr = (void*) kpage_alloc(dest, mm_get_cr3(current->space));
   get_user_cr3();
   return addr;
 }
@@ -517,6 +524,7 @@ void * do_page_partage(int clef,void * dest)
   get_system_cr3();
   printk("Non implémenté pour le moment... Désolé");
   get_user_cr3();
+  return NULL;
 }
 
 int do_gettime(void)
@@ -574,8 +582,16 @@ int do_V(struct semaphore * s)
 int do_fcntl(int fd,int cmd)
 {
     get_system_cr3();
-    if(fd<0 || fd > (NB_FICHIER-1)) return -2;
-    if(current->fichier[fd] == NULL) return -2;
+    if(fd<0 || fd > (NB_FICHIER-1)) 
+    {
+	get_user_cr3();
+	return -2;
+    }
+    if(current->fichier[fd] == NULL) 
+    {
+	get_user_cr3();
+	return -2;
+    }
     
     if(cmd & BLOCK_FLAG)
     {
@@ -585,6 +601,8 @@ int do_fcntl(int fd,int cmd)
     {
 	current->fichier[fd]->block = 0;
     }
+    get_user_cr3();
+    return 0;
 }
 
 int do_file()
@@ -724,6 +742,8 @@ int do_wait(int bloc)
 	get_user_cr3();
 	return i;
     }
+    get_user_cr3();
+    return -1;
 }
 
 int do_rawip(int ip, char * data, int length)

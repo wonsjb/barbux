@@ -7,6 +7,7 @@
 #include <file.h>
 #include <string.h>
 #include <console.h>
+#include <memzone.h>
 
 #define LATCH (1193180/HZ)
 
@@ -76,6 +77,7 @@ int get_free_kernel_process(struct process **av)
 	if ((p->pid)==100) return -1;   // plus de place pour un process kernel
 	p=p->suiv;
     }
+    return -1;
 }
 
 int get_free_user_process(struct process **av)

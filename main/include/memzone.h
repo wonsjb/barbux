@@ -14,6 +14,9 @@ struct Space;
 // Create a space. If max_sections = -1, the space is dynamic
 struct Space * mm_create_space(int max_section);
 
+// Destroy a space
+int mm_delete_space(struct Space * space);
+
 // Add a section to the space
 int mm_add_section(struct Space * uspace, void * base, int size);
 

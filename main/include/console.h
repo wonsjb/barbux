@@ -41,5 +41,6 @@ void clear(void);
 void init_console();
 
 void init_clavier();
+int set_console_xy(int i,int x,int y);
 
 #endif

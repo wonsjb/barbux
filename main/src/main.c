@@ -87,8 +87,7 @@ void kernel_panic()
 
 void panic(char * s)
 {
-    printk(s);
-    printk("\n");
+    printk("Kernel panic : %s\n",s);
     for(;;);
 }
 //static char buffer[101];

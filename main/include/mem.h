@@ -16,3 +16,5 @@ unsigned int kpage_partage(void * entry, unsigned long cr3, void * mem);
 int kpartage_free(void * entry, unsigned long cr3);
 
 int FreeMemory(unsigned long cr3, unsigned int meminfo);
+
+int GetUsedMemory();
