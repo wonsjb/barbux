@@ -327,7 +327,7 @@ int do_open(char * file, int type)
 //    i=open_fat_12(current,file,type,NULL);
     i=vfs_open(current,buffer_name,type);
     
-//  printk("fin .. \n");
+//  printk("fin ... %d\n",i);
     SYSEND;
     get_user_cr3();
     return i;
@@ -407,7 +407,7 @@ int do_read(int fd, char * dest,int nb)
 	return 26;
     }
 	
-//    printk("Exit: %d\n", i);
+//    printk("Fin open: %d\n", i);
 
     get_user_cr3();
     return i;
@@ -484,15 +484,27 @@ int do_seek(int fd,int deplac, int mode)
         current->fichier[fd]->pos+=deplac;
     } else if(mode == 3)
     {
-    	printk("Fonctionnalite non disponible\n");
+/*    	printk("Fonctionnalite non disponible\n");
+  	printk("Fonctionnalite reellement mais alors totalement non disponible\n");
+  	printk("Fonctionnalite reellement mais alors totalement non disponible\n");
 //  	printk("Fonctionnalite reellement mais alors totalement non disponible\n");
-//  	printk("Fonctionnalite reellement mais alors totalement non disponible\n");
-//  	printk("Fonctionnalite reellement mais alors totalement non disponible\n");
-	
+*/	
     }
     get_user_cr3();
     return i;
 }
+/*
+int do_seek(int fd,int deplac)
+{
+    int i;
+    get_system_cr3();
+    if(fd<0 || fd > (NB_FICHIER-1)) return -2;
+    if(current->fichier[fd] == NULL) return -2;
+    current->fichier[fd]->pos+=deplac;    
+    get_user_cr3();
+    return i;
+}
+*/
 
 int do_close(int fd)
 {
@@ -813,7 +825,7 @@ int do_ioctl(int fd,int call,void * param)
     
     get_system_cr3();	
     SYSENTRY;
-    
+//    printk("ioctl : %d %d \n",fd,call);
     if(current->fichier[fd] == NULL) 
     {	
 	get_user_cr3();

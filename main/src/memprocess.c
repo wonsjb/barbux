@@ -13,21 +13,24 @@ int CreateMemProcess(MemProc * memProc)
   unsigned long * cr3, * tt;
   // On commence par créer pgtable et ttpage
   // pg_table
-
+//  printk("coucou\n");
   current->space = mm_create_space(3);
   memProc->Out.cr3 = (unsigned int) mm_get_phys_cr3(current->space);
   current->meminfo = (void *) mm_get_phys_meminfo(current->space);
 
+//  printk("coucou2\n");
   e = 0xc0000000;
   
   // Mettons tout ça à 0
   cr3 = (unsigned long *) mm_get_cr3(current->space);
-  tt = (unsigned long *) mm_get_cr3(current->space) + 0x1000;
+  tt = (unsigned long *) mm_get_cr3(current->space) + 0x1000/sizeof(unsigned long);
+//  printk("coucou3 %x %x\n",cr3,tt);
   for(i = 0; i < 1024; i++)
     {
       cr3[i] = 0;
       tt[i] = 0;
     }
+//  printk("coucou4\n");
 
   // On enregistre la zone de code
   memProc->Out.CodeEntry = (void *)e;

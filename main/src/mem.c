@@ -505,7 +505,7 @@ void e820_map_init (void)
 	minfo.highmem = data->e801_high_sz;
 }
 
-void print_mem_infos (void)
+/*void print_mem_infos (void)
 {
 	printk ("Memory infos (bytes): low %d, high %d, total %d\n",
 		(int) minfo.lowmem, (int) (minfo.highmem << 6),
@@ -522,5 +522,5 @@ void print_mem_infos (void)
 				minfo.map.entries[i].type
 			);
 	}
-}
+}*/
 

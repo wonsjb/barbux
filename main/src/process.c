@@ -411,8 +411,9 @@ int user_process(void * prog , int taille,int console)
     
     save_current = current;
     current = p;
-
+//printk("ici ...\n");
     CreateMemProcess(&M);
+//printk("et la ...\n");
     
     current = save_current;
     
@@ -427,7 +428,7 @@ int user_process(void * prog , int taille,int console)
     p->pilesave=NULL;
     p->system_context=NULL;
     
-//    printk("process %d : %x\n",p->pid,p);
+ //   printk("process %d : %x\n",p->pid,p);
     p->context->cs=0x23;
     p->context->ss=0x2b;
     p->context->es=0x2b;
@@ -435,7 +436,7 @@ int user_process(void * prog , int taille,int console)
     p->context->ds=0x2b;
     p->context->gs=0x2b;
     p->context->cr3=M.Out.cr3;
-//    printk("Valeur du cr3 : %x \n",M.Out.cr3);
+ //   printk("Valeur du cr3 : %x \n",M.Out.cr3);
     p->context->eip=0x1000000;
     p->context->esp=0x10009ffc; 
     p->semaphore = 0;

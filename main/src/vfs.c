@@ -407,10 +407,7 @@ int vfs_open(struct process * p,char * name,int type)
     tmp = vfs_get_rep(name,root);
     i=vfs_get_chaine_taille(name,root);
 //    printk("get: %s %x\n",name+i,tmp->open);
-    tmp->open(p,name+i,type,tmp);
-
-    /* FIXME: unused return value */
-    return 0;
+    return tmp->open(p,name+i,type,tmp);
 }
 
 int vfs_exec(struct process * p,char * name,int console,int block)

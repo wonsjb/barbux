@@ -107,7 +107,7 @@ static struct arp_entry * get_by_ip(unsigned int ip)
     for(i=0;i<taille_table;i++)
     {
 	ptr = &table_arp[i];
-	if(ptr->ip = ip) return ptr;
+	if(ptr->ip == ip) return ptr;
     }
     return NULL;
 }

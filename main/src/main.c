@@ -33,7 +33,7 @@ int kernelc()
     init_console();
     printk(BARBUX_BANNER);
 
-    print_mem_infos ();
+//    print_mem_infos ();
 
     init_interrupt(); 
     init_scheduling();
@@ -111,18 +111,22 @@ void shell_lanceur()
     printk("Montage de /floppy ...\n");
     vfs_mount("/floppy",fat12_mount);
 	
-    printk("recherche du shell...");
+    printk("recherche de init...");
     i=openf("/init",&Init, 1);
     if(i==1) printk("OK\n");
     else printk("ECHEC (code %d)\n",i);
 
     buf = kalloc(Init->f12.taille);
     
-    printk("lecture du shell (%doctets)...\n",Init->f12.taille);
+    printk("lecture de init (%doctets)...\n",Init->f12.taille);
     
+//    printk("hello1\n");
     i=readf(Init,buf,Init->f12.taille);
+//    printk("hello2\n");
+    
 
     user_process(buf,Init->f12.taille,0);
+//    printk("hello3\n");
    
     closef(&Init);
 

@@ -1066,7 +1066,7 @@ int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
     p->fichier[i]=kalloc(sizeof(struct fichier));
     p->fichier[i]->nb=i;
 
-    //printk("open !!! %s\n",name);
+//    printk("open !!! %s\n",name);
     if(vfs==NULL)
     {
 	get_cr3(p->context->cr3);
@@ -1075,7 +1075,7 @@ int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
 	j=openf(bu,(Vortex **) &(p->fichier[i]->data), param);
     } else j=openf(name,(Vortex **) &(p->fichier[i]->data), param);
 
-    //printk("openf a dit %d!!!\n",j);
+//    printk("openf a dit %d!!!\n",j);
 
     if(j<0)
     {
