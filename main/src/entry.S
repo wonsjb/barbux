@@ -453,6 +453,7 @@ system_calls:
     .long do_setxy
     .long do_getconsole
     .long do_wait			/* 35 */
+    .long do_rawip
 fin_system_calls:
 
 

@@ -649,4 +649,14 @@ int do_wait(int bloc)
 	return i;
     }
 }
-	
+
+int do_rawip(int ip, char * data, int length)
+{
+  if(current->uid == 0)
+    {
+      // Ajout du paquet à la liste
+      printk("Ecriture du paquet\n");
+      return length;
+    }
+  return 0;
+}

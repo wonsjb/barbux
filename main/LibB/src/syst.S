@@ -37,7 +37,8 @@
 .global sys_setxy
 .global sys_getconsole
 .global sys_wait
-		
+.global sys_netraw
+			
 	SYSCALL(0, sys_sleep, 1)
 	SYSCALL(1, sys_usleep, 1)
 	SYSCALL(2, sys_getchar, 1)
@@ -74,5 +75,5 @@
 	SYSCALL(33, sys_setxy, 2)
 	SYSCALL(34, sys_getconsole, 0)
 	SYSCALL(35, sys_wait, 1)
-
+	SYSCALL(36, sys_netraw, 3)
 	
