@@ -90,12 +90,53 @@ unsigned int ip_str_to_int(unsigned char * ip)
     return i;
 }
 
-int ip_new(struct ip_dev * dev, unsigned char* buf)
+int is_attached(struct eth_dev * dev,int ip)
+{
+    // TODO:gerer les multiple ip par eth
+    if (dev->ip->ip == ip) return 1;
+    else return 0;
+}
+
+struct ip_dev * get_device(struct eth_dev * dev,int ip)
+{
+    return dev->ip;
+}
+    
+int add_dev_to_ip(struct eth_dev * hdev,struct ip_dev * idev)
+{
+    hdev->ip = idev;
+    idev->eth = hdev;
+    return 0;
+}
+
+struct ip_dev * ip_create(int ip)
+{
+    struct ip_dev * dev;
+    dev=(struct ip_dev*) kalloc(sizeof(struct ip_dev));
+    dev->ip=ip;
+    return dev;
+}
+
+int ip_destroy(struct ip_dev * device)
+{
+    kfree(device);
+    return 0;
+}
+
+int routage_ip(unsigned char * buf, struct eth_dev * hdev)
+{
+    return 0;
+}
+
+int ip_new(struct eth_dev * hdev, unsigned char* buf)
 {
     unsigned short taille;
     unsigned short taille_ip;
     unsigned short csav, csap;
     struct paquet_ip * buf_ip = (struct paquet_ip *)buf;
+    int ip_source;
+    struct ip_dev * dev;
+    ip_source = buf_ip->ip_source;
     printk("paquet ip\n");
 
     taille = res_to_intel(buf_ip->lg_totale);
@@ -111,19 +152,25 @@ int ip_new(struct ip_dev * dev, unsigned char* buf)
 
 // printk("checksum reçut :%x  calculé :%x longueur:%d\n",csav,csap,taille_ip);
 // printk("%x %x %d\n",buf_ip->lg_entete,buf_ip->version,sizeof(struct paquet_ip));
-    
-    switch(buf_ip->protocole)
+    if(is_attached(hdev,ip_source)==1)
     {
-	case ICMP_PROTOCOL:
-	    new_icmp(buf + taille_ip*4, taille - taille_ip, dev, buf_ip->ip_source);
+	dev=get_device(hdev,ip_source);
+        switch(buf_ip->protocole)
+	{
+	    case ICMP_PROTOCOL:
+		new_icmp(buf + taille_ip*4, taille - taille_ip, dev, buf_ip->ip_source);
 	    break;
-	case TCP_PROTOCOL:
-	    new_tcp(buf + taille_ip*4, taille - taille_ip*4);
+	    case TCP_PROTOCOL:
+		new_tcp(buf + taille_ip*4, taille - taille_ip*4);
 	    break;
-	case UDP_PROTOCOL:
-	    new_udp(buf + taille_ip*4, taille - taille_ip*4);
+	    case UDP_PROTOCOL:
+		new_udp(buf + taille_ip*4, taille - taille_ip*4);
 	    break;
-    }			
+	}
+    } else
+    {
+	routage_ip(buf,hdev);
+    }
     return 0;
 }
 

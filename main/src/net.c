@@ -70,7 +70,7 @@ unsigned char * get_net_buffer()
 }
 
 struct eth_dev device_ne2k;
-struct ip_dev device_ip;
+//struct ip_dev device_ip;
 
 int init_net()
 {
@@ -94,10 +94,10 @@ int init_net()
     
     init_ne2k(&device_ne2k);
 
-    device_ne2k.ip = &device_ip;
-    device_ip.eth = &device_ne2k;
+//   device_ne2k.ip = &device_ip;
+//    device_ip.eth = &device_ne2k;
 
-    device_ip.ip = get_ip_int(10,0,0,2);
+    add_dev_to_ip(&device_ne2k,ip_create(get_ip_int(10,0,0,2)));
     
     //testnet(&device_ne2k);
 //   while(1);
