@@ -137,18 +137,24 @@ int add_dev_to_ip(struct eth_dev * hdev,struct ip_dev * idev)
 
 static struct ip_dev * _vil_hack;
 
-struct ip_dev * get_ip_dev()
+struct ip_dev * get_ip_dev(unsigned int ip)
 {
+    //TODO : regarder dans la liste des interfaces reseaux, laquelle corespond à l'ip
     return _vil_hack;
 }
 
-struct ip_dev * ip_create(int ip, char * name)
+struct ip_dev * ip_create(unsigned int ip, char * name)
 {
     struct ip_dev * dev;
     dev=(struct ip_dev*) kalloc(sizeof(struct ip_dev));
     dev->ip=ip;
     strncpy(dev->name,name,49);
-    _vil_hack=dev;
+    // Vil Hack
+    if(ip!=get_ip_int(127,0,0,1))
+    {
+	_vil_hack=dev;
+//	printk("vil hack\n");
+    }
     return dev;
 }
 

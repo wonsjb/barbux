@@ -9,7 +9,7 @@
 #define TCP_CLIENT 11
 #define TCP_SERVEUR 12
 
-int socket_create(int type, struct ip_dev * ip);
+int socket_create(int type, unsigned short port);
 
 #endif
 

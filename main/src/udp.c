@@ -280,7 +280,7 @@ int write_udp(char * dest, int nb, struct fichier * fich)
 
 //    add_to_ip(sock->request->dev,nb,buffer, UDP_PROTOCOL, ip);
   
-    send_over_ip(sock->request->dev,nb,buffer, UDP_PROTOCOL, ip);
+    send_over_ip(get_ip_dev(ip),nb,buffer, UDP_PROTOCOL, ip);
 //    kfree(buffer);
     
 }
@@ -317,7 +317,7 @@ int ioctl_udp(int call, void * param,struct fichier * fich)
     }*/
 }
 
-int open_sock_udp(struct fichier * fich,struct ip_dev * ip)
+int open_sock_udp(struct fichier * fich,unsigned short port)
 {
     struct udp_socket * sock;
     struct udp_request * req;
@@ -330,8 +330,8 @@ int open_sock_udp(struct fichier * fich,struct ip_dev * ip)
     sock->file_udp = creer_file(ONE_READ,0);
     fich->data = sock;
     req = (struct udp_request *) kalloc(sizeof(struct udp_request));
-    req->port=0;
-    req->dev=ip;
+    req->port=port;
+    req->dev=NULL;
     req->sock = sock;
     sock->request=req;
     sock->buffer=kalloc(0x10000);
