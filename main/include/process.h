@@ -90,14 +90,27 @@ struct process_context
     int esp;
     int ss;
 };
-                           
+
+struct procmem
+{
+    void * code;
+    void * data;
+    void * constdata;
+    void * env;
+    void * pile;
+};
+
+                          
 
 struct process
 {
+    int systeme;
+    int kernel;
     int pid;
     int uid;
     int priority;
     struct process_context * context;
+    struct process_context * system_context;
     struct process * prev;
     struct process * suiv;
     int state;
@@ -111,7 +124,11 @@ struct process
     void (*vengence)(void);
     struct process * parent;
     int signal_parent;
+    struct procmem implant;
+    void * pilesys;
+    void * pilesave;
 };
+
 
 struct procinfo
 {
@@ -128,6 +145,8 @@ struct procinfo
 #define SLEEPING 2
 #define SYSTEM 3
 #define MORT 4
+#define SYSTEM_SLEEP 5
+#define SYSTEM_WAKE 6
 
 extern int * pilesys;
 extern struct tss * tss_systeme ;

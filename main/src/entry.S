@@ -112,8 +112,8 @@ switch_task_2:
     
     movl current, %eax
     movl (%eax),%ebx
-    cmpl $100,%ebx
-    jge suite
+    cmpl $0,%ebx
+    je suite       // on va a suite en cas de process user
 
     popl %ebx
     popl %eax
@@ -150,8 +150,8 @@ switch_task_2:
   
     movl current, %eax
     movl (%eax),%ebx
-    cmpl $100,%ebx
-    jl suite11
+    cmpl $1,%ebx
+    je suite11     //; on va a suite11 pour les process systemes
 
     
     jmp suite12
@@ -197,8 +197,8 @@ suite:
   
     movl current, %eax
     movl (%eax),%ebx
-    cmpl $100,%ebx
-    jl suite11 
+    cmpl $1,%ebx      
+    je suite11          // ; on va a suite11 pour les process kernel
   
 suite12:    
     

@@ -123,6 +123,7 @@ void do_seg_fault(void * addr,unsigned long code,struct process_context ebb)
 {
     get_system_cr3();
     printk("Erreur de segmentation,process numero %d killed\n",current->pid);
+    printk("Processus %s\n",(current->systeme==1)?"systeme":"user");
     printk("pile = %x \n",getpile(2));
     current->state=MORT;
     current->ttl=0;

@@ -124,6 +124,8 @@ struct process * create_process(int kernel)
     tmp->prev=av->prev;
     av->prev=tmp;
     tmp->prev->suiv=tmp;
+    tmp->systeme=kernel;
+    tmp->kernel=kernel;
 //    printk("creation de %d %x %x %x\n",i,tmp->prev,tmp,tmp->suiv);
     return tmp;
 }
@@ -226,7 +228,7 @@ static void init_tss()
 {
     
     tss_systeme = (struct tss *) 0x10000;
-    tss_systeme->esp0=0x80000;//((int)&piletss[0])+4092;
+    tss_systeme->esp0=((int)&piletss[0])+4092;
     tss_systeme->ss0=0x18;
     __asm__("movw $0x30,%ax ; ltr %ax;");
     
@@ -242,6 +244,7 @@ void create_init()
     init->priority=1;
     init->time=0;
     init->ttl=1;
+    init->systeme=1;
     init->semaphore=0;
     init->state=RUNNING;
     init->prev=init;
@@ -310,6 +313,15 @@ int user_process(void * prog , int taille,int console)
     current = save_current;
     
     memcpy(M.Out.CodeEntry,prog,taille);
+   
+    p->implant.code=(void*)0x1000000;
+    p->implant.data=(void*)0x2000000;
+    p->implant.constdata=(void*)0x2000000;
+    p->implant.pile=(void*)0x10000000;
+    p->implant.env=(void*)0x11000000; 
+    
+    p->pilesave=NULL;
+    p->system_context=NULL;
     
 //    printk("process %d : %x\n",p->pid,p);
     p->context->cs=0x23;
@@ -336,7 +348,38 @@ int user_process(void * prog , int taille,int console)
     return p->pid;
 }
 
+void go_to_sleep()
+{
+    register int i;
+    if(current->pilesave==NULL)
+    {
+	current->pilesave=kalloc(1024*sizeof(int));
+    }
+    memcpy(current->pilesave,piletss,1024*sizeof(int));
+    if(current->system_context==NULL)
+    {
+	current->system_context=kalloc(sizeof(struct process_context));
+    }
+    memcpy(current->system_context, current->context ,sizeof(struct process_context));
+
+    current->systeme = 1;
+    current->state = SYSTEM_SLEEP;
+    __asm__("int $0x68");  // c'est ici que le process s'endors
     
+    for(i=0;i<1024;i++)  // ici, on c'est fait réveillé
+    {
+	((int *)piletss)[i]=((int*)current->pilesave)[i];
+    }
+
+    memcpy(current->context, current->system_context, sizeof(struct process_context));
+    current->systeme = 0; 
+
+    
+
+    
+    
+}
+
 void init_scheduling()
 {
     pilesys = _pilesys + 1023;
