@@ -6,7 +6,7 @@ INCREP = ./include/
 
 AS86FLAGS = 
 OPTAFLAGS = 
-OPTCFLAGS =  
+OPTCFLAGS = -fno-builtin 
 LINKFLAGS = -m elf_i386 -Ttext 0x10200 -N -e stext 
 
 

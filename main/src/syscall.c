@@ -249,12 +249,15 @@ int do_open(char * file, int type)
 int do_read(int fd, char * dest,int nb)
 {
     int i;
+    
+    
     if(fd<0 || fd > (NB_FICHIER-1)) 
     {
 	return -2;
     }
     
     get_system_cr3();	
+//    printk("entree dans read %d,%x,%d \n",fd,dest,nb);
     if(current->fichier[fd] == NULL) 
     {	
 	get_user_cr3();
@@ -274,6 +277,7 @@ int do_read(int fd, char * dest,int nb)
     }
     if(i==-4 && current->fichier[fd]->block==1)
     {
+//	printk("disk occupe ...\n");
 	current->ttl=0;
 	process_en_attente=1;
 	current->state=RUNNING;
@@ -289,7 +293,7 @@ int do_read(int fd, char * dest,int nb)
 	return 26;
     }
 	
-    printk("Exit: %d\n", i);
+//    printk("Exit: %d\n", i);
 
     get_user_cr3();
     return i;
@@ -475,6 +479,7 @@ int do_file()
 {
     int i;
     get_system_cr3();
+//    printk("fin d'appel systeme disque\n");
     disque_a.used=0;
     i=disque_a.retour;
     get_user_cr3();

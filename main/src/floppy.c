@@ -710,7 +710,7 @@ void gestion_disque()
 	    {
 		int i=0,j;
 		char * b;
-		//printk("demande de read...\n");
+//		printk("demande de read...\n");
 
 		while(i<disque_a.nb)
 		{
@@ -725,7 +725,8 @@ void gestion_disque()
 		    
 		    // printk("lecture de %d octet vers %x\n",j,b) ;
 		}
-		
+	
+//		printk("fin de demande de read...\n");
 		disque_a.retour=i;
 		disque_a.p->state=SYSTEM;
 		break;
@@ -766,6 +767,7 @@ void gestion_disque()
 		int * p;
 		Vortex * newp;
 		struct process * proc;
+                //printk("demande de exec...\n");
                 
 		get_cr3(disque_a.p->context->cr3);
                 strncpy(bu,disque_a.buf,255);

@@ -1,4 +1,4 @@
-FLAGS = -O2 -W
+FLAGS = -O2 -W -fno-builtin
 
 
 all: obj/console.o obj/file.o obj/mem.o obj/misc.o obj/process.o obj/syst.o obj/string.o obj/vsprintf.o obj/malloc.o libbbz2

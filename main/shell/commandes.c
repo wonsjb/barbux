@@ -231,6 +231,7 @@ void ccd(char * com)
 	      int Nombre = 0;
 	      while(readf(f, (char *)&f12, sizeof(f12)) >= 1)
 		{
+		    
 		    // On prépare la ligne d'affichage
 		  if(stringncmp(f12.nom, param, 255))
 		    {
@@ -238,6 +239,7 @@ void ccd(char * com)
 		      if(f12.attributs&0x10)
 			{
 			  // C'est bien une directory, on change, après avoir vérifié la présence d'un /
+			    
 			  if(CurDir[strlen(CurDir)-1] != '/')
 			    {
 			      stringcat(CurDir, "/");

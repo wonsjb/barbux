@@ -757,7 +757,7 @@ int read_fat_12(void * dest, int nb, int fd)
     disque_a.buf=dest;
     disque_a.fd=fd;
     disque_a.nb=nb;
-
+//    printk("read_fat_12!!!\n");
         gest = get_process(pid_gestion_disque); //
 	wake_up(gest);      			// Reveil du process de d7  
     
