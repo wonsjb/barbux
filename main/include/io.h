@@ -3,6 +3,8 @@
 #define outb(value,port) \
 __asm__ ("outb %%al,%%dx"::"a" (value),"d" (port))
 
+#define outw(value,port) \
+__asm__ ("outw %%ax,%%dx"::"a" (value),"d" (port))
 
 #define inb(port) ({ \
 unsigned char _v; \
@@ -11,7 +13,7 @@ _v; \
 })
 
 #define inw(port) ({ \
-unsigned char _v; \
+unsigned short _v; \
 __asm__ volatile ("inw %%dx,%%ax":"=a" (_v):"d" (port)); \
 _v; \
 })

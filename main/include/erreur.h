@@ -1,2 +1,16 @@
+#ifndef __ERRNO_BARBUX_HEADER
+#define __ERRNO_BARBUX_HEADER
+
+
+#define ENOMEM 10
+#define ENOENT 11
+#define EINVAL 12
+#define ENXIO 13
+#define EBUSY 14
+#define EIO 15
+
 void get_erreur(char * dest, int pid);
 void put_erreur(char * dest, int pid);
+
+
+#endif

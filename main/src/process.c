@@ -586,3 +586,27 @@ void k_msleep(int msec)
     
     __asm__("int $0x68");
 }
+
+static unsigned long loops_per_sec = 1 << 12;
+
+void arch_loop_delay(unsigned loop)
+{
+
+  int d0;
+  __asm__ __volatile__("jmp 1f\n"
+                       ".align 16\n"
+                       "1: jmp 2f\n"
+                       ".align 16\n"
+                       "2: decl %0\n"
+                       "jns 2b\n"
+                       :"=&a"(d0)
+                       :"0"(loop));
+}
+
+
+void udelay(unsigned long usecs)
+{
+    return;
+    usecs = (usecs * loops_per_sec) / 1000000;
+    arch_loop_delay(usecs);
+}

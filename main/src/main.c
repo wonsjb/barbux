@@ -45,7 +45,7 @@ int kernelc()
     
     init_net();
 
-    //    init_hd();
+    init_hd();
    
     pid_gestion_disque=kernel_thread(gestion_disque,0x60000);
 
