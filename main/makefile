@@ -14,7 +14,6 @@ LINKFLAGS = -m elf_i386 -Ttext 0x10200 -N -e stext
 all: libb Shell bochs
 
 
-
 libb: 
 	make -C LibB
 
@@ -78,8 +77,8 @@ bochs: $(KERREP)kernelimage
 $(TMPREP)bootblock: $(OBJREP)boot
 	dd if=$(OBJREP)boot of=$(TMPREP)bootblock bs=512 conv=sync
 
-$(TMPREP)bootblockold: $(OBJREP)bootold
-	dd if=$(OBJREP)bootold of=$(TMPREP)bootblockold bs=512 conv=sync
+#$(TMPREP)bootblockold: $(OBJREP)bootold
+#	dd if=$(OBJREP)bootold of=$(TMPREP)bootblockold bs=512 conv=sync
 
 $(TMPREP)setupblock: $(OBJREP)setup
 	dd if=$(OBJREP)setup of=$(TMPREP)setupblock bs=512 conv=sync
@@ -177,10 +176,10 @@ $(OBJREP)tcp.o: $(SRCREP)tcp.c
 
 $(OBJREP)udp.o: $(SRCREP)udp.c
 	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)udp.c -o $(OBJREP)udp.o
-		
+
 $(OBJREP)icmp.o: $(SRCREP)icmp.c
 	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)icmp.c -o $(OBJREP)icmp.o
-	
+
 $(OBJREP)file.o: $(SRCREP)file.c
 	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)file.c -o $(OBJREP)file.o
 

@@ -99,7 +99,7 @@ int init_net()
 
     device_ip.ip = get_ip_int(10,0,0,2);
     
-//    testnet(&device_ne2k);
+    //testnet(&device_ne2k);
 //   while(1);
     
     return 0;
