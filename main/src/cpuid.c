@@ -1,0 +1,192 @@
+/* $Id: cpuid.c,v 1.1 2004/07/02 13:02:23 rmp91 Exp $
+ *
+ * CPU Identification routines
+ * 
+ */
+
+#include <types.h>
+#include <cpuid.h>
+#include <barbux.h>
+#include <stdio.h>
+#include <string.h>
+#include <mem.h>
+
+struct cpuinfo cpuinfos;
+void use_cpuid (void);
+
+static const char *features[32] = { "FPU", "VME", "DE", "PSE", "TSC", "MSR", "PAE", "MCE", "CX8", "APIC",
+				NULL, "SEP", "MTRR", "PGE", "MCA", "CMOV", "PAT", "PSE-36", "PSN", "CLFSH",
+				NULL, "DS", "ACPI", "MMX", "FXSR", "SSE", "SSE2", "SS", "HTT", "TM", NULL, "PBE"
+				};
+/*
+static const char *features2[32] = { "SSE3", NULL, NULL, "MONITOR", "DS-CPL", NULL,  NULL, "EIST", "TM2", NULL,
+				"CID", NULL, NULL, NULL, "xPTR", NULL, 
+				};
+*/
+
+static const char *intel_486[] = {
+		"486 DX-25/33", 
+		"486 DX-50", 
+		"486 SX", 
+		"486 DX/2", 
+		"486 SL", 
+		"486 SX/2", 
+		"486 DX/2-WB", 
+		"486 DX/4", 
+		"486 DX/4-WB"
+};
+
+static const char *intel_586[] = {
+		"Pentium 60/66 A-step", 
+		"Pentium 60/66", 
+		"Pentium 75 - 200",
+		"OverDrive PODP5V83", 
+		"Pentium MMX",
+		NULL,
+		NULL,
+		"Mobile Pentium 75 - 200", 
+		"Mobile Pentium MMX"
+};
+
+static const char *intel_686[] = {
+		"Pentium Pro A-step",
+		"Pentium Pro", 
+		NULL,
+		"Pentium II (Klamath)", 
+		"Pentium II (Deschutes)", 
+		"Pentium II (Deschutes)", 
+		"Mobile Pentium II",
+		"Pentium III (Katmai)", 
+		"Pentium III (Coppermine)", 
+		NULL,
+		"Pentium III (Cascades)",
+		"Pentium III (Tualatin)"
+};
+
+static const char *intel_p4[] = {
+		"Pentium 4 (Unknown)",
+		"Pentium 4 (Willamette)",
+		"Pentium 4 (Northwood)",
+		NULL,
+		"Pentium 4 (Foster)",
+		"Pentium 4 (Foster)"
+};
+
+void identify_cpu (void)
+{
+	memset1 (&cpuinfos, 0, sizeof (struct cpuinfo));
+
+	cpuinfos.base_model = cpuid_probe ();
+
+	/* TODO: fill features manualy if no CPUID support */
+	switch (cpuinfos.base_model) {
+		case 1:
+			cpuinfos.vendor_name = "Intel";
+			cpuinfos.model_name = "386";
+			break;
+		
+		case 2:
+			cpuinfos.vendor_name = "Intel";
+			cpuinfos.model_name = "486 w/o CPUID support";
+			break;
+
+		case 3:
+			use_cpuid ();
+			break;
+
+		default:
+			break;
+	}
+}
+
+
+void use_cpuid (void)
+{
+	uint32_t regs[4];
+	uint32_t *p;
+
+	do_cpuid (0x0, regs);
+
+	cpuinfos.max_cpuid = (uint8_t) regs[0];
+
+	p = (uint32_t *) &(cpuinfos.vendor_str);
+	*p++ = regs[1];
+	*p++ = regs[3];
+	*p++ = regs[2];
+
+	if (cpuinfos.max_cpuid >= 1) {
+		do_cpuid (0x1, regs);
+
+		cpuinfos.stepping = regs[0] & 0xf;
+		cpuinfos.model = (regs[0] >> 4) & 0xf;
+		cpuinfos.family = (regs[0] >> 8) & 0xf;
+		cpuinfos.type = (regs[0] >> 12) & 0x3;
+		
+		cpuinfos.features = regs[3];
+		cpuinfos.features2 = regs[2];
+
+		cpuinfos.brand_id = regs[1] & 0xff;
+		cpuinfos.cflush_sz = (regs[1] >> 8) & 0xff;
+		cpuinfos.ht_count = (regs[1] >> 16) & 0xff;
+		cpuinfos.apic_id = (regs[1] >> 24) & 0xff;
+
+		if (!strcmp (cpuinfos.vendor_str, "GenuineIntel")) {
+			cpuinfos.vendor_name = "Intel";
+
+			switch (cpuinfos.family) {
+				case 4:
+					cpuinfos.model_name = intel_486[cpuinfos.model];
+					break;
+				case 5:
+					cpuinfos.model_name = intel_586[cpuinfos.model];
+					break;
+				case 6:
+					cpuinfos.model_name = intel_686[cpuinfos.model];
+					break;
+				case 15:
+					cpuinfos.model_name = intel_p4[cpuinfos.model];
+					break;
+				default:
+					break;
+			};
+		}
+	}
+}
+
+void print_cpuinfo (struct cpuinfo c)
+{
+	printk ("CPU: ");
+	if (c.vendor_name)
+		printk (c.vendor_name);
+	else
+		printk (*(c.vendor_str) ? c.vendor_str : "Unknown Vendor");
+
+	printk (" %s\n", c.model_name ? c.model_name : "Unknown Model");
+
+
+	if (c.base_model == 3) {
+		int i, count;
+		uint32_t val;
+
+		printk ("CPU: Family %d, Model %d, Stepping %d\n", c.family, c.model, c.stepping);
+
+		printk ("CPU: Features: ");
+		for (count = 15, i = 0, val = c.features; i < 32; i++, val >>= 1) {
+			if (!val || !features[i])
+				continue;
+			count += strlen (features[i]);
+
+			if (count >= 80) {
+				printk ("\nCPU: Features: ");
+				count = 15 + strlen (features[i]);
+			}
+			printk (features[i]);
+
+			printk (" ");
+			count++;
+		}
+
+		printk ("\n");
+	}
+}
+

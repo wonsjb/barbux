@@ -33,8 +33,6 @@ void early_printk (const char *fmt, ...);
 
 int kernelc()
 {
-    int model;
-
     current = NULL;
 
     #ifndef NEWMM
@@ -47,17 +45,8 @@ int kernelc()
     init_console();
     printk(BARBUX_BANNER);
 
-    model = cpuid_probe ();
-    switch (model) {
-	case 1:
-	    printk ("CPU: Intel 386\n");
-
-	case 2:
-	    printk ("CPU: Intel 486 w/o CPUID support\n");
-
-	case 3:
-	    printk ("CPU: Intel 486 with CPUID support or higher\n");
-    }
+    identify_cpu ();
+    print_cpuinfo (cpuinfos);
 
     print_mem_infos ();
     

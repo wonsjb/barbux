@@ -9,7 +9,10 @@ OPTAFLAGS = -D__ASSEMBLY__
 OPTCFLAGS = -nostdinc -fno-builtin -Wall -Werror #-fno-zero-initialized-in-bss
 LINKFLAGS = -m elf_i386 -Ttext 0x10400 -N -e stext
 
-SOURCEC = console.c file.c io.c memprocess.c process.c arp.c devfs.c floppy.c ip.c memzone.c udp.c hd.c kalloc.c mutex.c socket.c vfs.c erreur.c lo.c ne2k.c syscall.c video.c fat12.c icmp.c main.c net.c tcp.c vsprintf.c clavier.c fichier.c interrupt.c mem.c pagination.c rbmap.c ext2.c
+SOURCEC = console.c file.c io.c memprocess.c process.c arp.c devfs.c floppy.c ip.c memzone.c
+SOURCEC += udp.c hd.c kalloc.c mutex.c socket.c vfs.c erreur.c lo.c ne2k.c syscall.c video.c
+SOURCEC += fat12.c icmp.c main.c net.c tcp.c vsprintf.c clavier.c fichier.c interrupt.c mem.c
+SOURCEC += pagination.c rbmap.c ext2.c cpuid.o
 SOURCEA = head.S entry.S memset.S debug.S cpuid.S
 
 OBJET = $(SOURCEA:.S=.S.o) $(SOURCEC:.c=.o)
