@@ -1,10 +1,10 @@
-FLAGS = -O2 -W -nostdinc -I../../LibB/include -I../../include -fno-builtin
+FLAGS = -O2 -W -nostdinc -I../../lib/LibB/include -I../../include -fno-builtin
 
 
 all: calcbin
 
 calcbin: start.o main.o calc.lex.o calc.y.o
-	ld -m elf_i386 -Ttext 0x1000000 -N -e stext start.o calc.y.o calc.lex.o main.o ../../LibB/obj/LibB.a  -ll -o main
+	ld -m elf_i386 -Ttext 0x1000000 -N -e stext start.o calc.y.o calc.lex.o main.o ../../lib/LibB/obj/LibB.a  -ll -o main
 	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr main calcbin
 	cp calcbin ..
 

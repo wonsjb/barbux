@@ -1,7 +1,7 @@
 CC=gcc
 LD=ld
-INCLUDE=-nostdinc -I. -I../../LibB/include/ -I../../bcurses/include/
-LIBS=../../LibB/obj/LibB.a ../../bcurses/bcurses.a
+INCLUDE=-nostdinc -I. -I../../lib/LibB/include/ -I../../lib/bcurses/include/
+LIBS=../../lib/LibB/obj/LibB.a ../../lib/bcurses/bcurses.a
 CFLAGS=-W -Wall -Werror -O1 -g -fno-builtin
 LDFLAGS=-m elf_i386 -Ttext 0x1000000 -N -e stext
 OBJECTS=$(patsubst %.c, %.o, $(wildcard *.c))
