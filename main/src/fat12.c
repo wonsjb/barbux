@@ -141,7 +141,9 @@ int openf(char * nom,Vortex ** vort, int type)
       return -2;
     }
 
-  if(strncomp(nom, "/", 2))
+  while(*nom == '/') nom++;
+
+  if(*nom == '\0')
     {
       // Dans ce cas, le fichier est "/", c'est donc la rootdir.
       (*vort)->typefichier = 0;
@@ -165,11 +167,10 @@ int openf(char * nom,Vortex ** vort, int type)
 	  while((recnom[c] == '/')&&(c > 0)) c--;
 	  recnom[c+1] = '\0';
 	}
-      if(c == 0)
+      if(c <= 0)
 	{
 	  // On est à la fin
-	  recnom[0] = '/';
-	  recnom[1] = '\0';
+	  recnom[0] = '\0';
 	}
       // On ouvre le fichier précédent
       numfile = openf(recnom,&fprec, 1);
@@ -243,6 +244,7 @@ int readf(Vortex * nf, char * data, int nb)
 	  int out;
 	  unsigned char entry[32];
 	  fichier12 f12;
+	  f12.lfn = 0;
 	  vfs_fichier * vfsf = data;
 	  do
 	    {
