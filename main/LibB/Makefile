@@ -48,4 +48,4 @@ obj/stdlib.o : src/stdlib.c
 	gcc -c src/stdlib.c -o obj/stdlib.o -Iinclude/ ${FLAGS}
 
 clean:
-	rm obj/* -f
+	rm -f obj/*.o

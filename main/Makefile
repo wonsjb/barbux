@@ -5,8 +5,8 @@ KERREP = ./kernel/
 INCREP = ./include/
 
 AS86FLAGS = 
-OPTAFLAGS = -D__ASSEMBLY__
-OPTCFLAGS = -nostdinc -fno-builtin -Wall -Werror #-fno-zero-initialized-in-bss
+OPTAFLAGS = -D__ASSEMBLY__ -DNEWMM
+OPTCFLAGS = -nostdinc -fno-builtin -Wall -Werror -DNEWMM #-fno-zero-initialized-in-bss
 LINKFLAGS = -m elf_i386 -Ttext 0x10400 -N -e stext
 
 SOURCEC = console.c file.c io.c memprocess.c process.c arp.c devfs.c floppy.c ip.c memzone.c udp.c hd.c kalloc.c mutex.c socket.c vfs.c erreur.c lo.c ne2k.c syscall.c video.c fat12.c icmp.c main.c net.c tcp.c vsprintf.c clavier.c fichier.c interrupt.c mem.c pagination.c rbmap.c
@@ -62,8 +62,8 @@ tarball: clean
 	tar -cjf ../barbux.tar.bz2 ./
 
 clean:
-	rm -f $(KERREP)*
-	rm -f $(OBJREP)*
+	rm -f $(KERREP)kernelimage
+	rm -f $(OBJREP)*.o $(OBJREP)*.a $(OBJREP)boot $(OBJREP)setup $(OBJREP)system $(OBJREP)systemelf
 	rm -f $(TMPREP)d7
 	rm -f $(SRCREP)*.o
 	make -C src/bz2 clean
