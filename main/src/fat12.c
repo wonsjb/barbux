@@ -46,6 +46,8 @@ void getdate(date * d, unsigned short dd);
 int recherchef12(char * s, Vortex * vort, fichier12 * f12);
 unsigned short GetNextSecteur(unsigned short secteur);
 unsigned short GetFreeSecteur();
+int CreateFichier(Vortex * dir, char * nom);
+int Rewind(Vortex * v);
 
 // Recherche dans la liste des fichiers
 int ChercheNumLibre();
@@ -54,6 +56,7 @@ int ChercheNumLibre();
 /* Interface des fonctions utilitaires   */
 /*****************************************/
 void memcopy(void * dest, void * src, int size);
+void memset(void *dest, char s, int size);
 int strncomp(char * str1, char * str2, int n);
 int getnextchar(char c, char * s);
 int getprecchar(char c, char * s);
@@ -123,9 +126,10 @@ int openf(char * nom,Vortex ** vort, int type)
       *vort = NULL;
       return -2;
     }
-  
+
   if(strncomp(nom, "/", 2))
     {
+      // Dans ce cas, le fichier est "/", c'est donc la rootdir.
       (*vort)->typefichier = 0;
       (*vort)->CurSecteur = -1;
       (*vort)->Current = -1;
@@ -163,10 +167,12 @@ int openf(char * nom,Vortex ** vort, int type)
 	  if(type == 2)
 	    {
 	      // On créé une nouvelle entrée, et on bouge de là!!
-	      if(fprec->typefichier == 0)
-		{
-		  // AddRootEntry();
-		}
+	      // On doit créer un fichier dans le répertoire fprec
+	      // Extraction du nom du fichier:
+	      char curnom[255];
+	      Rewind(fprec);
+	      memcopy(curnom, &nom[cf+1], strlen(&nom[cf+1]));
+	      CreateFichier(fprec, curnom);
 	      return 1;
 	    }
 	  else
@@ -360,6 +366,12 @@ void LoadSecteur(Vortex * f, int num)
   f->CurSecteur = num;
 }
 
+void SaveSecteur(Vortex * f, int num)
+{
+  // write_floppy(f->secteur, num, 1);
+  f->Dirty = 0;
+}
+
 void LoadFat(int num)
 {
   int depart;
@@ -391,6 +403,9 @@ int IsFat12()
   return 1; 
 }
 
+// Choppe la prochaine entrée de répertoire
+// 0 => C'est bonnard
+// -1 => Fin du répertoire
 int GetNextEntry(Vortex * f, unsigned char * entry)
 {
   // Est-ce la rootdir?
@@ -405,9 +420,16 @@ int GetNextEntry(Vortex * f, unsigned char * entry)
       // Si Current est au max, on passe au suivant
       if(f->Current >= 512)
 	{
-	  f->CurSecteur++;
-	  LoadSecteur(f, f->CurSecteur);
-	  f->Current = 0;
+	  if(f->CurSecteur >= 32)
+	    {
+	      return -1;
+	    }
+	  else
+	    {      
+	      f->CurSecteur++;
+	      LoadSecteur(f, f->CurSecteur);
+	      f->Current = 0;
+	    }
 	}
       // On lit l'entrée courante
       memcopy(entry, f->secteur + f->Current, 32*sizeof(char));
@@ -422,7 +444,15 @@ int GetNextEntry(Vortex * f, unsigned char * entry)
       // Si Current est au max, on passe au suivant
       if(f->Current >= 512)
 	{
-	  f->CurSecteur = GetNextSecteur(f->CurSecteur - 31) + 31;
+	  int NextCluster;
+	  NextCluster = GetNextSecteur(f->CurSecteur - 31);
+	  if(f->CurSecteur >= 0xff8)
+	    {
+	      // Fin du secteur, c'est foutu
+	      return -1;
+	    }
+	  // Sinon, tout va bien, on continue
+	  f->CurSecteur = NextCluster + 31;
 	  LoadSecteur(f, f->CurSecteur);
 	  f->Current = 0;
 	}
@@ -673,9 +703,83 @@ unsigned short GetFreeSecteur()
   return n;
 }
 
+void CreateEntry(char * fichier, char * nom)
+{
+  memcopy(fichier, nom, 8*sizeof(char));
+  memcopy(&fichier[8], "dat", 3*sizeof(char));
+  memcopy(&fichier[0xb], 0x20, 1*sizeof(char));
+  memset(&fichier[0xc], 0, 20*sizeof(char));
+}
+
+// Codes d'erreur:
+// -1: disque full
+// -2: rootdir full
+int CreateFichier(Vortex * dir, char * nom)
+{
+  // Tout d'abord, ça va être très different selon que l'on soit sur la rootdir ou dans un répertoire.
+  // Gérons la rootdir
+  unsigned char entry[32];
+  char r = 1;
+  while(r == 1)
+    {
+      if(GetNextEntry(dir, entry))
+	{
+	  // Si res = -1, c'est qu'on a plus de place dans la dir. Il faut tester alors le type de dir
+	  if(dir->typefichier == 0)
+	    {
+	      // La rootdir est pleine, rien à faire
+	      return -2;
+	    }
+	  else
+	    {
+	      // Rajouter une entrée dans la directory, et continuer.
+	      int f = GetFreeSecteur();
+	      if(f == 0)
+		{
+		  // Disque plein
+		  return -1;
+		}
+	      else
+		{
+		  // On rajoute le nouveau cluster
+		  AddSecteur(f);
+		}
+	    }
+	}
+      else
+	{
+	  if((entry[0] == 0xe5)||(entry[0] == 0))
+	    {
+	      // C'est bon, on a trouvé un secteur
+	      char fichier[32];
+	      CreateEntry(fichier, nom);
+	      memcopy(dir->secteur + dir->Current, fichier, 32*sizeof(char));
+	      // Puis, on met bien le suivant à 0.
+	      if(GetNextEntry(dir, entry) == -1)
+		{
+		  // Gérer ça!!!!
+		  r = 0;
+		}
+	      else
+		{
+		  *(dir->secteur + dir->Current) = 0;
+		  r = 0;
+		}
+	      SaveSecteur(dir, dir->CurSecteur);
+	    }
+	}
+    }
+}
+
 void addfat12entry(char * nom)
 {
+  char entry[32];
+}
 
+int Rewind(Vortex * v)
+{
+  v->CurSecteur = 31 + v->f12.cluster;
+  v->Current = 0;
 }
 
 /******************************************/
@@ -690,6 +794,16 @@ void memcopy(void * dest, void * src, int size)
   for(i = 0; i < size; i++, pdest++, psrc++)
     {
       *pdest = *psrc;
+    }
+}
+
+void memset(void *dest, char s, int size)
+{
+  char * pdest = (char *)dest;
+  int i;
+  for(i = 0; i < size; i++, pdest++)
+    {
+      *pdest = s;
     }
 }
 

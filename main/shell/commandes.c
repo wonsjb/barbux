@@ -15,7 +15,7 @@ int getparam(char * string, int n, char * out);
 void hello(char * com)
 {
   char * test;
-  test = malloc(50);
+  test = (char*)malloc(50);
   printf("Le pointeur malloqué est en %p\n", test);
   memcopy(test, "Bonjour, je suis le shell de Barbux\n", 40);
   puts(test);
@@ -355,6 +355,28 @@ void cwd(char * com)
   puts("\n");
 }
 
+void ctouch(char * com)
+{
+  char param[255];
+  int f;
+  int out;
+  if(getparam(com, 1, param) > 0)
+    {
+      char file[255];
+      strcopy(file, CurDir);
+      // Faut-il rajouter un / après? Ah ah!!
+      if(file[strlen(file)-1] != '/')
+	{
+	  stringcat(file, "/");
+	}
+      stringcat(file, param);
+      f = openf(file, 2);
+    }
+  else
+    {
+      Erreur(1, "");
+    } 
+}
 
 /*************************************/
 /* Fonctions utilitaires             */

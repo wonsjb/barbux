@@ -55,7 +55,6 @@ bochs: $(KERREP)kernelimage
 	gcc -c src/user.S -o src/user.o
 	ld -m elf_i386 -Ttext 0x1000000 -N -e stext src/user.o -o src/user
 	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr src/user src/userbin
-#	dd if=$(KERREP)kernelimage of=/home/wons/.bochs/kernelimage.fd0 seek=33
 	rm -f tmp/d7
 	cp utils/d7 tmp/d7
 	utils/d7mont $(KERREP)kernelimage kernel 
@@ -74,11 +73,6 @@ bochs: $(KERREP)kernelimage
 	utils/d7mont app/compteurbin data/test/compteur
 	utils/bootcpy tmp/bootblock tmp/d7
 	cp tmp/d7 ~/.bochs/kernelimage.fd0
-#	gcc -c src/user.S -o src/user.o
-#	ld -m elf_i386 -Ttext 0x1000000 -N -e stext src/user.o -o src/user
-#	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr src/user src/userbin
-#	dd if=src/userbin of=/home/wons/.bochs/kernelimage.fd0 seek=1000 conv=sync
-#	dd if=shell/shellbin of=/home/wons/.bochs/kernelimage.fd0 seek=1000 conv=sync
 	bochs -q 
 
 $(TMPREP)bootblock: $(OBJREP)boot
