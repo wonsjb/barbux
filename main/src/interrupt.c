@@ -76,6 +76,12 @@ struct locate_idt
     int base;
 };
 
+void * getpile(int sexe)
+{
+    return (&sexe);
+}
+
+
 void init_task_gate(struct task_gate * gate)
 {
     gate->type=0x5;
@@ -113,12 +119,15 @@ void double_fault()
 
 void seg_fault();
 
-void do_seg_fault()
+void do_seg_fault(struct process_context ebb)
 {
     get_system_cr3();
     printk("Erreur de segmentation,process numero %d killed\n",current->pid);
+    printk("pile = %x \n",getpile(2));
     current->state=MORT;
     current->ttl=0;
+    affiche_process(&ebb);
+    kernel_panic();
     return;
 }
 
