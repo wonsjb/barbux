@@ -163,7 +163,7 @@ int openf(char * nom,Vortex ** vort, int type)
       if(numfile < 0) return numfile;
       // Si on est en mode création, c'est limite normal qu'on trouve rien.
       // Attention, on a pas géré le cas où on veut créer un fichier qui existe
-       if(recherchef12(&nom[cf+1], fprec, &((*vort)->f12)) == -1)
+      if(recherchef12(&nom[cf+1], fprec, &((*vort)->f12)) == -1)
 	{
 	  if(type == 2)
 	    {
@@ -201,9 +201,12 @@ int openf(char * nom,Vortex ** vort, int type)
       else
 	{
 	  (*vort)->typefichier = 1;
-	  (*vort)->CurSecteur = 31 + (*vort)->f12.cluster;
-	  // Chargement du secteur correspondant au cluster
-	  LoadSecteur((*vort), (*vort)->CurSecteur);
+	  // Chargement du secteur correspondant au cluster, s'il existe
+	  if((*vort)->f12.taille != 0)
+	    {
+	      (*vort)->CurSecteur = 31 + (*vort)->f12.cluster;
+	      LoadSecteur((*vort), (*vort)->CurSecteur);
+	    }
 	  (*vort)->Dirty = 0;
 	  (*vort)->Current = 0;
 	  return(1);
@@ -228,7 +231,8 @@ int readf(Vortex * nf, char * data, int nb)
 	{
 	  do
 	    {
-	      GetNextEntry(nf, entry);
+	      if(GetNextEntry(nf, entry) == -1)
+		return 0;
 	    }
 	  while(ProcessEntry(entry, (fichier12 *)(data+i*sizeof(fichier12))) == 0);
 	  if(((fichier12 *)(data+i*sizeof(fichier12)))->lfn == -1) return i*sizeof(fichier12);
@@ -433,7 +437,6 @@ int GetNextEntry(Vortex * f, unsigned char * entry)
 	      f->CurSecteur++;
 	      LoadSecteur(f, f->CurSecteur);
 	      f->Current = 0;
-	      printk("Changement de secteur:%d %d\n", f->CurSecteur, f->Current);
 	    }
 	}
       // On lit l'entrée courante
@@ -450,8 +453,9 @@ int GetNextEntry(Vortex * f, unsigned char * entry)
       if(f->Current >= 512)
 	{
 	  int NextCluster;
+	  int CurCluster = f->CurSecteur;
 	  NextCluster = GetNextSecteur(f->CurSecteur - 31);
-	  if(f->CurSecteur >= 0xff8)
+	  if(NextCluster + 31 >= 0xff8)
 	    {
 	      // Fin du secteur, c'est foutu
 	      return -1;
@@ -592,10 +596,10 @@ int recherchef12(char * s,Vortex * vort, fichier12 * f12)
 {
     while(readf(vort, (char *)f12, sizeof(fichier12)) >= 1)
     {
-	char nom[255];
-      // Il faut recréer le nom. Si c'est un long LFN, piece of cake. Sinon, faut recoller les bouts
+      char nom[255];
+      // Il faut recréer le nom. Si c'est un non LFN, piece of cake. Sinon, faut recoller les bouts
       
-	if(f12->lfn == 1)
+      if(f12->lfn == 1)
 	{
 	  int n = stringlen(f12->nom);
 	  memcopy(nom, f12->nom, n+1);
@@ -613,8 +617,16 @@ int recherchef12(char * s,Vortex * vort, fichier12 * f12)
 	    }
 	  else
 	    {
-	      nom[n] = '.';
-	      memcopy(&nom[n+1], f12->ext, 4);
+	      if(f12->ext[0] != '\0')
+		{
+		  nom[n] = '.';
+		  memcopy(&nom[n+1], f12->ext, 4);
+		  nom[n+4] = '\0';
+		}
+	      else
+		{
+		  nom[n] = '\0';
+		}
 	    }
 	}
       // Maintenant, on peut comparer les noms
@@ -642,34 +654,33 @@ unsigned short GetNextSecteur(unsigned short secteur)
 // Assigne le dernier secteur, le rattache au précédent, et renvoie son numéro.
 unsigned short AddSecteur(unsigned short prec)
 {
-  int t;
+  unsigned short t;
   unsigned short n = GetFreeSecteur();
   if(n != 0)
     {
       if(prec % 2 == 0)
 	{
 	  memcopy(&t, &Fat[(prec * 3) / 2], 2*sizeof(char));
-	  t = t & 0xf000 + n;
+	  t = (t & 0xf000) + n;
 	  memcopy(&Fat[(prec * 3) / 2], &t, 2*sizeof(char));
-
 	}
       else
 	{
 	  memcopy(&t, &Fat[(prec * 3) / 2], 2*sizeof(char));
-	  t = t + n << 4;
+	  t = (t & 0x000f) + (n << 4);
 	  memcopy(&Fat[(prec * 3) / 2], &t, 2*sizeof(char));
 	}  
       if(n % 2 == 0)
 	{
 	  memcopy(&t, &Fat[(n * 3) / 2], 2*sizeof(char));
-	  t = t & 0xf000 + (0x0fff);
+	  t = (t & 0xf000) + (0x0fff);
 	  memcopy(&Fat[(n * 3) / 2], &t, 2*sizeof(char));
 
 	}
       else
 	{
 	  memcopy(&t, &Fat[(n * 3) / 2], 2*sizeof(char));
-	  t = t + 0xfff0;
+	  t = (t & 0x000f) + 0xfff0;
 	  memcopy(&Fat[(n * 3) / 2], &t, 2*sizeof(char));	  
 	}
     }
@@ -687,6 +698,7 @@ unsigned short GetFreeSecteur()
 	{
 	  // On a trouvé un secteur libre!!
 	  n = i;
+	  break;
 	}
     }
   if(i == 2880)
@@ -697,6 +709,7 @@ unsigned short GetFreeSecteur()
 	    {
 	      // On a trouvé un secteur libre!!
 	      n = i;
+	      break;
 	    }
 	}      
     }
@@ -705,13 +718,14 @@ unsigned short GetFreeSecteur()
       // Plus de secteurs libres
       return 0;
     }
+
   return n;
 }
 
 void CreateEntry(char * fichier, char * nom)
 {
   memcopy(fichier, nom, 8*sizeof(char));
-  memcopy(&fichier[8], "dat", 3*sizeof(char));
+  memcopy(&fichier[8], "\0  ", 3*sizeof(char));
   memcopy(&fichier[0xb], 0x20, 1*sizeof(char));
   memset(&fichier[0xc], 0, 20*sizeof(char));
 }
@@ -737,50 +751,60 @@ int CreateFichier(Vortex * dir, char * nom)
 	  else
 	    {
 	      // Rajouter une entrée dans la directory, et continuer.
-	      int f = GetFreeSecteur();
-	      if(f == 0)
+	      // On rajoute le nouveau cluster
+	      int i;
+	      dir->Current = 32;
+	      dir->CurSecteur = AddSecteur(dir->CurSecteur - 31) + 31;
+	      if(dir->CurSecteur == 0)
 		{
 		  // Disque plein
+		  Rewind(dir);
 		  return -1;
 		}
-	      else
-		{
-		  // On rajoute le nouveau cluster
-		  AddSecteur(f);
-		}
+	      LoadSecteur(dir, dir->CurSecteur);
+	      entry[0] = 0x0;
 	    }
 	}
-      else
+
+      // Tout va bien, continuons
+      if((entry[0] == 0xe5)||(entry[0] == 0))
 	{
-	  if((entry[0] == 0xe5)||(entry[0] == 0))
+	  // C'est bon, on a trouvé un secteur
+	  char fichier[32];
+	  CreateEntry(fichier, nom);
+	  memcopy(dir->secteur + dir->Current - 32*sizeof(char), fichier, 32*sizeof(char));
+	  // On sauve le secteur une première fois...
+	  SaveSecteur(dir, dir->CurSecteur);
+	  // Puis, on met bien le suivant à 0.
+	  prec = dir->secteur+ dir->Current;
+	  if(GetNextEntry(dir, entry) == -1)
 	    {
-	      // C'est bon, on a trouvé un secteur
-	      char fichier[32];
-	      CreateEntry(fichier, nom);
-	      memcopy(prec, fichier, 32*sizeof(char));
-	      // On sauve le secteur une première fois...
-	      SaveSecteur(dir, dir->CurSecteur);
-	      // Puis, on met bien le suivant à 0.
-	      prec = dir->secteur+ dir->Current;
-	      if(GetNextEntry(dir, entry) == -1)
+	      r = 0;
+	      dir->Current = 32;
+	      dir->CurSecteur = AddSecteur(dir->CurSecteur - 31) + 31;
+	      if(dir->CurSecteur == 0)
 		{
-		  // Gérer ça!!!!
-		  r = 0;
+		  // Disque plein
+		  Rewind(dir);
+		  return -1;
 		}
-	      else
-		{
-		  *(prec) = 0;
-		  r = 0;
-		}
-	      // Et une deuxième
+	      dir->secteur[0] = 0;
 	      SaveSecteur(dir, dir->CurSecteur);
 	    }
 	  else
 	    {
-	      prec = dir->secteur + dir->Current;
+	      *(prec) = 0;
+	      r = 0;
 	    }
+	  // Et une deuxième
+	  SaveSecteur(dir, dir->CurSecteur);
+	}
+      else
+	{
+	  prec = dir->secteur + dir->Current;
 	}
     }
+  return 0;
 }
 
 void addfat12entry(char * nom)

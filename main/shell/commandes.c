@@ -282,7 +282,6 @@ void ccat(char * com)
       puts(file);
       puts("\n");
       f = openf(file, 1);
-      seek(f, 560, 0);
       if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
       else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
       else if(f == ERR_FNOF) Erreur(4, "Fichier non trouvé");
