@@ -3,7 +3,7 @@
  */
 
 .text
-.globl switch_task,floppy_interrupt,system_call,asm_invalid_opcode,clavier,switch_task_2,seg_fault, getebp, network_interrupt
+.globl switch_task,floppy_interrupt,system_call,asm_invalid_opcode,clavier,switch_task_2,seg_fault, getebp, network_interrupt,hd_interrupt
 
 saveax:
 .long 0
@@ -250,6 +250,22 @@ floppy_interrupt:
     
     sti
     iret
+
+
+hd_interrupt:
+    cli
+    
+    PUSHALL2
+    
+    KERSEG
+    
+    call do_hd
+    
+    POPALL
+    
+    sti
+    iret
+
 
 network_interrupt:
     cli

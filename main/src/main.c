@@ -31,6 +31,7 @@ int kernelc()
 			   // un coup de scheduling
     init_net();
     init_clavier();
+//    init_hd();
     
     pid_gestion_disque=kernel_thread(gestion_disque,0x60000);
 

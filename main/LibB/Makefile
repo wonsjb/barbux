@@ -1,7 +1,7 @@
 FLAGS = -O2 -W -fno-builtin
 
 
-all: obj/console.o obj/file.o obj/mem.o obj/misc.o obj/process.o obj/syst.o obj/string.o obj/vsprintf.o obj/malloc.o libbbz2
+all: obj/console.o obj/file.o obj/mem.o obj/misc.o obj/process.o obj/syst.o obj/string.o obj/vsprintf.o obj/malloc.o obj/fichier.o libbbz2
 	ar r obj/LibB.a obj/*.o
 #	ranlib obj/LibB.a
 
@@ -34,6 +34,9 @@ obj/vsprintf.o: src/vsprintf.c
 
 obj/malloc.o: src/malloc.c
 	gcc -c src/malloc.c -o obj/malloc.o -Iinclude/ ${FLAGS}
+
+obj/fichier.o: src/fichier.c
+	gcc -c src/fichier.c -o obj/fichier.o -Iinclude/ ${FLAGS}
 
 clean:
 	rm obj/* -f
