@@ -46,6 +46,13 @@ struct demande_arp
     struct adresse_mac mac;
 };
 
+struct demande_arp_logique
+{
+    int pid;
+    unsigned int ip;
+    struct demande_arp_logique * next;
+};
+
 struct arp_entry
 {
     unsigned int ip;
@@ -62,6 +69,12 @@ static int pid_gestion_arp;
 static file file_arp;
 static struct arp_entry * table_arp;
 static int taille_table;
+
+static struct demande_arp_logique * liste_attente;
+
+static int add_to_liste(struct demande_arp_logique * dem);
+static int remove_from_liste(struct demande_arp_logique * dem);
+static int wake_from_ip(unsigned int ip);
 
 static struct arp_entry * get_oldest()
 {
@@ -117,17 +130,31 @@ static int put_in_table(unsigned int ip,struct adresse_mac mac, unsigned int tim
 
 struct adresse_mac ip2mac(unsigned int ip)
 {
-    struct adresse_mac mac;
+    struct arp_entry * arp;
+    
+    struct demande_arp_logique * dem = (struct demande_arp_logique *) kalloc(sizeof (struct demande_arp_logique));
+    
+    while((arp= get_by_ip(ip))==NULL)
+    {
 
-    struct arp_entry * arp = get_by_ip(ip);
+        // sinon, on envoie une requete, et on attend la reponse
+    
 
     
-    
-	
 
-    
+        dem->pid = current->pid;
+        dem->ip = ip;
 
-    return mac;
+        add_to_liste(dem);
+
+        go_to_sleep(100);
+    }
+    
+    remove_from_liste(dem);
+    
+    kfree(dem);
+
+    return arp->mac;
 }
 
 
@@ -232,6 +259,7 @@ void gestion_arp()
 	if(demande->demande == IP2ARP)
 	{
 	    put_in_table(demande->ip, demande->mac, jiffies + HZ*60*2); 
+	    wake_from_ip(demande->ip);
 	    // on mémorise le resultat pour 2 minutes
 	}
 
@@ -257,7 +285,72 @@ static int who_has(unsigned int ip, struct eth_dev * dev)
     send_paquet(dev,&arp,sizeof(struct paquet_arp),broadcast,ARP_PROTOCOL);
     return 0;
 }
-    
+ 
+
+static int add_to_liste(struct demande_arp_logique * dem)
+{
+    struct demande_arp_logique * liste = liste_attente;
+    if (liste == NULL)
+    { 
+	liste_attente = dem;
+	dem->next=NULL;
+	return 0;
+    } else
+    {
+	while(liste->next!=NULL) liste=liste->next;
+	liste->next=dem;
+	dem->next=NULL;
+	return 0;
+    }
+}
+
+static int remove_from_liste(struct demande_arp_logique * dem)
+{
+    struct demande_arp_logique * liste = liste_attente;
+    if (liste == NULL || liste == dem)
+    {
+	if (liste!=NULL) { liste = liste->next; return 0;}
+	return 1;
+    } else
+    {
+	while(liste->next!=NULL && liste->next!=dem) liste=liste->next;
+	if (liste->next!=NULL){liste->next=liste->next->next; return 0;}
+	return 1;
+    }
+}
+
+static struct demande_arp_logique * get_from_pid(int pid)
+{
+    struct demande_arp_logique * liste = liste_attente;
+    if (liste == NULL)
+    {
+	return NULL;
+    } else
+    {
+	while(liste->next!=NULL && liste->pid!=pid) liste=liste->next;
+	if (liste->pid==pid) return liste;
+	return NULL;
+    }
+}
+
+static int wake_from_ip(unsigned int ip)
+{
+    struct demande_arp_logique * liste = liste_attente;
+    if (liste == NULL)
+    {
+	return 0;
+    } else
+    {
+	while(liste!=NULL) 
+	{
+	    if(liste->ip == ip ) wake(liste->pid);
+
+	    liste = liste->next;
+	}   
+	return 0;
+    }
+}
+	
 
 int init_arp()
 {
@@ -265,6 +358,8 @@ int init_arp()
     stack = kalloc(1024*4);
     
     pid_gestion_arp=kernel_thread(gestion_arp,stack);
+
+    liste_attente = NULL;
     
     return 0;
 }
