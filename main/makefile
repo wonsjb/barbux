@@ -29,6 +29,7 @@ clean:
 	rm -f $(KERREP)*
 	rm -f $(OBJREP)*
 	rm -f $(TMPREP)d7
+	make -C src/bz2 clean
 
 ftp: tarball
 	scp ../barbux.tar.bz2 wons@ulysse.iie.cnam.fr:~/html/barbux/barbux.tar.bz2
@@ -162,6 +163,9 @@ $(OBJREP)fichier.o: $(SRCREP)fichier.c
 $(OBJREP)fat12.o: $(SRCREP)fat12.c
 	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)fat12.c -o $(OBJREP)fat12.o
 
-$(OBJREP)system: $(OBJREP)head.o $(OBJREP)entry.o $(OBJREP)console.o $(OBJREP)main.o $(OBJREP)floppy.o $(OBJREP)video.o $(OBJREP)io.o $(OBJREP)pagination.o $(OBJREP)clavier.o $(OBJREP)vsprintf.o $(OBJREP)mem.o $(OBJREP)interrupt.o $(OBJREP)process.o $(OBJREP)kalloc.o $(OBJREP)syscall.o $(OBJREP)memprocess.o $(OBJREP)erreur.o $(OBJREP)fichier.o $(OBJREP)fat12.o
-	ld $(LINKFLAGS) $(OBJREP)head.o $(OBJREP)entry.o $(OBJREP)main.o $(OBJREP)floppy.o $(OBJREP)io.o $(OBJREP)video.o $(OBJREP)pagination.o $(OBJREP)console.o $(OBJREP)clavier.o $(OBJREP)mem.o $(OBJREP)vsprintf.o $(OBJREP)process.o $(OBJREP)kalloc.o $(OBJREP)memprocess.o $(OBJREP)syscall.o $(OBJREP)interrupt.o $(OBJREP)erreur.o $(OBJREP)fichier.o $(OBJREP)fat12.o -o $(OBJREP)systemelf -M > mappage_kernel
+$(OBJREP)libbz2.a:
+	make -C src/bz2
+
+$(OBJREP)system: $(OBJREP)head.o $(OBJREP)entry.o $(OBJREP)console.o $(OBJREP)main.o $(OBJREP)floppy.o $(OBJREP)video.o $(OBJREP)io.o $(OBJREP)pagination.o $(OBJREP)clavier.o $(OBJREP)vsprintf.o $(OBJREP)mem.o $(OBJREP)interrupt.o $(OBJREP)process.o $(OBJREP)kalloc.o $(OBJREP)syscall.o $(OBJREP)memprocess.o $(OBJREP)erreur.o $(OBJREP)fichier.o $(OBJREP)fat12.o $(OBJREP)libbz2.a
+	ld $(LINKFLAGS) $(OBJREP)head.o $(OBJREP)entry.o $(OBJREP)main.o $(OBJREP)floppy.o $(OBJREP)io.o $(OBJREP)video.o $(OBJREP)pagination.o $(OBJREP)console.o $(OBJREP)clavier.o $(OBJREP)mem.o $(OBJREP)vsprintf.o $(OBJREP)process.o $(OBJREP)kalloc.o $(OBJREP)memprocess.o $(OBJREP)syscall.o $(OBJREP)interrupt.o $(OBJREP)erreur.o $(OBJREP)fichier.o $(OBJREP)fat12.o $(OBJREP)libbz2.a -o $(OBJREP)systemelf -M > mappage_kernel
 	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr $(OBJREP)systemelf $(OBJREP)system
