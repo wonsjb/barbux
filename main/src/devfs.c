@@ -9,6 +9,10 @@
 
 static struct devfs_file * devfs_root;
 
+static struct heure hp = {19,30,0};
+static struct date dp = {19,2,1981};
+
+
 static struct devfs_file * get_from_name(char * name)
 {
     struct devfs_file * tmp = devfs_root;
@@ -21,6 +25,19 @@ static struct devfs_file * get_from_name(char * name)
     return NULL;
 }
     
+static struct devfs_file * getbyint(struct devfs_file * racine,int n)
+{
+    struct vfs_rep * tmp=racine;
+    while(n>0)
+    {
+        if(tmp==NULL) return NULL;
+        tmp=tmp->next;
+        n--;
+    }
+    return tmp;
+}
+
+
 
 int devfs_register(char * name, int (*open)(int param),int param)
 {
@@ -60,6 +77,42 @@ int devfs_unregister(char * name)
 }
 
 
+int devfs_read(char * dest,int nb,struct fichier * fich)
+{
+    int i=0;
+    struct vfs_fichier send;
+    struct devfs_file * rep;
+    
+//    printk("vfs_generic_read : %x %d\n",dest,nb);
+    
+    while (nb>=sizeof(struct vfs_fichier))
+    {
+        rep = getbyint(fich->data,fich->pos);
+        if (rep==NULL) return i;
+        strcpy(send.nom,rep->name);
+        send.taille = 0;
+        send.heuremodif=hp ;
+        send.datemodif=dp ;
+        send.dernieraccess=dp ;
+        send.heurecreation=hp ;
+        send.datecreation=dp ;
+
+        get_cr3(fich->owner->context->cr3);
+        memcpy(dest+i,&send,sizeof(struct vfs_fichier));
+        get_system_cr3();
+
+        fich->pos++;
+        i+=sizeof(struct vfs_fichier);
+        nb-=sizeof(struct vfs_fichier);
+    }
+    return i;
+
+}
+
+int devfs_close(struct fichier * fich)
+{
+}
+
 int devfs_open(struct process * p,char * name,int type,struct vfs_rep * vfs)
 {
 //    printk("devfs test: ___ %s ___\n",name);
@@ -74,7 +127,22 @@ int devfs_open(struct process * p,char * name,int type,struct vfs_rep * vfs)
 	
 	int i;
 
-	
+	i=get_first_libre(p->fichier);
+	if(i==-1) return -6;
+
+	p->fichier[i]=(struct fichier*)kalloc(sizeof(struct fichier));
+	p->fichier[i]->nb=i;
+
+	p->fichier[i]->data = devfs_root;
+
+	p->fichier[i]->pos = 0;
+	p->fichier[i]->read = devfs_read;
+	p->fichier[i]->close = devfs_close;
+	p->fichier[i]->write = NULL;
+	p->fichier[i]->ioctl = NULL;
+
+	p->fichier[i]->owner = p;
+		
 	return i;
     }
     

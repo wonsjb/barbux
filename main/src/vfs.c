@@ -70,16 +70,16 @@ int vfs_generic_open(struct process * p,char * name,int type,struct vfs_rep * vf
     int i;
     struct vfs_rep * j;
     
-//    printk("vfs_generic_open!!!\n");
+//    printk("vfs_generic_open!!! %s\n",name);
     
     i=get_first_libre(p->fichier);
     if(i==-1)
     {
         return -6;
     }
-    get_cr3(p->context->cr3);
-    strncpy(bu,name,255);
-    get_system_cr3();
+//    get_cr3(p->context->cr3);
+//    strncpy(bu,name,255);
+//    get_system_cr3();
     p->fichier[i]=(struct fichier*)kalloc(sizeof(struct fichier));
     p->fichier[i]->nb=i;
     j=vfs_get_rep_null(name,root);
@@ -398,9 +398,11 @@ int vfs_open(struct process * p,char * name,int type)
 {
     struct vfs_rep * tmp;
     int i;
-    
+   
+//    printk("vfs_open %s\n",name);
     tmp = vfs_get_rep(name,root);
     i=vfs_get_chaine_taille(name,root);
+//    printk("get: %s %x\n",name+i,tmp->open);
     tmp->open(p,name+i,type,tmp);
 }
 

@@ -302,10 +302,11 @@ int do_open(char * file, int type)
 	return -1;
     }
 
-
+//    printk("do_open .. %s\n", buffer_name);
 //    i=open_fat_12(current,file,type,NULL);
     i=vfs_open(current,buffer_name,type);
     
+//    printk("fin .. \n");
     get_user_cr3();
     return i;
     
