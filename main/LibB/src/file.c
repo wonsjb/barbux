@@ -46,11 +46,7 @@ int writef(int fd, char * data, int nb)
 #ifdef FAKE
   //fakewritef(fd, data, nb);
 #else
-  if(fd == 1) // Sortie standard
-    {
-      int i;
-      for(i=0; i < nb; i++) sys_putchar(data[i]);
-    }
+    sys_write(fd, data, nb);
 #endif
 }
 

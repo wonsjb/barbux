@@ -81,7 +81,7 @@ int atoi(char * str)
 
 void puts(char * str)
 {
-  writef(1, str, stringnlen(255, str));
+  writestring(str, stringnlen(255, str));
 }
 
 void stringcat(char * str1, char * str2)

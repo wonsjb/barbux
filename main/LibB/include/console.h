@@ -30,6 +30,8 @@ int setxy(int x, int y);
 
 int getconsole();
 
+int writestring(char * data, int nb);
+
 // Nettoie la console en cours
 void clear();
 

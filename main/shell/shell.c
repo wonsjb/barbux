@@ -230,6 +230,7 @@ void ParseCommande()
   if(ComCmp("cls")) clear();
   if(ComCmp("wd")) cwd(Commande);
   if(ComCmp("touch")) ctouch(Commande);
+  if(ComCmp("append")) cappend(Commande);
   putchar('\n');
   Pos = 0;
   Commande[0] = '\0';

@@ -200,6 +200,7 @@ int openf(char * nom,Vortex ** vort, int type)
 	}
       else
 	{
+	  strncpy((*vort)->prec, recnom, 255);
 	  (*vort)->typefichier = 1;
 	  // Chargement du secteur correspondant au cluster, s'il existe
 	  if((*vort)->f12.taille != 0)
@@ -290,8 +291,7 @@ int readf(Vortex * nf, char * data, int nb)
 
 int writef(Vortex * nf, char * data, int nb)
 {
-  printk("On écrit\n");
-  return 0;
+  printk("On ecrit\n");
 }
 
 int seekf(Vortex * nf, int dec, int from)

@@ -44,6 +44,13 @@ int getconsole()
   return sys_getconsole();
 }
 
+int writestring(char * data, int nb)
+{
+  int i;
+  for(i=0; i < nb; i++) sys_putchar(data[i]);
+  return i;
+}
+
 void clear()
 {
   int i;

@@ -50,7 +50,7 @@ void cread(char * com)
 	j = atoi(param);
 	i=readf(j,buf,1050);
 	printf("read de %d : valeur renvoye : %d\n",j,i);
-	writef(1, buf, i);
+	writestring(buf, i);
       }
     else
       {
@@ -291,7 +291,7 @@ void ccat(char * com)
 	{
 	  while((out = readf(f, Buffer, 800)) > 0)
 	    {
-	      writef(1, Buffer, out);
+	      writestring(Buffer, out);
 	    }
 	  closef(f);
 	}
@@ -377,6 +377,39 @@ void ctouch(char * com)
     {
       Erreur(1, "");
     } 
+}
+
+void cappend(char * com)
+{
+  char param[255];
+  if(getparam(com, 1, param) > 0)
+    {
+      char file[255];
+      int f;
+      strcopy(file, CurDir);
+      // Faut-il rajouter un / après? Ah ah!!
+      if(file[strlen(file)-1] != '/')
+	{
+	  stringcat(file, "/");
+	}
+      stringcat(file, param);
+      f = openf(file, 1);
+      if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
+      else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
+      else if(f == ERR_FNOF) Erreur(4, "Fichier non trouvé");
+      else if(f == ERR_FLIMIT) Erreur(4, "Trop de fichiers ouverts");
+      else if(f == ERR_INVFILE) Erreur(4, "Nom de fichier invalide");
+      else
+	{
+	  printf("Fichier ouvert\n");
+	  if(getparam(com, 2, param) > 0)
+	    {
+	      printf("Ajout du mot\n");
+	      writef(f, param, strlen(param));
+	    }
+	  closef(f);
+	}
+    }
 }
 
 /*************************************/

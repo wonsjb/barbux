@@ -48,12 +48,15 @@ typedef struct Vortex
 
   // Attributs du fichier
   fichier12 f12;
+  // Nom du père
+  char prec[256];
 
   // Secteur actuel
   unsigned char secteur[512];
   int CurSecteur;
   int Current; // Position actuelle dans le secteur
   char Dirty; // 0 -> le secteur est chargé, sinon non
+
 } Vortex;
 
 

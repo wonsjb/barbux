@@ -283,7 +283,7 @@ int printf(const char *fmt, ...)
         va_start(args, fmt);
         i = vsprintf(buffer, fmt, args);
         va_end(args);
-	writef(1, buffer, stringnlen(255, buffer));
+	writestring(buffer, stringnlen(255, buffer));
         return i;
 }
 

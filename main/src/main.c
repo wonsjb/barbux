@@ -29,7 +29,7 @@ int kernelc()
     __asm__("sti");
     __asm__("int $0x20");  // les threads ne marchent bien qu'apres
 			   // un coup de scheduling
-    //init_net();
+    init_net();
     init_clavier();
     
     pid_gestion_disque=kernel_thread(gestion_disque,0x60000);
