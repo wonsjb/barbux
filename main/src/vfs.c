@@ -413,6 +413,7 @@ int vfs_exec(struct process * p,char * name,int console,int block)
 
     tmp = vfs_get_rep(name,root);
     i=vfs_get_chaine_taille(name,root);
-    tmp->exec(p,name+i,console, block,tmp);
+    if(tmp->exec == NULL) return -1;
+    return(tmp->exec(p,name+i,console, block,tmp));
 }
 

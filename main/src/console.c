@@ -6,12 +6,13 @@
 #include <kalloc.h>
 #include <console.h>
 
+extern int __debug;
 
 console * Console;
 console * derniere_console_utilisee;
 static int current_console;
 mutex_t mutex_printk;
-
+static int super_cons;
 console * get_console(int i);
 int vsprintf(char *buf, const char *fmt, va_list args);
 
@@ -74,7 +75,7 @@ char getchar_clavier(int i)
     c->pos_lire++;
     if(c->pos_lire==BUFFER_SIZE) c->pos_lire = 0;
     c->touche_in_buffer--;
-  //  printk( "getchar %d ",buf);
+//    printk( "getchar %d ",buf);
     return buf;
 }
 
@@ -82,7 +83,7 @@ int putchar_clavier(char car,int i)
 {
     console * c;
     c=get_console(i);
-    //printk(" putchar %d ",car);
+    if(__debug==1)    printk("putchar %d dans %d => %x\n",car,i,c);
     if (c->touche_in_buffer==BUFFER_SIZE)
     {
         return -1;
@@ -92,6 +93,7 @@ int putchar_clavier(char car,int i)
     c->pos_ecrire++;
     if(c->pos_ecrire==BUFFER_SIZE) c->pos_ecrire = 0;
     c->touche_in_buffer++;
+    if(__debug==1)    printk("je suis arrivé la, ve vais reveiller %d si %d==1\n",c->read_bloc->pid,c->bloc);
     if (c->bloc==1) wake(c->read_bloc->pid);
     return 0;
 }
@@ -179,6 +181,7 @@ int add_console()
     prev->suiv=curr;
     suiv->prev=curr;
     curr->echo=0;
+    clear_console(i);
     return i;
 }
 
@@ -186,7 +189,8 @@ int add_console()
 console * get_console(int i)
 {
     console * c = Console;
-    if ((derniere_console_utilisee->numero)==i) return derniere_console_utilisee;
+//if(current!=NULL)    printk("get_console(int i=%d);",i);
+//    if ((derniere_console_utilisee->numero)==i) return derniere_console_utilisee;
     if (i==0) return Console;
     c=c->suiv;
     while ((c->numero)!=0)
@@ -324,14 +328,14 @@ int putchar(int i,char ch)
 	    if((c->y)<25) (c->y)++;
 	    else decale(c);
 	    c->x=1;
-	    cursorxy(c->x,c->y);
+	    if(i==current_console) cursorxy(c->x,c->y);
 	    return 1;
 	}
 	case 127:
 	{
 	    if ((c->x)<80) (c->x)--;
 	    _putchar(c,' ',i);
-	    cursorxy(c->x,c->y);
+	    if(i==current_console) cursorxy(c->x,c->y);
 	    return 1;
 	}
 	case 27:
@@ -351,6 +355,7 @@ int putchar(int i,char ch)
 	        if((c->y)<25) (c->y)++;
 		else decale(c);
 		c->x=1;
+		if(i==current_console) cursorxy(c->x,c->y);
 	    }
 	    
 	    return 1;
@@ -376,19 +381,30 @@ int user_console_read(char * buffer,int nb,struct fichier * fich)
     int i;
     char c;
     console * cons = (console*) fich->data;
+    super_cons=cons->numero;
+//    if(cons->numero==1) tprintk("entree read %x\n",fich);
     char * b;
     b=buffer;
     if (fich->block==1)
     {
 	for(i=0;i<nb;i++)
 	{
+//	    printk("hello\n");
 	    c=getchar_clavier(cons->numero);
-	    if (c==-1) 
+	    while (c==-1) 
 	    {
-		cons->read_bloc = current;
+		//if(fich->owner->pid!=current->pid) panic("j'ai trouvé!!!\n");
+		//printk("houlala : fich:%x process:%d %d\n",fich, fich->owner->pid, current->pid);
+		cons->read_bloc = fich->owner;
 		cons->bloc = 1;
+		super_cons=cons->numero;
+		if(__debug==1) printk("dodo process %d, je suis %d,%d,%x,%x\n",fich->owner->pid,current->pid,current->fichier[0]->owner->pid,fich,&fich);
+		
 		go_to_sleep(fich->timeout);
+		if(__debug==1) printk("fin dodo, je suis %d\n",current->pid);
+//		cons->bloc = 0;
 		c=getchar_clavier(cons->numero);
+		if(__debug==1) printk("c=%d\n",c);
 	    }
 	    get_user_cr3();
 	    *b=c;
@@ -464,4 +480,22 @@ int printk(const char *fmt, ...)
     mutex_unlock(mutex_printk);
     return i;
 }
+
+int tprintk(const char *fmt, ...)
+{
+
+    va_list args;
+    int i;
+
+    mutex_lock(mutex_printk);
+
+    va_start(args, fmt);
+    i = vsprintf(buf, fmt, args);
+    va_end(args);
+
+    text(super_cons,buf);
+    mutex_unlock(mutex_printk);
+    return i;
+}
+
 

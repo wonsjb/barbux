@@ -17,7 +17,8 @@ void putchar(char c)
 #ifdef FAKE
   write(1, &c, 1);
 #else
-  sys_putchar(c);
+//  sys_putchar(c);
+  write(1, &c, 1);
 #endif
 }
 
@@ -35,7 +36,10 @@ char getchar(int block)
   read(0, &c, 1);
   return c;
 #else
-  sys_getchar(block);
+//  sys_getchar(block);
+  char c;
+  read(0, &c, 1);
+  return c;
 #endif
 }
 
@@ -62,9 +66,10 @@ int getconsole()
 
 int writestring(char * data, int nb)
 {
-  int i;
+/*  int i;
   for(i=0; i < nb; i++) sys_putchar(data[i]);
-  return i;
+  return i;*/
+  return write(1,data,nb);
 }
 
 void clear()

@@ -4,6 +4,8 @@
 #include <barbux.h>
 #include <console.h>
 
+int __debug=0;
+
 void clavier();
 
 static int ctrl,alt,shift;
@@ -81,6 +83,9 @@ int special(char a)
 	return 1;
     }
 
+    if(ctrl && alt && min[a]=='0') __debug=0;
+    if(ctrl && alt && min[a]=='1') __debug=1;
+
     switch (ua)
     {
 	case 29:
@@ -107,25 +112,35 @@ void wait_for_clavier(struct process * ask)
 void do_clavier()
 {
     char a,ascii;
-    int i = get_current_console();
+    int i ;
+
+    unsigned long cr3 = get_current_cr3();
+
+    get_system_cr3();
+//    printk("clavier\n");
+    i = get_current_console();
     a=inb(0x60);
-    
     if(!special(a))
     {
 	ascii = scan_to_ascii(a);
 	if(ascii!=-1)
 	{
-	    if(putchar_clavier(ascii,i)==-1)
-		printk("buffer de %d plein\n",i);
-	    if (is_pending(i))
+	    putchar_clavier(ascii,i);
+//	    if(putchar_clavier(ascii,i)==-1)
+//		printk("buffer de %d plein\n",i);
+/*	    if (is_pending(i))
 	    {
 		struct process * pend=get_pending(i);
-		pend->state=SYSTEM;
 		set_pending(i,NULL);
+		pend->state=SYSTEM;
 	    }
-    
+  */  
 	}
     }
+
+//    printk("fin clavier\n");
+    get_cr3(cr3);
+
     outb(0x20,0x20);
 }
 

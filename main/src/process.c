@@ -10,9 +10,9 @@
 
 #define LATCH (1193180/HZ)
 
-int _pilesys[1024];
+int _pilesys[4096];
 int * pilesys;
-int piletss[1024];
+int piletss[4096];
 
 int self_sleep;
 
@@ -44,6 +44,12 @@ inline void get_cr3(unsigned long cr3)
         __asm__("movl %0,%%eax ;" "movl %%eax,%%cr3" : "=m" (cr3));
 }
 
+unsigned long get_current_cr3()
+{
+	unsigned long cr3;
+	__asm__("movl %%cr3,%%eax ;" "movl %%eax,%0" : "=m" (cr3));
+	return cr3;
+}
 
 void affiche_process(struct process_context *p)
 {
@@ -278,7 +284,7 @@ static void init_tss()
 {
     
     tss_systeme = (struct tss *) 0x10000;
-    tss_systeme->esp0=((int)&piletss[0])+4092;
+    tss_systeme->esp0=((int)&piletss[0])+(4092*4);
     tss_systeme->ss0=0x18;
     __asm__("movw $0x30,%ax ; ltr %ax;");
     
@@ -457,9 +463,9 @@ int go_to_sleep(int timeout)
     if(current->pilesave==NULL)
     {
 //	printk("allocation de current->pilesave\n");
-	current->pilesave=kalloc(1024*sizeof(int));
+	current->pilesave=kalloc(4096*sizeof(int));
     }
-    memcpy(current->pilesave,piletss,1024*sizeof(int));
+    memcpy(current->pilesave,piletss,4096*sizeof(int));
     if(current->system_context==NULL)
     {
 //	printk("allocation de current->system_context\n");
@@ -481,7 +487,7 @@ int go_to_sleep(int timeout)
     {
 	current->state = UNINTERRUPTIBLE;
     
-	for(i=0;i<1024;i++)
+	for(i=0;i<4096;i++)
 	{
 	    ((int *)piletss)[i]=((int*)current->pilesave)[i];
 	}
@@ -497,7 +503,7 @@ int go_to_sleep(int timeout)
     } else
     {
 	current->state = UNINTERRUPTIBLE;
-	for(i=0;i<1024;i++)
+	for(i=0;i<4096;i++)
 	{
 	    ((int *)piletss)[i]=((int*)current->pilesave)[i];
 	}
@@ -512,7 +518,7 @@ int go_to_sleep(int timeout)
 
 void init_scheduling()
 {
-    pilesys = _pilesys + 1023;
+    pilesys = _pilesys + 4096;
     init_tss();
     create_init();   
 //    create_process();

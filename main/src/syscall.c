@@ -57,7 +57,8 @@ int do_putchar(char ch)
 {
     get_system_cr3();
     SYSENTRY;
-    
+   
+    panic("utilisation de putchar\n");
     putchar(current->console,ch);
     SYSEND; 
     get_user_cr3();
@@ -69,6 +70,7 @@ char do_getchar(int block)
     get_system_cr3();
     SYSENTRY;
   
+    panic("utilisation de getchar\n");
     a=getchar_clavier(current->console);
     
     if (a == -1 && block)

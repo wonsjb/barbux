@@ -23,6 +23,8 @@ int create_fichier(struct fichier ** dest,struct process * proc)
     fich->ioctl = user_console_ioctl;
     fich->nb = 0;
     fich->data = get_console(proc->console); 
+   
+    fich->owner = proc;
     
     dest[0] = fich;
 
@@ -33,6 +35,7 @@ int create_fichier(struct fichier ** dest,struct process * proc)
     fich->ioctl = user_console_ioctl;
     fich->nb = 1;
     fich->data = get_console(proc->console); 
+    fich->owner = proc;
 
     dest[1] = fich;
  
@@ -43,6 +46,7 @@ int create_fichier(struct fichier ** dest,struct process * proc)
     fich->ioctl = user_console_ioctl;
     fich->nb = 2;
     fich->data = get_console(proc->console); 
+    fich->owner = proc;
 
     dest[2] = fich;
     

@@ -331,6 +331,10 @@ void cps(char * com)
 	case 2: puts("SLEEPING\n");break;
 	case 3: puts("SYSTEM\n");break;
 	case 4: puts("MORT\n");break;
+	case 5: puts("SYSTEM_SLEEP\n");break;
+	case 6: puts("SYSTEM_WAKE\n");break;
+	case 7: puts("SYSTEM_TIMEOUT\n");break;
+	case 8: puts("UNINTERRUPTIBLE\n");break;
 	}
     }
 }

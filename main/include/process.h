@@ -178,6 +178,7 @@ void k_msleep(int msec);
 void get_user_cr3();
 
 void get_cr3(unsigned long cr3);
+unsigned long get_current_cr3();
 int go_to_sleep(int timeout);
 
 void init_scheduling();
