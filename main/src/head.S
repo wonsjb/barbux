@@ -23,7 +23,9 @@ stext:
     cmpl %eax,0x100000	#
     je 1b 		#
     
-     
+#    call testmemoire	# sense compter la memoire disponible
+
+
     call setupaging 	# mise en place de la pagination 
     
     call gere_idt	# mise en place d une idt

@@ -465,3 +465,29 @@ void SetMemInfosS(void ** pagerep, void ** ttpage, void ** acces, int NumProcess
       panic("mem - SetMemInfos - Numéro de process invalide - 2 %d, %d\n", NumProcess, current->pid);
     }
 }
+
+
+// fonction de comptage de la mémoire
+// pour le moment cela ne marche pas
+static unsigned int taille_mem;
+void testmemoire()
+{
+    unsigned int * a;
+
+    a=(int*)0x100000;
+
+    while(1)
+    {
+	*a = 0x55555555;
+	if(*a!=0x55555555) break;
+	*a = 0xAAAAAAAA;
+	if(*a!=0xAAAAAAAA) break;
+	a++;
+    }
+    taille_mem = (unsigned int) a;
+}
+    
+unsigned int get_taille_memoire()
+{
+    return taille_mem;
+}
