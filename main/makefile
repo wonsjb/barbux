@@ -101,6 +101,7 @@ bochs: $(KERREP)kernelimage
 	utils/d7mont app/mainbin color
 	utils/d7mont app/flag flag
 	utils/d7mont app/testjbin testjb
+	utils/d7mont app/pingbin ping
 	utils/d7mont app/calcbin calc
 	utils/d7mont app/compteurbin compteur
 	utils/d7mont app/compteurbin data/test/compteur

@@ -19,7 +19,7 @@ int printf(const char *fmt, ...);
 
 void puts(char * str);
 
-//int atoi(char * str);
+//int atoi(char * s);
 
 void stringcat(char * str1, char * str2);
 

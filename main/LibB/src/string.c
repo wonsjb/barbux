@@ -56,8 +56,8 @@ int stringncmp(char * c1, char * c2, int max)
     }
   return 0;
 }
-/*
-int atoi(char * str)
+
+/*int atoi(char * str)
 {
   int Acc = 0;
   int Mult = 1;
@@ -122,3 +122,30 @@ void crypt(char * str)
       str[i] = codes[copystr[i]];
     }
 }
+/*
+int atoi(char * s)
+{
+  int c = 0; // Accumulateur
+  int m = 1; // Multiplicateur (pour nombres négatifs);
+  int d = 0; // Déplacement
+  if(*s == '-')
+    {
+      m = -1;
+      s++;
+    }
+  while(*s >= '0' && *s <= '9')
+    {
+      d++;
+      s++;
+    }
+  s--;
+  while(d > 0 )
+    {
+      c += ((*s) - '0') * m;
+      s--;
+      d--;
+      m *= 10;
+    }
+  return c;
+}
+*/
