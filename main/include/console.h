@@ -1,0 +1,45 @@
+#ifndef __BARBUX_CONSOLE_HEADER_FILE
+#define __BARBUX_CONSOLE_HEADER_FILE
+
+#define BUFFER_SIZE 10
+
+
+typedef struct console
+{
+    int x;
+    int y;
+    char * video;
+    char * couleur;
+    struct console * prev;
+    struct console * suiv;
+    int numero;
+    char buffer_clavier[BUFFER_SIZE];
+    int touche_in_buffer;
+    int pos_lire;
+    int pos_ecrire;
+    int wait;
+    char current_couleur;
+    struct process * pending;
+    int owner;
+    struct process * read_bloc;
+    int bloc;
+    int echo;
+} console; 
+
+
+int putchar(int i,char ch);
+int flush_console(console * c);
+int clear_console(int i);
+void copy2video(char * buffer,char * couleur);
+void cursorxy(int x,int y);
+void printxy(char c,int x,int y,char color);
+int putchar_clavier(char car,int i);
+
+int printk(const char *fmt, ...);
+void init_video();
+void clear(void);
+void init_console();
+
+void init_clavier();
+
+#endif
