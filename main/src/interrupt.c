@@ -1,5 +1,6 @@
 #include <process.h>
 #include <io.h>
+#include <console.h>
 
 #define _set_gate(gate_addr,type,dpl,addr) \
 __asm__ __volatile__ ("movw %%dx,%%ax\n\t" \
@@ -108,6 +109,7 @@ void init_trap_gate(struct interrupt_gate * gate)
 
 void divide_zero()
 {
+    get_system_cr3();
     panic("Division par zero");
     __asm__("iret");
 }
@@ -139,39 +141,58 @@ void do_seg_fault(void * addr,unsigned long code,struct process_context ebb)
     return;
 }
 
-void protec_faute()
+void do_pge(void * addr,unsigned long code,struct process_context ebb)
 {
-    panic("Erreur de protection generale");
+    get_system_cr3();
+    printk("Erreur de protection generale, process numero %d killed\n",current->pid);
+    printk("Processus %s\n",(current->systeme==1)?"systeme":"user");
+    
+    printk("pile = %x \n",getpile(2));
+    current->state=MORT;
+    current->ttl=0;
+
+    affiche_process(&ebb);
+    if((ebb.cs & 3)==0) kernel_panic();
+    
+    reschedule = 1;
+//    panic("Erreur de protection generale");
+    return;
 }
 
 void debug_exception()
 {
+    get_system_cr3();
     panic("Debug Exception");
 }
 
 void NMI_Interrupt()
 {
+    get_system_cr3();
     panic("NMI Interrupt");
 }
 
 void Breakpoint_Exception()
 {
+    get_system_cr3();
     panic("Breakpoint Exception");
 }
 
 void Overflow_Exception()
 {
+    get_system_cr3();
     panic("Overflow Exception");
 }
 
 void Range_Exceeded()
 {
+    get_system_cr3();
     panic("Range Exceeded");
 }
 
-void Invalid_Opcode(struct process_context ebb)
+void do_invalid_opcode(struct process_context ebb)
 {
     char * a;
+    get_system_cr3();
     affiche_process(&ebb);
     a=(char*) ebb.eip;
     printk("%x %x %x %x %x %x %x %x %x %x\n",a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8],a[9]);
@@ -180,31 +201,37 @@ void Invalid_Opcode(struct process_context ebb)
 
 void Device_Not_Available()
 {
+    get_system_cr3();
     panic("Device Not Available");
 }
 
 void Segment_Overrun()
 {
+    get_system_cr3();
     panic("Segment Overrun");
 }
 
 void Invalid_TSS()
 {
+    get_system_cr3();
     panic("Invalid TSS");
 }
 
 void Segment_Not_Present()
 {
+    get_system_cr3();
     panic("Segment Not Present");
 }
 
 void Stack_Fault()
 {
+    get_system_cr3();
     panic("Stack Fault");
 }
 
 void Floating_Point_Error()
 {
+    get_system_cr3();
     panic("Floating-Point Error");
 }
 
@@ -225,10 +252,6 @@ void clavier(void);
 
 void init_interrupt()
 {
-    int i;
-    short a,b;
-    int ptr;
-    struct locate_idt loc;
     printk("Initialisation des interruptions\n");
     
     add_idt(0,&divide_zero);
@@ -237,14 +260,14 @@ void init_interrupt()
     add_idt(3,&Breakpoint_Exception); 
     add_idt(4,&Overflow_Exception);
     add_idt(5,&Range_Exceeded);
-    add_idt(6,&asm_invalid_opcode);
+    add_idt(6,&invalid_opcode);
     add_idt(7,&Device_Not_Available);
     add_idt(8,&double_fault);
     add_idt(9,&Segment_Overrun);
     add_idt(10,&Invalid_TSS);
     add_idt(11,&Segment_Not_Present); 
     add_idt(12,&Stack_Fault); 
-    add_idt(13, &protec_faute);
+    add_idt(13, &pge);
     add_idt(14, &seg_fault);
     add_idt(16,&Floating_Point_Error);
     add_idt_user(0x69,&system_call);

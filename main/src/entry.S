@@ -3,7 +3,7 @@
  */
 
 .text
-.globl switch_task,floppy_interrupt,system_call,asm_invalid_opcode,clavier,switch_task_2,seg_fault, getebp, network_interrupt,hd_interrupt
+.globl switch_task,system_call,switch_task_2, getebp 
 
 saveax:
 .long 0
@@ -80,7 +80,55 @@ str2:
     movw %ax, %fs ;\
     movw %ax, %gs ;\
     popl %eax
-    
+
+#define ENTRY_FAULT(func) \
+.globl func;\
+func: \
+    cli;\
+    movl %eax,saveax;\
+    movl (%esp),%eax;\
+    movl %eax,savebx;\
+    movl %cr2,%eax;\
+    movl %eax,savecr2;\
+    movl 8(%esp),%eax;\
+    cmpl %eax,0x10;\
+    jne 1f;\
+    push %ss;\
+    push %esp;\
+    jmp 2f;\
+1: \
+    movl 20(%esp),%eax;\
+    pushl %eax;\
+    movl 20(%esp),%eax;\
+    pushl %eax;\
+2: \
+    movl 20(%esp),%eax;\
+    pushl %eax;\
+    movl 20(%esp),%eax;\
+    pushl %eax;\
+    movl 20(%esp),%eax;\
+    pushl %eax;\
+    movl saveax,%eax;\
+    PUSHALL2;\
+    pushl savebx;\
+    pushl savecr2;\
+    call do_##func;\
+    popl %eax;\
+    popl %eax;\
+    jmp switch_task_4;
+
+#define ENTRY_HARD(fonc_asm,fonc_c) \
+.globl fonc_asm ;\
+fonc_asm: \
+    cli;\
+    PUSHALL2;\
+    KERSEG;\
+    call fonc_c ;\    
+    POPALL;\
+    sti;\
+    iret;
+
+
 
 h:
     pushl %eax
@@ -236,51 +284,15 @@ suite12:
     iret
     
 fin_switch_task:
-    
-floppy_interrupt:
-    cli
-    
-    PUSHALL2
-    
-    KERSEG
-    
-    call irq6              
-    
-    POPALL
-    
-    sti
-    iret
+   
 
+ENTRY_HARD(floppy_interrupt,irq6);
+   
+ENTRY_HARD(hd_interrupt,do_hd);
 
-hd_interrupt:
-    cli
-    
-    PUSHALL2
-    
-    KERSEG
-    
-    call do_hd
-    
-    POPALL
-    
-    sti
-    iret
+ENTRY_HARD(network_interrupt,do_network);
 
-
-network_interrupt:
-    cli
-
-    PUSHALL2
-
-    KERSEG
-
-    call do_network
-
-    POPALL
-
-    sti
-    iret
-		    
+ENTRY_HARD(clavier, do_clavier);
 
 
 system_call:
@@ -341,79 +353,9 @@ system_call:
     movl $-10,%eax
     jmp 2b
 
-asm_invalid_opcode:
-
-    #; TODO : eviter le kernel panic, et virer le process fautif
-
-    push %ss
-    push %esp
-    movl %eax,saveax
-    movl 16(%esp),%eax
-    pushl %eax
-    movl 16(%esp),%eax
-    pushl %eax
-    movl 16(%esp),%eax
-    pushl %eax
-    movl saveax,%eax
-    
-    PUSHALL2
-    call Invalid_Opcode
-
-clavier:
-    cli
-    push %eax
-    movl %cr3,%eax
-    movl %eax,savecr3
-    movl $0x1000,%eax
-    movl %eax,%cr3
-    popl %eax
-    
-    PUSHALL
-    KERSEG
-    
-    call do_clavier
-   
-    POPALL
-
-    sti
-    iret
-
-seg_fault:
-    cli
-    movl %eax,saveax
-    movl (%esp),%eax
-    movl %eax,savebx
-    movl %cr2,%eax
-    movl %eax,savecr2
-    
-    movl 8(%esp),%eax
-    cmpl %eax,0x10
-    jne 1f
-    
-    push %ss
-    push %esp
-    jmp 2f
-1:
-    movl 20(%esp),%eax
-    pushl %eax
-    movl 20(%esp),%eax
-    pushl %eax
-2:
-    movl 20(%esp),%eax
-    pushl %eax
-    movl 20(%esp),%eax
-    pushl %eax
-    movl 20(%esp),%eax
-    pushl %eax
-    movl saveax,%eax
-    
-    PUSHALL2
-    pushl savebx
-    pushl savecr2
-    call do_seg_fault
-    popl %eax
-    popl %eax
-    jmp switch_task_4
+ENTRY_FAULT(seg_fault);
+ENTRY_FAULT(invalid_opcode);
+ENTRY_FAULT(pge);
 
 system_calls:
 

@@ -183,4 +183,8 @@ void init_scheduling2();
 int kernel_thread(void(*func)(void), void * pile);
 int user_process(void * prog , int taille,int console);
 
+void panic(char * s);
+void kernel_panic();
+void affiche_process(struct process_context *p);
+
 #endif

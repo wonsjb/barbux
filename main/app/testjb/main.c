@@ -11,12 +11,16 @@ int main()
   int i;
   char c;
   char d='+';
+  char * p = 0x123456;
   unsigned short port,j; 
   unsigned int ip;
   char bbuf[500];
 
   struct paquet_udp * paquet = malloc(sizeof(struct paquet_udp) + 0x1000);
 
+
+  *p=2;
+  
   write(1,buffer,strlen(buffer));
   
  
@@ -30,6 +34,7 @@ int main()
 
   read(0,&c,1);
 
+  
   
 
     strcopy(paquet->data,buffer2);

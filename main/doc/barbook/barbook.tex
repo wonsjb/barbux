@@ -1,0 +1,109 @@
+\documentclass[a4paper,11pt]{report}
+\usepackage[latin1]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{palatino}
+\usepackage{fancyheadings}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{subfigure}
+\usepackage{wrapfig}
+\usepackage[dvips]{graphics}
+\usepackage{graphicx}
+\usepackage[french]{babel}
+
+\setlength{\topmargin}{0cm}
+\setlength{\headheight}{1cm}
+\setlength{\textheight}{23cm}
+\setlength{\textwidth}{16cm}
+\setlength{\oddsidemargin}{0cm}
+\setlength{\evensidemargin}{0cm}
+\setlength{\columnsep}{0.125in}
+\setlength{\columnseprule}{0.5pt}
+\setlength{\footskip}{1cm}
+\sloppy
+%--------------------------------- page style --------------------------------
+\pagestyle{fancy}
+\rhead{Barbook}
+\lhead{Première Edition}
+\rfoot{\thepage}
+\lfoot{Année 2004}
+\cfoot{}
+\setlength{\footrulewidth}{0.6pt}
+%---------------------------------- document ---------------------------------
+
+\begin{document}
+
+\title{
+                       {\Huge BARBOOK}
+}
+\date{}
+\author{Jean-Baptiste Wons}
+
+\maketitle
+\tableofcontents
+
+\thispagestyle{empty}
+\def\myfbox#1{\vspace*{3mm}\fbox{#1}\vspace{3mm}}
+\newpage
+
+
+\chapter*{Abstract}
+
+\chapter*{Introduction}
+
+Cet ouvrage à pour but de faire connaitre l'utilisation, la compilation et le développement
+du systeme d'explitation Barbux. Il est destiné à tous, à prioris, mais surtout aux barbus
+de la terre. Par le mot barbu, il faut comprendre celui qui à la mentalité barbus, c'est à dire
+une personne qui aime aller dans des terres inconnues. Les autres personnes aussi pourront lire
+cet ouvrage, mais si elles n'utilisent pas barbux, elles risquent de trouver le temps long
+au cours des nombreuses (j'espere) pages qui vont suivrent. 
+
+Barbux est un système d'exploitation plutot reservé a une partie restreinte de la population,
+du fait de son mode de fonctionnement fort peu ``user friendly''. Il a commencé à etre développé
+en mars 2003, suite à un projet scolaire (voir l'histoire de barbux pour plus de détails).
+Il est très vite devenu un projet personnel pour ses 2 fondateurs. Les bases de cet os
+ont donc été posé à ce moment la : faire le meilleur OS à l'usages des barbus, des hommes, des 
+vrais males, des tatoués !!! \footnote{NDLR: soit dit en passant, il peut bien aussi faire l'usage 
+d'une fille mais dans ce cas, je l'épouse!!!}
+
+De la vient son nom, un nom qui donne l'essence même de cet os. Ces explications paraissent 
+necéssaire pour comprendre les suivantes, pour comprendre les choix faits par les devellopeurs
+de ce système. (car barbux est aussi un OS lubrique, tenons nous le pour dit)
+
+\chapter{Compiler son barbux à soi}
+\subsection{Acquérir son barbux}
+Pour avoir son petit barbux à soit, tout tranquillement installé sur sun disque dur, ou sur tout
+autre média (je déconseille tout de même les mémoire à bande (qui a dit fernande???), pour leur
+performances inégalées en terme de vitesse), il faut premièrement les sources. Facile, il faut
+juste chopper la version sur sourceforge, dans la partie download ... Erreur !!! Ces versions
+seront de toutes façons obsolète, du à la réactivité des développeurs barbuxiens. 
+\footnote{NDLR: ouaip, on bosse pas tant que cela, quand même}
+
+Donc il reste 2 moyens pour récuperer les sources:
+\subsubsection{Le Nightly-tarball de SourceForge}
+C'est la façon la plus simple de recuperer les sources à jour.
+Il s'agit ici du tarball de l'image de l'arbre CVS pour la nuit precedente.
+On peut la trouver sur le site web de barbux : http://barbux.sf.net/
+Si vous choisissez cette option, il faudra faire un make mrproper dans le répertoire
+principal afin de nettoyer le contenu de cette tarball. Attention, en plus de tous les outils
+necessaire a la compilation de barbux, vous aurez besoin de l'utilitaire 
+co\footnote{co(1) - check out RCS revisions} pour le make mrproper.
+
+\subsubsection{Le cvs de Sourceforge}
+Cette façon de proceder à le mérite de donner la dernière version à jour, en incluant les dernières
+modifications qui ont été produite il y a quelques minutes.
+
+Voici les commandes CVS:
+
+\begin{verbatim}
+cvs -d:pserver:anonymous@cvs.sourceforge.net:/cvsroot/barbux login
+ 
+cvs -z3 -d:pserver:anonymous@cvs.sourceforge.net:/cvsroot/barbux co main
+\end{verbatim}
+
+Apres
+ 
+
+\end{document}
+
+

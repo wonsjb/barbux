@@ -4,6 +4,7 @@
 
 #include <mem.h>
 #include <process.h>
+#include <console.h>
 
 /************************************************************/
 /* Définitions                                              */
@@ -25,6 +26,7 @@
 void * ChercheEmplacementVide();
 void SetMemInfos(void ** pagerep, void ** ttpage, void ** acces, int NumProcess);
 void SetMemInfosS(void ** pagerep, void ** ttpage, void ** acces, int NumProcess, unsigned int meminfo);
+int VideEmplacement(int addr);
 /************************************************************/
 /* Implémentation des fonctions publiques                   */
 /************************************************************/
@@ -201,7 +203,7 @@ int kpartage_free(void * entry, int NumProcess)
  if(i >= 1024)
     {
       // On a tout fait, et tout est vide... Libérons la table des pages!!
-      result = VideEmplacement(p);
+      result = VideEmplacement((int)p);
 
       if(result < 0)
 	{
@@ -221,7 +223,7 @@ int kpartage_free(void * entry, int NumProcess)
 unsigned int kpage_partage(void * entry, int NumProcess, void * mem)
 {
   int * rent;
-  int * addrtb;	// Addresse de la table des pages courante
+  //int * addrtb;	// Addresse de la table des pages courante
   int * p;		// Pointeur sur l'entrée dans la table des pages
 
   void * pagerep; // Répertoire des pages
@@ -239,7 +241,7 @@ unsigned int kpage_partage(void * entry, int NumProcess, void * mem)
     }
   else
     {
-      if(entry < 0x100000) Flags = 5;
+      if((int)entry < 0x100000) Flags = 5;
       else Flags = 7;
     }
 
@@ -258,7 +260,7 @@ unsigned int kpage_partage(void * entry, int NumProcess, void * mem)
       table = ChercheEmplacementVide();
       if(table == 0) 
 	{
-	  VideEmplacement(mem);
+	  VideEmplacement((int)mem);
 	  return 1;
 	}
      
@@ -297,7 +299,7 @@ unsigned int kpage_partage(void * entry, int NumProcess, void * mem)
     }
   else
     {
-      VideEmplacement(mem);
+      VideEmplacement((int)mem);
       return 2;
     }
   
@@ -334,10 +336,10 @@ int FreeMemory(int NumProcess, unsigned int meminfo)
 	      unsigned int * pg;
 	      if((pg = (unsigned int *)((unsigned int *)acces)[cur*1024 + curtt]) != 0)
 		{
-		  VideEmplacement(pg);
+		  VideEmplacement((int)pg);
 		}
 	    }
-	  VideEmplacement(addr);
+	  VideEmplacement((int)addr);
 	}
     }
 
@@ -434,7 +436,7 @@ void SetMemInfos(void ** pagerep, void ** ttpage, void ** acces, int NumProcess)
     }
   else
     {
-      panic("mem - SetMemInfos - Numéro de process invalide %d, %d\n", NumProcess, current->pid);
+      panic("mem - SetMemInfos - Numéro de process invalide\n");
     }
 }
 
@@ -462,7 +464,7 @@ void SetMemInfosS(void ** pagerep, void ** ttpage, void ** acces, int NumProcess
     }
   else
     {
-      panic("mem - SetMemInfos - Numéro de process invalide - 2 %d, %d\n", NumProcess, current->pid);
+      panic("mem - SetMemInfos - Numéro de process invalide - 2");
     }
 }
 

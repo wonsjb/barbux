@@ -57,7 +57,8 @@ __OUTS(l)
 void init_interrupt();
 
 // Head.S
-void asm_invalid_opcode(void);
+void pge(void);
+void invalid_opcode(void);
 void system_call(void);
 void add_idt(int , void(*)(void));
 void add_idt_user(int , void(*)(void));
