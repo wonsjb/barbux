@@ -4,6 +4,7 @@
 #include <io.h>
 #include <process.h>
 #include <fat12.h>
+#include <ext2fs.h>
 #include <stdio.h>
 #include <floppy.h>
 #include <mutex.h>
@@ -58,7 +59,8 @@ int kernelc()
     vfs_init();
     printk("Montage de /devfs ...\n");
     vfs_mount("/devfs",devfs_mount);
-    
+    printk("Montage de /hd ... \n");
+    vfs_mount("/hd", ext2_mount);
     init_console_drivers();
 
     init_net();

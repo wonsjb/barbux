@@ -25,5 +25,6 @@ int main()
 		return 0;
 	}
 	print_groupdescriptors ();
+	close(hd_desc);
 	return 0;
 }

@@ -4,7 +4,7 @@
  *
  * ATA driver
  * with the help of Soren Schmidt, <sos@freebsd.dk>
- * @(#) $Id: hd.c,v 1.7 2004/06/15 18:38:13 barbux Exp $
+ * @(#) $Id: hd.c,v 1.8 2004/06/30 23:16:48 gorzyne Exp $
  */
 #include <process.h>
 #include <hdreg.h>
@@ -24,6 +24,19 @@ struct idedev
     mutex_t mutex;
 };
 
+typedef struct secteur_0 {
+	unsigned char mbr[0x1be];
+	dsk_part_t part1;
+	dsk_part_t part2;
+	dsk_part_t part3;
+	dsk_part_t part4;
+	unsigned char magic[2];
+	struct idedev * device;
+} __attribute__((packed)) secteur_0_t;
+
+secteur_0_t * sec_0;
+dsk_part_t * partitions;
+secteur_0_t ** sec_0_part;
 static struct idedev device_ide0;  // primary master
 static struct idedev device_ide1;  // primary slave
 static struct idedev device_ide2;  // secondary master
@@ -95,7 +108,7 @@ static int _ide_init_controller(ide_controller_t *ctrl)
   int status0, status1;
   int mask = 0;
   int timeout;
-
+  
   /* Get status of controllers */
   outb(ATA_D_IBM | ATA_D_MASTER, ctrl->ioaddr + ATA_DRIVE);
   udelay(1);
@@ -364,7 +377,6 @@ static int _ide_get_device_info(ide_device_t *dev)
 static int _ide_register_devices(ide_controller_t *ctrl)
 {
   unsigned int i;
-
   if(ctrl->state == IDE_CTRL_NOT_PRESENT)
     return 0;
   
@@ -430,7 +442,10 @@ int init_hd(void)
 	{
 	  return result;
 	}
-
+  	sec_0 = kalloc(IDE_MAX_CTRL * sizeof(secteur_0_t));
+	partitions = kalloc(IDE_MAX_CTRL * 4 * sizeof(dsk_part_t));
+	sec_0_part = kalloc(IDE_MAX_CTRL * 4 * sizeof(secteur_0_t *));
+	
       result = _ide_register_devices(ctrl);
       if(result < 0)
 	{
@@ -444,17 +459,50 @@ int init_hd(void)
 }
 
 int ide_open(int param, struct process * p,int type);
+int part_open(int param, struct process * p,int type);
 
 static int register_devices(void)
 {
     ide_device_t *dev;
-
     dev = & (controllers[0].devices[0]);
+    static int hd_cur = 0;
+    static int part_cur = 0;
+
     if(dev->type != IDE_DEV_NOT_PRESENT) 
     {
 	mutex_init(&(device_ide0.mutex),UNLOCKED);
 	device_ide0.device = dev;
 	devfs_register("hda", ide_open, 0);
+	if(dev->type == IDE_DEV_ATA)
+	{
+
+	    _ide_io_polled_operation(dev, IDE_READ, 0,(unsigned short *) &(sec_0[hd_cur]),NULL);
+	    sec_0[hd_cur].device =&device_ide0;
+	    if(sec_0[hd_cur].part1.taille != 0)
+	    {
+	    	partitions[part_cur] = sec_0[hd_cur].part1;
+		sec_0_part[part_cur] = &(sec_0[hd_cur ++]);
+	    	devfs_register("hda1", part_open, part_cur++);
+	    }
+	    if(sec_0[hd_cur-1].part2.taille != 0)
+	    {
+	    	partitions[part_cur] = sec_0[hd_cur-1].part2;
+		sec_0_part[part_cur] = &(sec_0[hd_cur - 1]);
+	    	devfs_register("hda2", part_open, part_cur++);
+	    }
+	    if(sec_0[hd_cur-1].part3.taille != 0)
+	    {
+	    	partitions[part_cur] = sec_0[hd_cur-1].part3;
+		sec_0_part[part_cur] = &(sec_0[hd_cur - 1]);
+	    	devfs_register("hda3", part_open, part_cur++);
+	    }
+	    if(sec_0[hd_cur-1].part4.taille != 0)
+	    {
+	    	partitions[part_cur] = sec_0[hd_cur-1].part4;
+		sec_0_part[part_cur] = &(sec_0[hd_cur - 1]);
+	    	devfs_register("hda4", part_open, part_cur++);
+	    }
+	}
     }
     
     dev = & (controllers[0].devices[1]);
@@ -694,7 +742,6 @@ int ide_close(struct fichier * fich)
 {
     struct process * p;
     p=fich->owner;
-//    printk("close .... avec un message vraiment tres tres tres long\n");
     p->fichier[fich->nb]=NULL;
     kfree(fich);
     return 0;
@@ -733,7 +780,92 @@ int ide_open(int param, struct process * p,int type)
 
 }
 
+static int part_write(char * dest,int nb,struct fichier * fich)
+{
+    int nnb,pos,i;
+    dsk_part_t * part;
+    struct idedev * hd;
+//    printk("IDE Read ...\n");
+    part = (dsk_part_t *)fich->data;
+    nnb = nb >> 9;
+    pos = (fich->pos >> 9) + part->sect_sb;
+    i=0;
+    hd = (struct idedev *)sec_0_part[fich->param]->device;
+    while(nnb>0) 
+    {
+        mutex_lock(hd->mutex);
+	_ide_io_polled_operation(hd->device, IDE_WRITE, pos,(unsigned short *) dest,fich->owner);
+        mutex_unlock(hd->mutex);
+        pos++;
+        nnb-=0x200; 
+        i+=0x200;
+    }
+    fich->pos=(pos << 9) - part->sect_sb;
+    return 0;
+}   
 
+static int part_read(char * dest,int nb,struct fichier * fich)
+{
+    int nnb,pos,i;
+    dsk_part_t * part;
+    struct idedev * hd;
+    part = (dsk_part_t *)fich->data;
+//    printk("IDE Read ...\n");
+    nnb = nb >> 9;
+    pos = (fich->pos >> 9) + part->sect_sb;
+    i=0;
+    hd = (struct idedev *)sec_0_part[fich->param]->device;
+    while(nnb>0) 
+    {
+        mutex_lock(hd->mutex);
+//    printk("IDE Mutex Lock ...\n");
+	_ide_io_polled_operation(hd->device, IDE_READ, pos,(unsigned short *) dest,fich->owner);
+//    printk("IDE Mutex Unlock ...\n");
+        mutex_unlock(hd->mutex);
+        pos++;
+        nnb-=0x200; 
+        i+=0x200;
+    }
+    fich->pos=(pos << 9) - part->sect_sb;
+    return i; 
+}   
+
+
+int part_open(int param, struct process * p,int type)
+{
+    int i;
+
+    i=get_first_libre(p->fichier);
+    if(i==-1) return -6;
+
+    p->fichier[i]=(struct fichier*)kalloc(sizeof(struct fichier));
+    p->fichier[i]->nb=i;
+
+/*    if (param == 0) p->fichier[i]->data = &;
+    else if (param == 1) p->fichier[i]->data = &device_ide1;
+    else if (param == 2) p->fichier[i]->data = &device_ide2;
+    else if (param == 3) p->fichier[i]->data = &device_ide3;
+    else 
+    {
+	printk("ide_open : param value %d unexpected\n",param);
+	kernel_panic();
+    }
+    
+*/
+    printk("IDE_OPEN : %d\n", (partitions[param]).sect_sb);
+    p->fichier[i]->data = &(partitions[param]);
+    printk("IDE_OPEN : %d\n", ((dsk_part_t*)(p->fichier[i]->data))->sect_sb);
+    p->fichier[i]->pos = 0;
+    p->fichier[i]->read = part_read;
+    p->fichier[i]->close = ide_close;
+    p->fichier[i]->write = part_write;
+    p->fichier[i]->ioctl = NULL;
+    p->fichier[i]->param = param;
+    p->fichier[i]->owner = p;
+
+    return i;
+
+}
 
 /*
 

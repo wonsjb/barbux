@@ -129,6 +129,21 @@ typedef struct ide_device_info
 typedef enum { IDE_DEV_NOT_PRESENT=0x42, 
 	       IDE_DEV_ATA, IDE_DEV_ATAPI } ide_device_type_t;
 
+typedef struct dsk_part
+{
+	unsigned char boot;
+	unsigned char tete_debut;
+	unsigned char sect_debut;
+	unsigned char cyl_debut;
+	unsigned char type;
+	unsigned char tete_fin;
+	unsigned char sect_fin;
+	unsigned char cyl_fin;
+	unsigned long sect_sb;
+	unsigned long taille;
+} __attribute__((packed)) dsk_part_t;
+
+
 struct ide_controller;
 typedef struct ide_device
 {
@@ -143,7 +158,7 @@ typedef struct ide_device
   int   blk_size;
 
   char model_name[41];
-
+  dsk_part_t part[4];
   struct ide_controller *ctrl;
 #define HARDDISK_LBA_CAPABLE 0x1
   int flags;

@@ -9,6 +9,7 @@ all:
 	make -C loadkeys
 	make -C loadkeys2
 	make -C e2info
+	make -C fdisk
 			
 
 clean:
@@ -22,4 +23,5 @@ clean:
 	make -C loadkeys clean
 	make -C loadkeys2 clean
 	make -C e2info clean
+	make -C fdisk clean
 	rm -f calcbin compteurbin e2infobin loadkeys2bin loadkeysbin mainbin pingbin testjbin testpag
