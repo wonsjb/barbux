@@ -114,10 +114,10 @@ void shell_lanceur()
     
     i=readf(Init,buf,Init->f12.taille);
 
-    
     user_process(buf,Init->f12.taille,0);
    
     closef(&Init);
+
     kfree(buf);
     
    

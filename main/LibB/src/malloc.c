@@ -83,7 +83,7 @@ void * malloc(int size)
 	    {
 	      // On peut s'installer ici. Allouons la mémoire...
 	      char * i;
-	      for(i = (char *)((unsigned int)current & 0xfffff000); i < (char *)(24 + size + ((unsigned int)current & 0xfffff000)); i+= 0x1000)
+	      for(i = (char *)((unsigned int)current & 0xfffff000); i < (char *)(24 + size + ((unsigned int)current)); i+= 0x1000)
 		{
 		  int Res = page_alloc(i);
 		  if((Res < 0x1000)&&(Res != 2))

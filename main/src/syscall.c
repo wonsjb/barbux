@@ -166,7 +166,7 @@ int do_exec(char * file,int console,int block)
     gest = get_process(pid_gestion_disque);	//
     
     wake_up(gest);                        // Reveil du process de d7  
-	   
+
     */
     
     if(block && i>0)

@@ -63,7 +63,7 @@ void * do_kalloc(int size,int mutex)
   if((result < 0x1000)&&(result != 2))
     {
     if(mutex==1) mutex_unlock(mutex_mem);
-      return NULL;
+    return NULL;
     }
   // Bon, on a qelque chose de propre, maintenant. On peut commencer à faire tourner l'algo
   // On suppose qu'on a bien plus d'espace addressable que de mémoire, on va donc supposer
@@ -85,7 +85,7 @@ void * do_kalloc(int size,int mutex)
 	      if((Res < 0x1000)&&(Res != 2))
 		{
 		  // Erreur, on sort
-    if(mutex==1) mutex_unlock(mutex_mem);
+		  if(mutex==1) mutex_unlock(mutex_mem);
 		  return NULL;
 		}
 	    }
@@ -111,7 +111,7 @@ void * do_kalloc(int size,int mutex)
 	    {
 	      // On peut s'installer ici. Allouons la mémoire...
 	      char * i;
-	      for(i = (char *)((unsigned int)current & 0xfffff000); i < (char *)(24 + size + ((unsigned int)current & 0xfffff000)); i+= 0x1000)
+	      for(i = (char *)((unsigned int)current & 0xfffff000); i < (char *)(24 + size + ((unsigned int)current)); i+= 0x1000)
 		{
 		  int Res = kpage_alloc(i, 0);
 		  if((Res < 0x1000)&&(Res != 2))
@@ -152,132 +152,6 @@ void * do_kalloc(int size,int mutex)
     }
     if(mutex==1) mutex_unlock(mutex_mem);
     return NULL;
-}
-
-
-
-
-
-
-void * kalloc2(int size)
-{
-  // D'abord, on va chercher la prochaine zone allocable
-  // Dans le doute, on demande une page en START_ADDR
-  int result;
-  int p;
-  int mutex=1;
-  memheader * current;
-  memheader * next;
-
-  if(mutex == 1) mutex_lock(mutex_mem);
-  
-  current = START_ADDR;
-  
-  result = kpage_alloc((void *)START_ADDR, 0);
-  if(result == 0)
-    {
-      // Le Heap était vide. Donc on écrit la structure de démarrage
-      memheader * Header;
-      Header = (memheader *)START_ADDR;
-      Header->previous = 0x0;
-      Header->next = 0x0;
-      Header->state = FREE;
-    }
-  
-  if((result < 0x1000)&&(result != 2))
-    {
-    if(mutex==1) mutex_unlock(mutex_mem);
-      return NULL;
-    }
-  // Bon, on a qelque chose de propre, maintenant. On peut commencer à faire tourner l'algo
-  // On suppose qu'on a bien plus d'espace addressable que de mémoire, on va donc supposer
-  // qu'on atteindra jamais la limite de l'addressage virtuel.
-    
-  printk("Arrivée dans la boucle principale\n");
-
-  for(p = 0; p < LIMIT; p++)
-    {
-      // regardons combien on a de place entre cette structure et la prochaine:
-    
-      if(current->next == NULL)
-	{
-	  printk("Prochain rien\n");
-	  // On peut s'installer ici. Il faut allouer toute la mémoire, puis remplir correctemnent la structure
-	  char * i;
-	  for(i = (char *)((unsigned int)current & 0xfffff000); i < (char *)(24 + size + (unsigned int)current); i+= 0x1000)
-	    {
-	      int Res = kpage_alloc(i, 0);
-	      if((Res < 0x1000)&&(Res != 2))
-		{
-		  // Erreur, on sort
-    if(mutex==1) mutex_unlock(mutex_mem);
-		  return NULL;
-		}
-	    }
-	  // Tout ce qui faut a été alloué, on peut continuer!!
-	  // Ecrivons la prochaine structure
-	  next = (memheader *)(((char *)current) + size + 12);
-	  current->next = next;
-	  next->previous = current;
-	  next->next = 0x0;
-	  next->state = FREE;
-	  current->state = 0x0;
-	  printk("Ajout d'une structure de %x a %x\n", current, next);
-	  // Fini! On renvoie l'adresse correcte!!
-    if(mutex==1) mutex_unlock(mutex_mem);
-	  return (void *)(((unsigned int)current)+12);
-	}
-      
-      if(current->state & FREE)
-	{
-	  // Faut voir si on a suffisemment de place
-	  int libre = (unsigned int)current->next - (unsigned int)current - 12;
-	  printk("Prochain libre\n");
-	  if(libre > size)
-	    {
-	      // On peut s'installer ici. Allouons la mémoire...
-	      char * i;
-	      for(i = (char *)((unsigned int)current & 0xfffff000); i < (char *)(24 + size + ((unsigned int)current & 0xfffff000)); i+= 0x1000)
-		{
-		  int Res = kpage_alloc(i, 0);
-		  if((Res < 0x1000)&&(Res != 2))
-		    {
-		      // Erreur, on sort
-    if(mutex==1) mutex_unlock(mutex_mem);
-		      return NULL;
-		    }
-		}
-	      // Tout ce qui faut a été alloué, on peut continuer!!
-	      // Ecrivons la prochaine structure
-	      if(libre - size > 12)
-		{
-				// On écrit une nouvelle structure
-		  memheader * inter;
-		  inter = (memheader *)(size + (unsigned int)current + 12);
-		  inter->previous = current;
-		  inter->next = current->next;
-		  current->next->previous = inter;
-		  current->next = inter;
-		  current->state = 0;
-		  inter->state = FREE;
-		  // Et on renvoie l'addresse de la structure
-    if(mutex==1) mutex_unlock(mutex_mem);
-		  return (void *)(((unsigned int)current)+12);
-		}
-	      else
-		{
-		  // Pas assez de place, on va plutôt tout garder ici
-		  current->state = 0x0;
-    if(mutex==1) mutex_unlock(mutex_mem);
-		  return (void *)(((unsigned int)current)+12);
-		}
-	    }
-	}
-      // On passe à la prochaine
-      printk("coucou, %x %x\n", current, current->next);
-      current = current->next;
-    }
-  return NULL;
 }
 
 void do_kfree(void * p,int mutex);
