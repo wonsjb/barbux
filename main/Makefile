@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.15 2004/07/10 23:22:36 rmp91 Exp $
+# $Id: Makefile,v 1.16 2004/07/11 10:19:06 barbux Exp $
 
 SUBDIRS=lib app kernel
 
@@ -43,7 +43,9 @@ barbux:
 	utils/d7mont app/compteurbin data/test/compteur
 	utils/d7mont app/e2infobin e2info
 	utils/d7mont app/fdiskbin fdisk
-	utils/bootcpy kernel/boot/boot tmp/d7
+	utils/bootcpy kernel/boot/boot tmp/d7        
+	cp tmp/d7 ~/.bochs/kernelimage.fd0
+	bochs -q 	
 
 CLEANOBJS+=tmp/d7
 RM=rm
