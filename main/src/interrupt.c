@@ -107,12 +107,27 @@ void init_trap_gate(struct interrupt_gate * gate)
 
 //struct interrupt_gate idt[4];
 
-void divide_zero()
+void divide_zero();
+/*void divide_zero()
 {
-    get_system_cr3();
-    panic("Division par zero");
-    __asm__("iret");
+    do_divide_zero();
 }
+*/
+void do_divide_zero()
+{
+    //__asm__("iret");
+    get_system_cr3();
+//    panic("Division par zero");
+    printk("Division par zero process numero %d killed\n",current->pid);
+    
+    current->state=MORT;
+    current->ttl=0;
+	    
+    reschedule = 1;
+    return;
+//    __asm__("iret");
+}
+
 
 void double_fault()
 {

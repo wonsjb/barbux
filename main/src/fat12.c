@@ -133,7 +133,6 @@ int openf(char * nom,Vortex ** vort, int type)
   *vort = (Vortex *)kalloc(sizeof(Vortex)); 
   (*vort)->typefichier = -1;
   (*vort)->ID = -1;
-    
   // On vérifie que la disquette est bien fat12 (et par extension, qu'elle est toujours présente)
   if(!IsFat12())
     {
@@ -443,7 +442,6 @@ void LoadFat(int num)
       memcopy((Fat+(i-depart)*512), secteur, 512*sizeof(char));
     }
 }
-
 int IsFat12()
 {
   char type[8];
@@ -1066,7 +1064,7 @@ int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
     p->fichier[i]=kalloc(sizeof(struct fichier));
     p->fichier[i]->nb=i;
 
-//    printk("open !!! %s\n",name);
+//    printk("open !!! %s \n",name);
     if(vfs==NULL)
     {
 	get_cr3(p->context->cr3);

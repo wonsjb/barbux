@@ -54,7 +54,6 @@ int kernelc()
 
     init_net();
 
-    //kpage_alloc(0x100000, 0);
     init_hd();
 //    pid_gestion_disque=kernel_thread(gestion_disque,(void*)0x60000);
 
@@ -133,11 +132,12 @@ void shell_lanceur()
 
     kfree(buf);
     
-   
-    current->state=MORT; 
+  
+    process_exit();
+/*    current->state=MORT; 
     current->ttl=0;
     __asm__("int $0x68");
-    while (1); 
+    while (1); */
 }
 
 int test_open(int param,struct process * p,int type)

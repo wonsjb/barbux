@@ -41,6 +41,7 @@ int printk(const char *fmt, ...);
 void init_video();
 void clear(void);
 void init_console();
+int text(int i,char* a);
 
 void init_clavier();
 int set_console_xy(int i,int x,int y);

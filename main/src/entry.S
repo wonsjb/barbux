@@ -359,6 +359,7 @@ system_call:
 ENTRY_FAULT(seg_fault);
 ENTRY_FAULT(invalid_opcode);
 ENTRY_FAULT(pge);
+ENTRY_FAULT(divide_zero);
 
 system_calls:
 

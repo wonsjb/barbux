@@ -139,6 +139,14 @@ struct process * create_process(int kernel)
     return tmp;
 }
 
+void process_exit()
+{
+    free_process(current);
+    current = NULL;
+    reschedule=1;
+    __asm__("int $0x68");
+}
+
 static file file_process;
 
 int do_delete_process(struct process * p);
@@ -172,9 +180,9 @@ int do_delete_process(struct process * tmp)
 	tmp->parent->state=RUNNING; 
     tmp->prev->suiv=tmp->suiv;
     tmp->suiv->prev=tmp->prev;
-    detruire_fichier(tmp);
     if(tmp->pid >= 100)
       {
+	detruire_fichier(tmp);
 	FreeMemProcess(mm_get_cr3(tmp->space), (unsigned int)tmp->meminfo);
 	mm_delete_space(tmp->space);
       }
@@ -182,6 +190,7 @@ int do_delete_process(struct process * tmp)
     if(tmp->fifo!=NULL) file_remove(tmp->fifo,tmp);
 
     kfree(tmp->context);
+//    printk("pwet %x\n",tmp->pilesave);
     if (tmp->pilesave!=NULL) kfree(tmp->pilesave);
     kfree(tmp);
     return 0;
@@ -196,9 +205,9 @@ extern int __debug;
 void schedule(struct process_context * old)
 {
     struct process * p;
-    //text(0,"+");
     if(current!=NULL)
     {
+
 	current->time++;
 	current->ttl--;
     }
@@ -250,7 +259,6 @@ void schedule(struct process_context * old)
 //        if(current->pid!=0) printk("Switch !!! %d -> %d time = %d jiffies = %d\n",current->pid,p->pid,current->time,jiffies);
 	current=p;
     }
-  //  text(0,"-");
 }
 
 void do_switch_task(struct process_context ebx)
@@ -311,6 +319,7 @@ static void init_tss()
     tss_systeme = (struct tss *) 0x10000;
     tss_systeme->esp0=((int)&piletss[0])+(4092*4);
     tss_systeme->ss0=0x18;
+//    printk("((int)&piletss[0]) : %x\n",((int)&piletss[0]));
     __asm__("movw $0x30,%ax ; ltr %ax;");
     
 }
@@ -362,6 +371,7 @@ int kernel_thread(void(*func)(void), void * pile)
     p->context->gs=0x18;
     p->context->cs=0x10;
     
+    p->pilesave=NULL;
     p->parent = current;
     p->signal_parent = 0;
     
