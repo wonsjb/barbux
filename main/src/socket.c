@@ -1,8 +1,8 @@
 #include <socket.h>
 #include <process.h>
+#include <ip.h>
 
-
-int socket_create(int type, unsigned short port)
+int socket_create(int type, struct ip_dev * ip)
 {
     int i,j;
     i=get_first_libre(current->fichier);
@@ -17,7 +17,7 @@ int socket_create(int type, unsigned short port)
     switch(type)
     {
 	case UDP:
-	    open_sock_udp(current->fichier[i], port);
+	    open_sock_udp(current->fichier[i], ip);
 
 	    return i;
 	    

@@ -368,8 +368,33 @@ int ip_new_safe(struct eth_dev * hdev, unsigned char* buf)
 
     return 0;
 }
+   
+int open_ip(int param,struct process * p,int type)
+{
+    int i;
+
+    i=socket_create(type, (struct ip_dev *) param);
     
+    return i;
+
+
+}
     
+int do_add_ip(char * namedev, char * nameip, int id, unsigned int ip)
+{
+    int j;
+    struct eth_dev * eth;
+    struct ip_dev * ipd;
+
+    eth = get_eth_by_name(namedev,id);
+
+    if(eth==NULL) return -1;
+    
+    ipd = ip_create(ip,nameip); 
+    j=add_dev_to_ip(eth,ipd);
+    devfs_register(nameip,open_ip,(int) ipd);
+    return j;
+}
     
     
     

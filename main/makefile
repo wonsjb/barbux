@@ -246,6 +246,9 @@ $(OBJREP)socket.o: $(SRCREP)socket.c
 $(OBJREP)memzone.o: $(SRCREP)memzone.c
 	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)memzone.c -o $(OBJREP)memzone.o
 
+$(OBJREP)lo.o: $(SRCREP)lo.c
+	gcc -I$(INCREP) $(OPTCFLAGS) -c $(SRCREP)lo.c -o $(OBJREP)lo.o
+
 $(OBJREP)libbz2.a:
 	make -C src/bz2
 

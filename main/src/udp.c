@@ -317,15 +317,10 @@ int ioctl_udp(int call, void * param,struct fichier * fich)
     }*/
 }
 
-int open_sock_udp(struct fichier * fich,unsigned short port)
+int open_sock_udp(struct fichier * fich,struct ip_dev * ip)
 {
     struct udp_socket * sock;
     struct udp_request * req;
-    req = get_udp_request(port);
-    if(req != NULL)
-    {
-	return -1;
-    }
    // printk("requete UDP, port %d\n",port);
     sock = (struct udp_socket *) kalloc(sizeof(struct udp_socket));
     fich->read = read_udp;
@@ -335,8 +330,8 @@ int open_sock_udp(struct fichier * fich,unsigned short port)
     sock->file_udp = creer_file();
     fich->data = sock;
     req = (struct udp_request *) kalloc(sizeof(struct udp_request));
-    req->port=port;
-    req->dev=get_ip_dev();
+    req->port=0;
+    req->dev=ip;
     req->sock = sock;
     sock->request=req;
     sock->buffer=kalloc(0x10000);

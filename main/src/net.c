@@ -140,17 +140,32 @@ noip:
     
 }
 
-int do_add_ip(char * namedev, char * nameip, int id, unsigned int ip)
+struct eth_dev * get_eth_by_name(char * name, int id)
 {
     int i;
     for(i=0;i<20;i++)
     {
 	if(modules[i].eth!=NULL)
-	    if(!strncmp(namedev,modules[i].name,50) && id == modules[i].id)
+	    if(!strncmp(name,modules[i].name,50) && id == modules[i].id)
 	    {
-//		printk("net : %s, ip = %x\n",modules[i].name,ip);
-		return add_dev_to_ip(modules[i].eth,ip_create(ip,nameip));
+		return modules[i].eth;
 	    }
+    }
+    return NULL;
+}
+
+int add_eth(char * name, int id,struct eth_dev * eth)
+{
+    int i;
+    for(i=0;i<20;i++)
+    {
+	if(modules[i].eth!=NULL)
+	{
+	    modules[i].eth=eth;
+	    strncpy(modules[i].name,name,49);
+	    modules[i].id=id;
+	    return 0;
+	}
     }
     return -1;
 }
