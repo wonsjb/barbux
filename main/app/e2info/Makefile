@@ -1,4 +1,4 @@
-FLAGS = -O2 -W
+FLAGS = -O2 -W -fno-builtin
 
 
 all: bin
