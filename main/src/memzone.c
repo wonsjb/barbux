@@ -135,9 +135,7 @@ int mm_delete_space(struct Space * uspace)
 int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 {
   int  m;
-  #ifdef NEWMM
-  printk ("DEBUG: mm_add_section(0x%x, 0x%x, %d, 0x%x\n", uspace, base, size, shared);
-  #endif
+  
   if(uspace->max_section > 0)
     {
       if(uspace->cur_section >= uspace->max_section)
