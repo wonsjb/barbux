@@ -469,14 +469,26 @@ int do_write(int fd, char * src,int nb)
     return i;
 }
 
-int do_seek(int fd,int deplac)
+int do_seek(int fd,int deplac, int mode)
 {
     int i;
     get_system_cr3();
     if(fd<0 || fd > (NB_FICHIER-1)) return -2;
     if(current->fichier[fd] == NULL) return -2;
-    printk("Deplacement:%d\n", deplac);
-    i = seekf(current->fichier[fd]->data, deplac, 0);
+    if(mode == 1) 
+    {
+	current->fichier[fd]->pos = deplac;
+    } else if(mode == 2)
+    {
+        current->fichier[fd]->pos+=deplac;
+    } else if(mode == 3)
+    {
+    	printk("Fonctionnalite non disponible\n");
+//  	printk("Fonctionnalite reellement mais alors totalement non disponible\n");
+//  	printk("Fonctionnalite reellement mais alors totalement non disponible\n");
+//  	printk("Fonctionnalite reellement mais alors totalement non disponible\n");
+	
+    }
     get_user_cr3();
     return i;
 }

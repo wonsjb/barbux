@@ -8,6 +8,7 @@ all:
 	make -C init
 	make -C loadkeys
 	make -C loadkeys2
+	make -C e2info
 			
 
 clean:
@@ -20,3 +21,4 @@ clean:
 	make -C init clean
 	make -C loadkeys clean
 	make -C loadkeys2 clean
+	make -C e2info clean
