@@ -343,6 +343,7 @@ int putchar(int i,char ch)
 	    if((c->y)<25) (c->y)++;
 	    else decale(c);
 	    c->x=1;
+	    cursorxy(c->x,c->y);
 	    return 1;
 	}
 	case 127:
