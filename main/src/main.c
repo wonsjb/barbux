@@ -94,7 +94,7 @@ void shell_lanceur()
    // test_floppy();
     current->priority=100;
     printk("Montage de la fat...\n");
-    i=mount(0);
+    i=fat12_mount(NULL);
     if(i==0) printk("Montage OK\n");
     else printk("Montage ECHEC\n");
 	

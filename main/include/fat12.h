@@ -55,7 +55,9 @@ typedef struct Vortex
 // Monte le fichier
 // 0 -> monte le truc
 // 1 -> démonte le truc
-int mount(char mode);
+int fat12_mount(struct vfs_rep * racine);
+int fat12_umount(struct vfs_rep * racine);
+
 
 // Ouvre le fichier ou la directory,
 // renvoie le numéro du fichier

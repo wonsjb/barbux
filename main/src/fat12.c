@@ -68,11 +68,9 @@ int stringlen(char * s);
 /* Implémentation de la fat12             */
 /******************************************/
 
-int mount(char mode)
+int fat12_mount(struct vfs_rep * racine)
 {
   // On monte le truc, après avoir vérifié qu'aucune FAT n'était montée
-  if(mode == 0)
-    {
       if(Fat == 0x0)
 	{
 	  init_floppy();
@@ -87,8 +85,10 @@ int mount(char mode)
 	  // La fat est déjà montée
 	  return 1;
 	}
-    }
-  else
+}
+
+int fat12_umount(struct vfs_rep * racine)
+{
     {
       // On démonte le truc après avoir vérifié qu'une FAT était bien montée
       if(Fat != 0x0)

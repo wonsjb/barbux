@@ -702,7 +702,8 @@ void gestion_disque()
 	{
 	    case 0:
 	    {
-		disque_a.retour=mount(disque_a.fd);
+		if(disque_a.fd==0) disque_a.retour=fat12_mount(NULL);
+		else disque_a.retour=fat12_umount(NULL);
 		disque_a.p->state=SYSTEM;
 		break;
 	    }
