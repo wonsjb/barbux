@@ -10,6 +10,7 @@
 struct Space
 {
   int max_section;
+  int cur_section;
   int numprocess;
   union
   {
@@ -58,38 +59,198 @@ struct Space * mm_create_space(int max_section, int numprocess)
     }
   s->max_section = max_section;
   s->numprocess = numprocess;
+  s->cur_section = 0;
   return s;
 }
 
 // Add a section to the space
 int mm_add_section(struct Space * uspace, void * base, int size)
 {
-  
+  if(uspace->max_section > 0)
+    {
+      if(uspace->cur_section >= uspace->max_section)
+	{
+	  return -1;
+	}
+      else
+	{
+	  int i;
+	  uspace->mem[uspace->cur_section].base = base;
+	  uspace->mem[uspace->cur_section].size = size;
+	  uspace->cur_section++;
+	  for(i = 0; i < size; i++)
+	    {
+	      if(kpage_alloc(base + i*0x1000, uspace->numprocess) == -1)
+		{
+		  return -1;
+		}
+	    }
+	  uspace->cur_section++;
+	}
+    }
+  else
+    {
+      int i;
+      struct DSection * d = (struct DSection *)kalloc(sizeof(struct DSection));
+      d->base = base;
+      d->size = size;
+      for(i = 0; i < size; i++)
+	{
+	  if(kpage_alloc(base + i*0x1000, uspace->numprocess) == -1)
+	    {
+	      return -1;
+	    }
+	}
+      d->next = uspace->first;
+      uspace->first = d;
+      uspace->cur_section++;
+    }
+  return 0;
 }
 
 // Resize the section
 int mm_resize_section(struct Space * uspace, void * base, int increment)
 {
+  return -1;
 }
 
 // Remove the section
 int mm_remove_section(struct Space * uspace, void * base)
 {
+  if(uspace->max_section > 0)
+    {
+      int i;
+      int found = -1;
+      // Search for the section
+      for(i = 0; i < uspace->cur_section; i++)
+	{
+	  if(uspace->mem[i].base == base)
+	    {
+	      found = i;
+	      break;
+	    }
+	}
+      if(found == -1) return -1;
+      // We free the section
+      for(i = 0; i < uspace->mem[found].size; i++)
+	{
+	  kpage_free(uspace->mem[found].base + i * 0x1000, uspace->numprocess);
+	}
+      // And we copy everything back
+      if(found != uspace->cur_section - 1)
+	{
+	  int nbcopy = uspace->cur_section - 1 - found;
+	  struct SSection * zonemem = (struct SSection *)kalloc(nbcopy*sizeof(struct SSection));
+	  memcopy(zonemem, uspace->mem[found + 1], nbcopy*sizeof(struct SSection));
+	  memcopy(uspace->mem[found], nbcopy*sizeof(struct SSection));
+	  kfree(zonemem);
+	}
+      uspace->cur_section--;
+    }
+  else
+    {
+      // Search for the section, keep the previous section to link
+      struct DSection * d = uspace->first;
+      struct DSection * p = d;
+      while(d != 0)
+	{
+	  if(d->base != base)
+	    {
+	      p = d;
+	      d = d->next;
+	    }
+	  else
+	    {
+	      int i;
+	      // We free the section
+	      for(i = 0; i < d->size; i++)
+		{
+		  kpage_free(d->base + i * 0x1000, uspace->numprocess);
+		}
+	      // And we link back.
+	      if(d == p) // Fist...
+		{
+		  uspace->first = d->next;
+		}
+	      else
+		{
+		  p->next = d->next;
+		}
+	      break;
+	    }
+	}
+      uspace->cur_section--;
+    }
+  return 0;
 }
 
 // Get the number of sections
 int mm_get_number_of_section(struct Space * uspace)
 {
+  return uspace->cur_section;
 }
 
 // Get the nth base pointer
 void * mm_get_base(struct Space * uspace,int n)
 {
+  if(n >= uspace->cur_section) return 0;
+  if(uspace->max_section > 0)
+    {
+      return uspace->mem[n].base;
+    }
+  else
+    {
+      int count = uspace->cur_section - n - 1;
+      struct DSection * d = uspace->first;
+      while(d != 0)
+	{
+	  if(count == 0) return d->base;
+	  else
+	    {
+	      count--;
+	      d = d->next;
+	    }
+	}
+      return 0;
+    }
 }
 
 // Get the size of the structure
 int mm_get_size(struct Space * uspace,void * base)
 {
+  if(uspace->max_section > 0)
+    {
+      int i;
+      int found = -1;
+      // Search for the section
+      for(i = 0; i < uspace->cur_section; i++)
+	{
+	  if(uspace->mem[i].base == base)
+	    {
+	      found = i;
+	      break;
+	    }
+	}
+      if(found == -1) return -1;
+      return uspace->mem[found].size;
+    }
+  else
+    {
+      // Search for the section, keep the previous section to link
+      struct DSection * d = uspace->first;
+      struct DSection * p = d;
+      while(d != 0)
+	{
+	  if(d->base != base)
+	    {
+	      d = d->next;
+	    }
+	  else
+	    {
+	      return d->size;
+	    }
+	}
+    }
 }
 
 // Create a space for numprocess which is the exact copy of uspace
@@ -100,9 +261,20 @@ struct Space * mm_copy(struct Space * uspace, int numprocess)
 // Get the process number for a process
 int mm_get_numprocess(struct Space * uspace)
 {
+  return uspace->numprocess;
 }
 
 // Get the cr3 of the userspace
 unsigned long mm_get_cr3(struct Space * uspace)
 {
+  if(uspace->numprocess == 0)
+    {
+      // Processus système
+      return 0x1000;
+    }
+  else if(uspace->numprocess >= 100)
+    {
+      return (uspace->numprocess - 100)*0x2000 + 0x100000;
+    }
+  else return 0;
 }
