@@ -2,6 +2,12 @@
 #include <io.h>
 #include <console.h>
 
+#ifdef NEWMM
+#include <mem.h>
+#include <types.h>
+#include <paging.h>
+#endif
+
 #define _set_gate(gate_addr,type,dpl,addr) \
 __asm__ __volatile__ ("movw %%dx,%%ax\n\t" \
     "movw %2,%%dx\n\t" \
@@ -146,7 +152,13 @@ void do_seg_fault(void * addr,unsigned long code,struct process_context ebb)
     current->state=MORT;
     current->ttl=0;
     affiche_process(&ebb);
+    #ifndef NEWMM
     printk("adresse pointée : 0x%x   Code erreur : 0x%x\n",addr,code);
+    #else
+    printk ("Addresse pointee: 0x%x\n", addr);
+    printk ("Table: %d, Page: %d, Offset: %x\n", PAGE_DIR (addr), PAGE_TABLE (addr), PAGE_OFFSET (addr));
+    printk ("Code d'erreur: 0x%x\n", code);
+    #endif
     printk("Causé par %s\n",((code & 1)==1)?"une violation de protection":"une page non presente");
     printk("Acces fautif : %s\n",((code & 2)==2)?"ecriture":"lecture");
     printk("Acces en mode %s\n",((code & 4)==4)?"user":"superviseur");

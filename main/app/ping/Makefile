@@ -16,4 +16,4 @@ main.o: main.c
 
 
 clean:
-	rm *.o -rf
+	rm -f *.o main pingbin

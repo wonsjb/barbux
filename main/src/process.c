@@ -62,6 +62,9 @@ void affiche_process(struct process_context *p)
     printk("esi 0x%x edi 0x%x esp 0x%x eip 0x%x\n",p->esi,p->edi,p->esp,p->eip);
     printk("ebp 0x%x cr3 0x%x cs 0x%x ss 0x%x\n",p->ebp,p->cr3,p->cs,p->ss);
     printk("ds 0x%x es 0x%x fs 0x%x gs 0x%x\n",p->ds,p->es,p->fs,p->gs);
+    #ifdef NEWMM
+    printk ("cr3 0x%x\n", p->cr3);
+    #endif
 }
 
 

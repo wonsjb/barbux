@@ -21,4 +21,4 @@ groupdescriptor.o: groupdescriptor.c
 	gcc -c groupdescriptor.c -o groupdescriptor.o -I../../LibB/include ${FLAGS}
 
 clean:
-	rm *.o -rf
+	rm -f *.o main mainbin

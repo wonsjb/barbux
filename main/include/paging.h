@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.5 2004/06/25 14:21:43 rmp91 Exp $ */
+/* $Id: paging.h,v 1.6 2004/06/29 09:01:59 rmp91 Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
@@ -51,6 +51,8 @@ int page_map (pg_entry_t **pg_dir, void *phys_addr, void *virt_addr);
 void *page_map_any (pg_entry_t **pg_dir, void *page);
 /* Unmap a virtual page. Remove entry but keeps physical page allocated */
 void page_unmap (pg_entry_t **pg_dir, void *page);
+/* Free ALL virtual address space */
+void page_flush (pg_entry_t **pg_dir);
 
 /* ASM func */
 void pg_table_linear_fill (pg_entry_t *table, void *phys_addr, int flags, int count);
@@ -99,6 +101,7 @@ void pg_table_linear_fill (pg_entry_t *table, void *phys_addr, int flags, int co
 /* Assembly routines */
 pg_entry_t **pg_get_cr3 (void);
 void set_cr3 (pg_entry_t **new_cr3);
+void flush_tlb (void);
 
 
 #endif	/* NEWMM */

@@ -4,6 +4,10 @@
 #include <mem.h>
 #include <memzone.h>
 
+#ifdef NEWMM
+#include <paging.h>
+#endif
+
 int CreateMemProcess(MemProc * memProc)
 {
   int i;
@@ -28,7 +32,9 @@ int CreateMemProcess(MemProc * memProc)
   for(i = 0; i < 1024; i++)
     {
       cr3[i] = 0;
+      #ifndef NEWMM
       tt[i] = 0;
+      #endif
     }
 //  printk("coucou4\n");
 
@@ -36,17 +42,20 @@ int CreateMemProcess(MemProc * memProc)
   memProc->Out.CodeEntry = (void *)e;
 
   // On implante les pages de code, et on les partage
-  mm_add_section(current->space, memProc->In.CodeEntry, memProc->In.NbCodePage, (void *) e);
+  if (mm_add_section(current->space, memProc->In.CodeEntry, memProc->In.NbCodePage, (void *) e))
+	panic ("CreateMemProcess(): unable to allocate code pages");;
   e += 0x1000 * memProc->In.NbCodePage;
   // On enregistre la zone de data
   memProc->Out.DataEntry = (void *)e;
 
   // On implante les pages de data, et on les partage
-  mm_add_section(current->space, memProc->In.DataEntry, memProc->In.NbDataPages, (void *) e);
+  if (mm_add_section(current->space, memProc->In.DataEntry, memProc->In.NbDataPages, (void *) e))
+	panic ("CreateMemProcess(): unable to allocate data pages");;
   e += 0x1000 * (memProc->In.NbDataPages);
   
   // On implante les pages de stack, et on les partage
-  mm_add_section(current->space, memProc->In.StackEntry, memProc->In.NbStackPages, (void *) e);
+  if (mm_add_section(current->space, memProc->In.StackEntry, memProc->In.NbStackPages, (void *) e))
+	panic ("CreateMemProcess(): unable to allocate stack pages");;
   e += 0x1000 * memProc->In.NbStackPages;
   
   // On enregistre la zone de stack
@@ -55,7 +64,11 @@ int CreateMemProcess(MemProc * memProc)
   // On mappe le premier méga du kernel
   for(i=0; i < 1024/4; i++)
     {
+      #ifndef NEWMM
       kpage_partage((void *) (i*0x1000), (unsigned long) cr3, (void *) (i*0x1000));
+      #else
+      page_map ((pg_entry_t **) cr3, (void *) (i * PAGE_SIZE), (void *) (i * PAGE_SIZE));
+      #endif
     }
 
    return 0;
@@ -68,17 +81,29 @@ int NettoieKernel(MemProc * memProc)
   // On libére les pages de code
   for(i = 0; i < memProc->In.NbCodePage; i++)
     {
+      #ifndef NEWMM
       err += kpartage_free(memProc->Out.CodeEntry + i*0x1000, 0);
+      #else
+      page_unmap ((pg_entry_t **) KERNEL_PG_DIR, memProc->Out.CodeEntry + ( i * PAGE_SIZE));
+      #endif
     }
   // On libère les pages de data
   for(i = 0; i < memProc->In.NbDataPages; i++)
     {
+      #ifndef NEWMM
       err += kpartage_free(memProc->Out.DataEntry + i*0x1000, 0);
+      #else
+      page_unmap ((pg_entry_t **) KERNEL_PG_DIR, memProc->Out.DataEntry + ( i * PAGE_SIZE));
+      #endif
     }
   // On libère les pages de stack
   for(i = 0; i < memProc->In.NbStackPages; i++)
     {
+      #ifndef NEWMM
       err += kpartage_free(memProc->Out.StackEntry - i*0x1000, 0);
+      #else
+      page_unmap ((pg_entry_t **) KERNEL_PG_DIR, memProc->Out.StackEntry + ( i * PAGE_SIZE));
+      #endif
     }
   return err;
 }
@@ -90,7 +115,13 @@ int FreeMemProcess(unsigned long cr3, unsigned int meminfo)
 {
   // On appelle en fait la fonction dans mem.c, mais c'est pour avoir un peu
   // de logique
+  #ifndef NEWMM
   return FreeMemory(cr3, meminfo);
+  #else
+  meminfo = 0;
+  page_flush ((pg_entry_t **) cr3);
+  return meminfo;
+  #endif
 }
 
 

@@ -1,4 +1,4 @@
-/* $Id: memset.S,v 1.4 2004/06/24 12:25:43 rmp91 Exp $
+/* $Id: memset.S,v 1.5 2004/06/29 09:02:18 rmp91 Exp $
  *
  * Low-level assembly routines for fast memory setting
  *
@@ -87,6 +87,7 @@ memset4:
 .globl pg_table_linear_fill
 .globl pg_get_cr3
 .globl set_cr3
+.globl flush_tlb
 
 .align 4
 
@@ -133,8 +134,17 @@ pg_get_cr3:
 	movl %cr3, %eax
 	ret
 
+.align 4
+
 set_cr3:
 	movl 0x4(%esp), %eax
+	movl %eax, %cr3
+	ret
+
+.align 4
+
+flush_tlb:
+	movl %cr3, %eax
 	movl %eax, %cr3
 	ret
 

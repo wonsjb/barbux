@@ -24,4 +24,4 @@ commandes.o: commandes.c
 	gcc -c commandes.c -o commandes.o -I../LibB/include ${FLAGS}
 
 clean:
-	rm *.o -rf
+	rm -f *.o shell login shellbin loginbin

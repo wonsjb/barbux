@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <bstdarg.h>
 #include <vsprintf.h>
+#include <barbux.h>
 
 /* Initialize paging */
 
@@ -44,6 +45,7 @@ void page_add_flags (pg_entry_t **pg_dir, void *page, int flags)
 	p = (pg_entry_t *) page_map_any (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 
 	p[PAGE_TABLE(page)] |= (pg_entry_t) flags;
+	flush_tlb ();
 
 	page_unmap (pg_get_cr3 (), p);
 }
@@ -59,16 +61,20 @@ void page_rm_flags (pg_entry_t **pg_dir, void *page, int flags)
 	p = (pg_entry_t *) page_map_any (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 
 	p[PAGE_TABLE(page)] &= ~((pg_entry_t) flags);
+	flush_tlb ();
 	
 	page_unmap (pg_get_cr3 (), p);
 }
 
+
+extern int console_initialized;
 
 void page_table_alloc (pg_entry_t **pg_dir, int table)
 {
 	pg_entry_t *entry;
 	pg_entry_t *p;
 	void *phys_addr;
+
 
 	if (((pg_entry_t) pg_dir[table]) & PG_DIR_PRESENT)
 		panic ("page_table_alloc(): trying to realloc present table");
@@ -84,6 +90,8 @@ void page_table_alloc (pg_entry_t **pg_dir, int table)
 	*p |= PG_DIR_RW | PG_DIR_US;			/* Set flags */
 	*p |= PG_DIR_PRESENT;				/* Mark table as present */
 	
+	flush_tlb ();
+
 	page_unmap (pg_get_cr3 (), entry);
 }
 
@@ -102,6 +110,8 @@ void page_table_free (pg_entry_t **pg_dir, int table)
 	page = (void *) PG_ENTRY_TO_ADDR(*p);
 
 	*p &= ~(PG_DIR_PRESENT);
+
+	flush_tlb ();
 
 	rbmap_free (page);
 }
@@ -136,7 +146,7 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page)
 	int table = (int) PAGE_DIR(virt_page);
 	pg_entry_t *p;
 	void *page;
-
+	
 	p = pg_dir[table];
 
 	if (!(((pg_entry_t) p) & PG_DIR_PRESENT)) {
@@ -146,6 +156,7 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page)
 
 	/* Don't forget to mask 12 lower bits before using as a pointer */
 	page = page_map_any (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
+
 	p = (pg_entry_t *) page;
 	p += (int) PAGE_TABLE (virt_page);
 
@@ -160,8 +171,12 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page)
 	*p = 1;		/* Set present before all */
 	*p |= (pg_entry_t) (((pg_entry_t) phys_page) & PG_TABLE_ADDR);
 	*p |= PG_TABLE_RW | PG_TABLE_US;	/* User & RW */
+	flush_tlb ();
 
 	page_unmap (pg_get_cr3 (), page);
+
+	if (!page_used (pg_dir, virt_page))
+		panic ("page_link(): linked page not present!");
 
 	return 0;
 }
@@ -295,6 +310,7 @@ void page_free (pg_entry_t **pg_dir, void *page)
 
 	phys_page = (void *) (p[PAGE_TABLE(page)] & PG_TABLE_ADDR);
 	p[PAGE_TABLE(page)] &= ~(PG_TABLE_PRESENT);		/* Clear present bit */
+	flush_tlb ();
 	rbmap_free (phys_page);					/* Free associated physical page */
 
 	page_unmap (pg_get_cr3 (), p);
@@ -501,14 +517,42 @@ void page_unmap (pg_entry_t **pg_dir, void *page)
 		panic ("page_unmap(): trying to unmap unused page");
 
 	p = (pg_entry_t *) PG_ENTRY_TO_ADDR(pg_dir[PAGE_DIR(page)]);
+	
+	p = (pg_entry_t *) page_map_any (pg_get_cr3(), p);
 
 	phys_page = (void *) (p[PAGE_TABLE(page)] & PG_TABLE_ADDR);
 	p[PAGE_TABLE(page)] &= ~(PG_TABLE_PRESENT);		/* Clear present bit */
+	flush_tlb ();
+
+	page_unmap (pg_get_cr3(), p);
 
 	if (page_table_empty (pg_dir, PAGE_DIR(page)))
 		page_table_free (pg_dir, PAGE_DIR(page));
 }
 
+
+void page_flush (pg_entry_t **pg_dir)
+{
+	int i;
+	int j;
+	pg_entry_t *p;
+	
+	for (i = 0; i < PG_DIR_ENTRIES; i++) {
+		if (! (((pg_entry_t) pg_dir[i]) & PG_DIR_PRESENT))
+			continue;
+		p = (pg_entry_t *) page_map_any (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR (pg_dir[i]));
+		for (j = 0; j < PG_TABLE_ENTRIES; j++) {
+			void * addr = (void *) PG_ENTRY_TO_ADDR (p[j]);
+			if (p[j] & PG_TABLE_PRESENT) {
+				if (addr >= (void *) DYNAMIC_RAM_OFFSET)
+					rbmap_free ((void *) addr);
+				p[j] &= ~(PG_TABLE_PRESENT);
+			}
+		}
+		page_unmap (pg_get_cr3(), p);
+		page_table_free (pg_dir, i);
+	}
+}
 
 void paging_init (void)
 {
@@ -519,10 +563,10 @@ void paging_init (void)
 
 	/* C version didn't work so I switch to assembly ;)) */
 	pg_table_linear_fill ((pg_entry_t *) (KERNEL_PG_TABLE0), 0,
-		PG_TABLE_US | PG_TABLE_RW | PG_TABLE_PRESENT,
+		PG_TABLE_RW | PG_TABLE_PRESENT,
 		KERNEL_ID_PAGES);
 
-	pg_dir[0] = (pg_entry_t *) (KERNEL_PG_TABLE0 | PG_DIR_US | PG_DIR_RW | PG_DIR_PRESENT);
+	pg_dir[0] = (pg_entry_t *) (KERNEL_PG_TABLE0 | PG_DIR_RW | PG_DIR_PRESENT);
 }
 
 
