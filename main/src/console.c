@@ -457,6 +457,12 @@ int user_console_ioctl(int call, void * param,struct fichier * fich)
 	case ECHO:
 	    cons->echo = 1;
 	    break;
+	case BLOCK:
+	    fich->block = 1;
+	    break;
+	case NOBLOCK:
+	    fich->block = 0;
+	    break;
     }
     
     return 0;

@@ -1,5 +1,6 @@
 // Gestion de console
 #include "../include/console.h"
+#include "../include/ioctl.h"
 
 FILE __stdin = {NULL,0,0,0,0};
 FILE __stdout = {NULL,0,0,0,1};
@@ -38,6 +39,8 @@ char getchar(int block)
 #else
 //  sys_getchar(block);
   char c;
+  if(block) ioctl(0,BLOCK,NULL);
+  else ioctl(0,NOBLOCK,NULL);
   read(0, &c, 1);
   return c;
 #endif
