@@ -281,7 +281,7 @@ int kernel_thread(void(*func)(void), void * pile)
     outb(inb_p(0x21)|0x01,0x21); // pas de timer pendant un kernel_thread
 //    printk("entre dans create_process");
     p=create_process(1);
-//    printk("process %d : %x\n",p->pid,p);
+    //    printk("process %d : %x\n",p->pid,p);
 //     printk("sortie de create_process");
     p->context->eip=(int)func;
     p->context->esp=(int)pile;

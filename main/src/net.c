@@ -79,29 +79,29 @@ int init_net()
     
     device_ne2k.iobase = 0x280;
     device_ne2k.irq = 9;
-
+    
     if(init_ip()<0)
     {
 	printk("La pile ip ne peut etre initialisée\n");
 	goto noip;
-    }
+	}
     
     if(init_arp()<0)
     {
 	printk("La pile arp ne peut etre initialisée\n");
 	goto noarp;
-    }
+	}
     
-    init_ne2k(&device_ne2k);
+   init_ne2k(&device_ne2k);
 
 //   device_ne2k.ip = &device_ip;
 //    device_ip.eth = &device_ne2k;
 
-    add_dev_to_ip(&device_ne2k,ip_create(get_ip_int(10,0,0,2)));
+   add_dev_to_ip(&device_ne2k,ip_create(get_ip_int(10,0,0,2)));
     
     //testnet(&device_ne2k);
 //   while(1);
-    
+  
     return 0;
     
 noarp:

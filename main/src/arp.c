@@ -173,15 +173,17 @@ int taille_arp(unsigned char* buf)
 
 int arp_new(struct eth_dev * dev,unsigned char* buf)
 {
-    struct paquet_arp * ptr;
+  struct paquet_arp * ptr;
     struct demande_arp * ptr2;
     int i;
+    printk("buf: %x\n", buf);
     ptr=(struct paquet_arp *)buf;
+    printk("rep:%d\n", ptr->req_rep);
 //    printk("paquet arp !!!\n");
 
     if(ptr->req_rep==REQUETE)
     {
-	ptr2 = (struct demande_arp *)kalloc(sizeof(struct demande_arp));
+      ptr2 = (struct demande_arp *)kalloc(sizeof(struct demande_arp));
 	ptr2->demande = ARP2IP;
 	ptr2->ip = ip_str_to_int(ptr->ip_dest);
 	ptr2->mac = ptr->mac_src;
@@ -189,8 +191,8 @@ int arp_new(struct eth_dev * dev,unsigned char* buf)
 	ptr2->ip2 = ip_str_to_int(ptr->ip_src);
 	enfiler(ptr2, file_arp);
 	wake(pid_gestion_arp);
-    }
-	
+	}
+    
 //	for(i = 0; i < 42 ; i++) printk("%x ",buf[i] );
 	
     if(ptr->req_rep==REPONSE)
@@ -203,12 +205,8 @@ int arp_new(struct eth_dev * dev,unsigned char* buf)
 	enfiler(ptr2, file_arp);
 	wake(pid_gestion_arp);
     }
-
-	
-
     
 
-    
     
     return 0;
 }
@@ -216,8 +214,8 @@ int arp_new(struct eth_dev * dev,unsigned char* buf)
 
 void gestion_arp()
 {
-    struct demande_arp * demande;
-    file_arp = creer_file();
+  struct demande_arp * demande;
+  file_arp = creer_file();
 
     while(1)
     {
@@ -230,7 +228,9 @@ void gestion_arp()
 //	printk("gestion_arp: hum, on me demande?\n");
 	
 	current->state=UNINTERRUPTIBLE;
+	printk("Hello\n");
 	demande = dernier(file_arp);
+	printk("demande: %x\n", demande);
 	defiler(file_arp);
 	current->state=RUNNING;
 
@@ -270,7 +270,7 @@ void gestion_arp()
 	current->state=RUNNING;
 	
 	
-    }
+	}
 }
 
 static int who_has(unsigned int ip, struct eth_dev * dev)
@@ -352,14 +352,25 @@ static int wake_from_ip(unsigned int ip)
 	return 0;
     }
 }
-	
 
 int init_arp()
 {
     void * stack;
     stack = kalloc(1024*4);
+    printk("stack:%x\n", stack);
+    file_arp = creer_file();
     
+
+    printk("Allocation\n");
+    table_arp = kalloc(100 * sizeof(struct arp_entry));
+    printk("Au revoir\n");
+    taille_table = 100;
+    memset(table_arp, 0, 100*sizeof(struct arp_entry));
+
+    printk("Entrée\n");
+
     pid_gestion_arp=kernel_thread(gestion_arp,stack);
+    printk("Sortie\n");
 
     liste_attente = NULL;
     

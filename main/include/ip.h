@@ -11,10 +11,14 @@ struct ip_dev
     unsigned int ip;
     struct eth_dev * eth;
 };
- 
+
 // envoie d'un paquet ip sur le reseaux
 // retourne la taille effectivement envoyé par ip
 int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip);
+
+// Rajoute un paquet à la file IP
+// Renvoie 0 si tout s'est bien passé
+int add_top_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip);
  
 // par exemple : get_ip_int(192,168,0,5);
 unsigned int get_ip_int(int ip0, int ip1, int ip2, int ip3);

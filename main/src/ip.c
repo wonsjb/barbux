@@ -1,6 +1,23 @@
 #include<ip.h>
 #include<net.h>
 #include<arp.h>
+#include <file.h>
+#include <process.h>
+
+// Pile des appels IP
+
+struct demande_ip
+{
+  struct ip_dev * dev;
+  int taille;
+  unsigned char * buf;
+  int protocole;
+  unsigned int ip;
+};
+
+static int pid_gestion_ip;
+static file file_ip;
+
 
 static unsigned short cksum(unsigned short * addr, int len) 
 { 
@@ -160,7 +177,7 @@ int ip_new(struct eth_dev * hdev, unsigned char* buf)
         switch(buf_ip->protocole)
 	{
 	    case ICMP_PROTOCOL:
-		new_icmp(buf + taille_ip*4, taille - taille_ip, dev, buf_ip->ip_source);
+	      new_icmp(buf + taille_ip*4, taille - taille_ip, dev, buf_ip->ip_source);
 	    break;
 	    case TCP_PROTOCOL:
 		new_tcp(buf + taille_ip*4, taille - taille_ip*4);
@@ -207,16 +224,30 @@ int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protoc
 
     memcpy(buffer_ip, &tmp, sizeof(struct paquet_ip));
     memcpy(buffer_ip+sizeof(struct paquet_ip),buf, 0x0800);
-//printk("avant ip2mac :ip %x\n",ip);
     mac = ip2mac(ip,dev->eth);
-//printk("apres  ip2mac \n");
 	
     send_paquet(dev->eth,buffer_ip, MIN(1000,taille)+sizeof(struct paquet_ip),mac,0x0800);
-    
+    printk("%d %d\n", sizeof(struct paquet_ip), taille);
     return MIN(1000,taille);
 }
 
-
+int add_to_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip)
+{
+  struct demande_ip * demande;
+  demande = (struct demande_ip *) kalloc(sizeof(struct demande_ip));
+  demande->dev = dev;
+  demande->taille = taille;
+  demande->buf = kalloc(taille);
+  memcpy(demande->buf, buf, taille*sizeof(char));
+  demande->protocole = protocole;
+  demande->ip = ip;
+  printk("Test?\n");
+  enfiler(demande, file_ip);
+  printk("Test réussi...\n");
+  printk("Bon, réveillons l'aut' glandeur\n");
+  //wake(pid_gestion_ip);*/
+  return 0;
+}
 
 unsigned int get_ip_int(int ip0, int ip1, int ip2, int ip3)
 {
@@ -239,11 +270,52 @@ unsigned int get_ip_str(char * ip)
     return i;
 }
 
+void gestion_ip()
+{
+  struct demande_ip * demande;
+  printk("11\n");
+  while(1)
+    {
+      current->state = UNINTERRUPTIBLE;
+      while (file_vide(file_ip))
+	{
+	  printk("Je dors...\n");
+	  go_to_sleep(0);
+	  printk("Je me réveille!!\n");
+	}
+
+      // Il y a quelque chose dans la file IP, envoyons tout ça
+      printk("Demande!!\n");
+      current->state = UNINTERRUPTIBLE;
+      demande = dernier(file_ip);
+      defiler(file_ip);
+      current->state=RUNNING;
+
+      send_over_ip(demande->dev, demande->taille, demande->buf, demande->protocole, demande->ip);
+      current->state=UNINTERRUPTIBLE;
+      kfree(demande->buf);
+      kfree(demande);
+      current->state=RUNNING;
+    }
+}
+
 int init_ip()
 {
-    buffer_ip=kalloc(0x10000);
+    void * stack;
+    buffer_ip=kalloc(0x2000);
+    printk("buffer_ip: %x\n", buffer_ip);
+    // A FAIRE : trouver le bug du kalloc: ça foire pour *4
+    stack = kalloc(1024*4);
+    file_ip = creer_file();
+    //printk("stack: %x\n", stack);
+    printk("Je suis sorti\n");
 
     if (buffer_ip==0) goto nomem;
+    if(stack == 0) goto nomem;
+
+    printk("1\n");
+    pid_gestion_ip = kernel_thread(gestion_ip, stack);
+    printk("2\n");
 
     if (init_tcp()<0) goto notcp;
     if (init_udp()<0) goto noudp;

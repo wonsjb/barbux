@@ -37,7 +37,7 @@ int kernelc()
     
     pid_gestion_disque=kernel_thread(gestion_disque,0x60000);
 
-    kernel_thread(shell_lanceur,0x70000);
+    //kernel_thread(shell_lanceur,0x70000);
 
     kernel_idle();
     

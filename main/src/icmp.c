@@ -48,9 +48,10 @@ int new_icmp(unsigned char * buf, int taille, struct ip_dev * dev, int ipsource)
 	  switch(type)
 	    {
 	    case 8:
-	      printk("Echo request\n");
-	      buf[type] = 0;
-	      send_over_ip(dev, taille, buf, ICMP_PROTOCOL, ipsource);
+	      buf[0] = 0;
+	      short ck = cksum((unsigned short *)buf, taille);
+	      memcpy(&buf[2], &ck, 2*sizeof(char));
+	      add_to_ip(dev, taille, buf, ICMP_PROTOCOL, ipsource);
 	      break;
 	    case 0:
 	      printk("Echo reply\n");

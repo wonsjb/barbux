@@ -5,7 +5,7 @@
 file creer_file()
 {
     file f;
-    f=(file) kalloc(sizeof(struct _file));
+    f=(file *) kalloc(sizeof(struct _file));
     if (f==NULL) return NULL;
     f->deb=NULL;
     f->fin=NULL;
@@ -30,6 +30,7 @@ int enfiler(void * elt,file f)
     if ((f->deb)==NULL) 
     {
 	(f->fin)=ptr;
+	ptr->corps = NULL;
     } 
     else 
     {
