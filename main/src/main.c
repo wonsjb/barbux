@@ -84,14 +84,14 @@ void shell_lanceur()
     if(i==1) printk("OK\n");
     else printk("ECHEC (code %d)\n",i);
 
-    buf = kalloc(Init->Taille);
+    buf = kalloc(Init->f12.taille);
     
-    printk("lecture du shell (%doctets)...\n",Init->Taille);
+    printk("lecture du shell (%doctets)...\n",Init->f12.taille);
     
-    i=readf(Init,buf,Init->Taille);
+    i=readf(Init,buf,Init->f12.taille);
 
     
-    user_process(buf,Init->Taille,0);
+    user_process(buf,Init->f12.taille,0);
    
     closef(&Init);
     kfree(buf);

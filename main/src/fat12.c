@@ -21,7 +21,7 @@
 unsigned char secteur [512];
 
 // FAT
-char * Fat;
+char * Fat = 0x0;
 int IsFatLoaded;
 
 /****************************************/
@@ -63,39 +63,39 @@ int stringlen(char * s);
 
 int mount(char mode)
 {
-  // On monte le truc
+  // On monte le truc, après avoir vérifié qu'aucune FAT n'était montée
   if(mode == 0)
     {
-      int i;
-      init_floppy();
-      Fat = (char *)kalloc(512*9*sizeof(char));
-      LoadFat(1);
-      IsFatLoaded = 1;
-    /*  // On vide la structure de fichiers
-      for(i = 0; i < NB_FILES; i++)
+      if(Fat == 0x0)
 	{
-	  f[i] = NULL;
-	}*/
+	  init_floppy();
+	  Fat = (char *)kalloc(512*9*sizeof(char));
+	  LoadFat(1);
+	  IsFatLoaded = 1;
+	  return 0;
+	}
+      else
+	{
+	  // La fat est déjà montée
+	  return 1;
+	}
     }
   else
     {
-      int i;
-      // On démonte le truc
-      kfree(Fat);
-      Fat = NULL;
-      IsFatLoaded = -1;
-      // On libère tous les fichiers ouverts
-  /*    for(i = 0; i < NB_FILES; i++)
+      // On démonte le truc après avoir vérifié qu'une FAT était bien montée
+      if(Fat != 0x0)
 	{
-	  if(f[i] != NULL)
-	    {
-	      closef(i);
-	      kfree(f[i]);
-	      f[i] = NULL;
-	    }
-	}*/
+	  kfree(Fat);
+	  Fat = NULL;
+	  IsFatLoaded = -1;
+	  Fat = 0x0;
+	  return 0;
+	}
+      else
+	{
+	  return 1;
+	}
     }
-    return 0;
 }
 
 int openf(char * nom,Vortex ** vort)
@@ -107,12 +107,6 @@ int openf(char * nom,Vortex ** vort)
     }
 
   // On créé un vortex	
-  // Recherche du prochain numéro de libre
-/*  num = ChercheNumLibre();
-  if(num == -1)
-    {
-      return -4;
-    }*/
   *vort = (Vortex *)kalloc(sizeof(Vortex)); 
   (*vort)->typefichier = -1;
   (*vort)->ID = -1;
@@ -139,7 +133,6 @@ int openf(char * nom,Vortex ** vort)
       char recnom[255];
       int numfile;
       Vortex * fprec;
-      fichier12 f12;
       // On copie le nom du dessous
       memcopy(recnom, nom, c*sizeof(char));
       // Ajustements sur le nom
@@ -158,28 +151,28 @@ int openf(char * nom,Vortex ** vort)
       // On ouvre le fichier précédent
       numfile = openf(recnom,&fprec);
       if(numfile < 0) return numfile;
-      if(recherchef12(&nom[cf+1], fprec, &f12) == -1) return -3;
+      if(recherchef12(&nom[cf+1], fprec, &((*vort)->f12)) == -1) return -3;
       closef(&fprec);
       // On regarde les attributs du nouveau fichier, et on l'ouvre
       
-      if(f12.attributs & 0x10) // C'est un sous-répertoire
+      if((*vort)->f12.attributs & 0x10) // C'est un sous-répertoire
 	{
 	  (*vort)->typefichier = 2;
-	  (*vort)->CurSecteur = 31 + f12.cluster;
+	  (*vort)->CurSecteur = 31 + (*vort)->f12.cluster;
 	  // Chargement du secteur correspondant au cluster
 	  LoadSecteur((*vort), (*vort)->CurSecteur);
+	  (*vort)->Dirty = 0;
 	  (*vort)->Current = 0;
 	  return(1);
 	}
       else
 	{
-	  // C'est un fichier normal. Il nous faut sa taille
 	  (*vort)->typefichier = 1;
-	  (*vort)->CurSecteur = 31 + f12.cluster;
+	  (*vort)->CurSecteur = 31 + (*vort)->f12.cluster;
 	  // Chargement du secteur correspondant au cluster
 	  LoadSecteur((*vort), (*vort)->CurSecteur);
+	  (*vort)->Dirty = 0;
 	  (*vort)->Current = 0;
-	  (*vort)->Taille = f12.taille;
 	  return(1);
 	}
     }
@@ -196,14 +189,18 @@ int readf(Vortex * nf, char * data, int nb)
     {
       // C'est une directory. On choppe la prochaine entrée
       unsigned char entry[32];
+      int i;
       ((fichier12*)data)->lfn = 0;
-      do
+      for(i = 0; i < nb/sizeof(fichier12); i++)
 	{
-	  GetNextEntry(nf, entry);
+	  do
+	    {
+	      GetNextEntry(nf, entry);
+	    }
+	  while(ProcessEntry(entry, (fichier12 *)(data+i*sizeof(fichier12))) == 0);
+	  if(((fichier12 *)(data+i*sizeof(fichier12)))->lfn == -1) return i*sizeof(fichier12);
 	}
-      while(ProcessEntry(entry, (fichier12 *)data) == 0);
-      if(((fichier12 *)data)->lfn == -1) return 0;
-      return sizeof(fichier12);
+      return nb;
     }
   else
     {
@@ -212,10 +209,15 @@ int readf(Vortex * nf, char * data, int nb)
       int nfc = nf->Current;
       int nfs = nf->CurSecteur;
 
-      // On gère le dépassement de taille...
-      if(nb > nf->Taille - nf->Current)
+      if(nf->Dirty != 0)
 	{
-	  nb = nf->Taille - nf->Current;
+	  LoadSecteur(nf, nfs);
+	}
+
+      // On gère le dépassement de taille...
+      if(nb > nf->f12.taille - nf->Current)
+	{
+	  nb = nf->f12.taille - nf->Current;
 	}
 
       while(nbr < nb)
@@ -247,6 +249,66 @@ int readf(Vortex * nf, char * data, int nb)
 
       return nbr;
     }
+}
+
+int seekf(Vortex * nf, int dec, int from)
+{
+  // On vérifie que le numéro est valide
+  if(nf == NULL) return 0;
+  // On regarde les attributs du fichier
+  if((nf->typefichier == 0)||(nf->typefichier == 2))
+    {
+      // C'est une directory. On fait quoi?
+    }
+  else
+    {
+      int nbr;
+      int nfc;
+      int nfs;
+
+      if(from == 1)
+	{
+	  nf->Current = 0;
+	  nf->CurSecteur = 31 + nf->f12.cluster;
+	}
+
+      nbr = 0; // Nombre réel d'octets décalés
+      nfc = nf->Current;
+      nfs = nf->CurSecteur;
+
+      // On gère le dépassement de taille...
+      if(dec > nf->f12.taille - nf->Current)
+	{
+	  dec  = nf->f12.taille - nf->Current;
+	}
+
+      while(nbr < dec)
+	{
+	  // De combien faut-il décaler?
+	  int NbALire = 512 - (nfc%512);
+
+	  if(NbALire > dec - nbr)
+	    {
+	      NbALire = dec - nbr;
+	    }
+	  // On passe au prochain secteur
+	  nfc += NbALire;
+	  if(nfc%512 == 0)
+	  {
+		nfs = GetNextSecteur(nfs-31)+31;
+		nf->Dirty = 1;
+		if(nfs >= 0xff8) 
+		  {
+		    return nbr;
+		  }
+	  }
+	  nbr += NbALire;
+	}
+      
+      nf->Current = nfc;
+
+      return nbr;
+    }  
 }
 
 void closef(Vortex ** nf)
@@ -445,7 +507,7 @@ void CopieNom(char * unin, char * nom)
 
 int recherchef12(char * s,Vortex * vort, fichier12 * f12)
 {
-    while(readf(vort, (char *)f12, 1) >= 1)
+    while(readf(vort, (char *)f12, sizeof(fichier12)) >= 1)
     {
 	char nom[255];
       // Il faut recréer le nom. Si c'est un long LFN, piece of cake. Sinon, faut recoller les bouts

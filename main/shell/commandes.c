@@ -146,12 +146,13 @@ void cls(char * com)
     {
       int Taille = 0;
       int Nombre = 0;
-      while(readf(f, (char *)&f12, sizeof(fichier12)) >= 1)
+      while(readf(f, (char *)(&f12), sizeof(f12)) >= 1)
 	{
 	  // On prépare la ligne d'affichage
 	  char Ligne[255];
 	  int Pos;
 	  int i;
+
 	  Pos = sprintf(Ligne, "\033%c", 11);
 	  strcopy(&Ligne[Pos], f12.nom);
 	  Pos = stringnlen(200, Ligne);
@@ -219,7 +220,7 @@ void ccd(char * com)
 	    {
 	      int Taille = 0;
 	      int Nombre = 0;
-	      while(readf(f, (char *)&f12, sizeof(fichier12)) >= 1)
+	      while(readf(f, (char *)&f12, sizeof(f12)) >= 1)
 		{
 		  // On prépare la ligne d'affichage
 		  if(stringncmp(f12.nom, param, 255))

@@ -2,21 +2,6 @@
 /* fat12.h            */
 /**********************/
 
-/***************************************/
-/* Structure vortex                    */
-/***************************************/
-typedef struct Vortex
-{
-  // Attributs généraux
-  int typefichier;
-  int ID;
-
-  // Secteur actuel
-  unsigned char secteur[512];
-  int CurSecteur;
-  int Current; // Position actuelle dans le secteur
-  int Taille; // Taille du fichier
-} Vortex;
 
 // Une entrée standard de fichier
 
@@ -49,6 +34,32 @@ typedef struct fichier12
   unsigned short cluster;
 } fichier12;
 
+/***************************************/
+/* Structure vortex                    */
+/***************************************/
+typedef struct Vortex
+{
+  // Attributs généraux
+  // 0 -> rootdir
+  // 1 -> fichier normal
+  // 2 -> directory
+  int typefichier;
+  int ID;
+
+  // Attributs du fichier
+  fichier12 f12;
+
+  // Secteur actuel
+  unsigned char secteur[512];
+  int CurSecteur;
+  int Current; // Position actuelle dans le secteur
+  char Dirty; // 0 -> le secteur est chargé, sinon non
+} Vortex;
+
+
+/***************************************/
+/* Interface des fonctions d'accès     */
+/***************************************/
 
 // Monte le fichier
 // 0 -> monte le truc
@@ -67,9 +78,17 @@ int openf(char * nom,Vortex ** vort);
 
 int writef(Vortex * f, char * data, int nb);
 
+
+// Se déplace de n caractères à partir de la position de début, ou du
+// pointeur courant.
+// pos = 0: à partir du pointeur courant
+// pos = 1: à partir du début
+int seekf(Vortex * nf, int dec, int form);
+
+
 // Lit nb caractères du fichier si celui-ci est un fichier "standard",
-// lit la prochaine entrée de fichier si celui-ci est un répertoire.
-// Dans ce cas, le paramètre nb n'a pas d'utilité
+// lit les nb prochaines entrées de fichier si celui-ci est un répertoire
+// Renvoie le nombre d'octets lus, ou le nombre d'entrées lues
 int readf(Vortex * f, char * data, int nb);
 
 // Ferme proprement le fichier
@@ -78,4 +97,3 @@ void closef(Vortex ** nf);
 int read_fat_12(void * dest, int nb, int fd);
 int write_fat_12(void * dest, int nb, int fd);
 int close_fat_12(void * dest, int nb, int fd);
-

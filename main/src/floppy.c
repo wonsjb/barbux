@@ -753,12 +753,12 @@ void gestion_disque()
 		    break;
 		}
 		//printk("ouverture d'un fichier de %d",newp->Taille);
-		buf = kalloc(newp->Taille);
+		buf = kalloc(newp->f12.taille);
 		//printk("ouverture d'un fichier de %d",newp->Taille);
 
-		readf(newp,buf,newp->Taille);
+		readf(newp,buf,newp->f12.taille);
 
-		i=user_process(buf,newp->Taille,disque_a.fd);
+		i=user_process(buf,newp->f12.taille,disque_a.fd);
 		
 		proc = get_process(i);
 		proc->parent=disque_a.p;
