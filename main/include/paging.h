@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.3 2004/06/24 12:25:43 rmp91 Exp $ */
+/* $Id: paging.h,v 1.4 2004/06/24 13:52:47 rmp91 Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
@@ -37,6 +37,8 @@ int page_share (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest_pg_di
 #define page_share_id(src_pg_dir,src_page,dest_pg_dir)	page_share(src_pg_dir,src_page,dest_pg_dir,src_page)
 /* Create a virtual page as a shared copy of another. Use the first available virtual addr found. */
 void *page_share_any (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest_pg_dir);
+/* Remove a shared copy from virtual address space */
+void page_unshare (pg_entry_t **pg_dir, void *page);
 /* Add flags to page with logical OR */
 void page_add_flags (pg_entry_t **pg_dir, void *page, int flags);
 /* Remove flags from page with logical AND */

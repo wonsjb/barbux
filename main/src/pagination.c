@@ -28,9 +28,10 @@ void page_table_free (pg_entry_t **pg_dir, int table);
 int page_table_empty (pg_entry_t **pg_dir, int table);
 /* Test if at least of the bits of mask is set on page */
 int page_bits (pg_entry_t **pg_dir, void *page, int mask);
+/* Get page physical address */
+void *page_addr (pg_entry_t **pg_dir, void *page);
 /* For debugging */
 void page_dump (pg_entry_t **pg_dir, void *page, char *str);
-
 
 void page_add_flags (pg_entry_t **pg_dir, void *page, int flags)
 {
@@ -73,7 +74,7 @@ void page_table_alloc (pg_entry_t **pg_dir, int table)
 		panic ("page_table_alloc(): trying to realloc present table");
 
 	/* First allocate a new page */
-	entry = (pg_entry_t *) page_alloc_any (pg_dir, &phys_addr);
+	entry = (pg_entry_t *) page_alloc_any (pg_get_cr3 (), &phys_addr);
 
 	page_zerofill (entry);
 	
@@ -255,6 +256,32 @@ void page_dump (pg_entry_t **pg_dir, void *page, char *str)
 	page_unmap (pg_get_cr3 (), pg);
 }
 
+void *page_addr (pg_entry_t **pg_dir, void *page)
+{
+	pg_entry_t *p;
+	void *phys_page;
+
+	/* First meg is identically mapped */
+	if (page < (void *) DYNAMIC_RAM_OFFSET)
+		return page;
+
+	p = pg_dir[PAGE_DIR(page)];
+	if (!(((pg_entry_t) p) & PG_DIR_PRESENT))
+		panic ("page_addr(): trying to get address of non present page");
+
+	p = (pg_entry_t *) PG_ENTRY_TO_ADDR (p);
+	p = (pg_entry_t *) page_map (pg_get_cr3 (), p);
+
+	if (!(p[PAGE_TABLE(page)] & PG_TABLE_PRESENT))
+		panic ("page_addr(): trying to get address of non present page");
+
+	phys_page = (void *) (p[PAGE_TABLE(page)] & PG_TABLE_ADDR);
+	
+	page_unmap (pg_get_cr3 (), p);
+
+	return phys_page;
+}
+
 void page_free (pg_entry_t **pg_dir, void *page)
 {
 	pg_entry_t *p;
@@ -420,6 +447,15 @@ void *page_share_any (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest
 	return dest_page;
 }
 
+
+void page_unshare (pg_entry_t **pg_dir, void *page)
+{
+	void *phys_page = page_addr (pg_dir, page);
+
+	page_unmap (pg_dir, page);
+
+	rbmap_unshare (phys_page);
+}
 
 void *page_map (pg_entry_t **pg_dir, void *page)
 {
