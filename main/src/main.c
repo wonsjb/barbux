@@ -16,6 +16,7 @@
 #include <hdreg.h>
 #include <bstdarg.h>
 #include <vsprintf.h>
+#include <string.h>
 #include <debug.h>
 #include <types.h>
 #include <cpuid.h>
@@ -44,6 +45,7 @@ int kernelc()
     mm_init ();
     kalloc_init ();
     #endif
+    
     init_video();
     clear();
     init_console();
@@ -55,6 +57,7 @@ int kernelc()
     
     init_interrupt(); 
     init_scheduling();
+
     
     __asm__("sti");
     __asm__("int $0x20");  // les threads ne marchent bien qu'apres
@@ -80,7 +83,6 @@ int kernelc()
 //    kernel_thread(test_divers,0x80000);
 
     
-//  printk("coucou\n"); 
     #ifdef NEWMM
     printk ("Kernel Heap usage: %d pages\n", minfo.heap_pages);
     #endif

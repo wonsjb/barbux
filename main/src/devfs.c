@@ -7,6 +7,7 @@
 #include <erreur.h>
 #include <fichier.h>
 #include <string.h>
+#include <console.h>
 
 static struct devfs_file * devfs_root;
 
@@ -43,6 +44,7 @@ static struct devfs_file * getbyint(struct devfs_file * racine,int n)
 int devfs_register(char * name, int (*open)(int param,struct process * p,int type) ,int param)
 {
     struct devfs_file * newdev;
+//    printk("Devfs register : %s\n",name);
     newdev = (struct devfs_file *) kalloc(sizeof(struct devfs_file));
     newdev->name = kalloc(strlen(name)+1);
 

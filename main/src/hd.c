@@ -4,7 +4,7 @@
  *
  * ATA driver
  * with the help of Soren Schmidt, <sos@freebsd.dk>
- * @(#) $Id: hd.c,v 1.9 2004/07/01 09:21:40 rmp91 Exp $
+ * @(#) $Id: hd.c,v 1.10 2004/07/10 19:58:24 barbux Exp $
  */
 #include <process.h>
 #include <hdreg.h>
@@ -444,7 +444,7 @@ int init_hd(void)
 	{
 	  return result;
 	}
-  	sec_0 = kalloc(IDE_MAX_CTRL * sizeof(secteur_0_t));
+	sec_0 = kalloc(IDE_MAX_CTRL * sizeof(secteur_0_t));
 	partitions = kalloc(IDE_MAX_CTRL * 4 * sizeof(dsk_part_t));
 	sec_0_part = kalloc(IDE_MAX_CTRL * 4 * sizeof(secteur_0_t *));
 	
@@ -456,7 +456,7 @@ int init_hd(void)
     }
 
   register_devices();
-  
+ 
   return 0;
 }
 
