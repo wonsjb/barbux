@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.2 2004/06/23 14:38:26 rmp91 Exp $ */
+/* $Id: paging.h,v 1.3 2004/06/24 12:25:43 rmp91 Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
@@ -88,6 +88,11 @@ void pg_table_linear_fill (pg_entry_t *table, void *phys_addr, int flags, int co
 #define PG_TABLE_ALLOC		(1 << 9)	/* The mm is trying to alloc this page */
 						/* Set before return by page_find_free(). Cleared by page_link () */
 #define PG_TABLE_ADDR		0xfffff000	/* Address bits */
+
+
+/* Assembly routines */
+pg_entry_t **pg_get_cr3 (void);
+void set_cr3 (pg_entry_t **new_cr3);
 
 
 #endif	/* NEWMM */

@@ -40,11 +40,11 @@ void page_add_flags (pg_entry_t **pg_dir, void *page, int flags)
 
 	if (! (((pg_entry_t) p) & PG_DIR_PRESENT))
 		panic ("page_add_flags(): trying to modify attributes of page with no associated page table");
-	p = (pg_entry_t *) page_map (pg_dir, (void *) PG_ENTRY_TO_ADDR(p));
+	p = (pg_entry_t *) page_map (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 
 	p[PAGE_TABLE(page)] |= (pg_entry_t) flags;
 
-	page_unmap (pg_dir, p);
+	page_unmap (pg_get_cr3 (), p);
 }
 
 void page_rm_flags (pg_entry_t **pg_dir, void *page, int flags)
@@ -55,11 +55,11 @@ void page_rm_flags (pg_entry_t **pg_dir, void *page, int flags)
 
 	if (! (((pg_entry_t) p) & PG_DIR_PRESENT))
 		panic ("page_rm_flags(): trying to modify attributes of page with no associated page table");
-	p = (pg_entry_t *) page_map (pg_dir, (void *) PG_ENTRY_TO_ADDR(p));
+	p = (pg_entry_t *) page_map (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 
 	p[PAGE_TABLE(page)] &= ~((pg_entry_t) flags);
 	
-	page_unmap (pg_dir, p);
+	page_unmap (pg_get_cr3 (), p);
 }
 
 
@@ -83,7 +83,7 @@ void page_table_alloc (pg_entry_t **pg_dir, int table)
 	*p |= PG_DIR_RW | PG_DIR_US;			/* Set flags */
 	*p |= PG_DIR_PRESENT;				/* Mark table as present */
 	
-	page_unmap (pg_dir, entry);
+	page_unmap (pg_get_cr3 (), entry);
 }
 
 void page_table_free (pg_entry_t **pg_dir, int table)
@@ -115,7 +115,7 @@ int page_table_empty (pg_entry_t **pg_dir, int table)
 	if (!(((pg_entry_t) pg_dir[table]) & PG_DIR_PRESENT))
 		return 1;
 
-	page = (pg_entry_t *) page_map (pg_dir, (void *) PG_ENTRY_TO_ADDR (pg_dir[table]));
+	page = (pg_entry_t *) page_map (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR (pg_dir[table]));
 
 	/* Let's hope the compiler can optimize it, or rewrite it ourselves in assembly */
 	for (p = page, i = 0; i < PG_TABLE_ENTRIES; i++, p++)
@@ -125,7 +125,7 @@ int page_table_empty (pg_entry_t **pg_dir, int table)
 		}
 		
 out:
-	page_unmap (pg_dir, page);
+	page_unmap (pg_get_cr3 (), page);
 	return empty;
 }
 
@@ -144,7 +144,7 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page)
 	}	
 
 	/* Don't forget to mask 12 lower bits before using as a pointer */
-	page = page_map (pg_dir, (void *) PG_ENTRY_TO_ADDR(p));
+	page = page_map (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 	p = (pg_entry_t *) page;
 	p += (int) PAGE_TABLE (virt_page);
 
@@ -152,7 +152,7 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page)
 	*p &= ~(PG_TABLE_ALLOC);
 
 	if ((*p) & PG_TABLE_PRESENT) {
-		page_unmap (pg_dir, page);
+		page_unmap (pg_get_cr3 (), page);
 		return -1;
 	}
 		
@@ -160,7 +160,7 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page)
 	*p |= (pg_entry_t) (((pg_entry_t) phys_page) & PG_TABLE_ADDR);
 	*p |= PG_TABLE_RW | PG_TABLE_US;	/* User & RW */
 
-	page_unmap (pg_dir, page);
+	page_unmap (pg_get_cr3 (), page);
 
 	return 0;
 }
@@ -178,7 +178,7 @@ void *page_find_free (pg_entry_t **pg_dir)
 		p = pg_dir[i];
 		if (! (((pg_entry_t) p) & PG_DIR_PRESENT))
 			continue;
-		page = page_map (pg_dir, (void *) PG_ENTRY_TO_ADDR(p));
+		page = page_map (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 		p = (pg_entry_t *) page;
 		for (j = 0; j < PG_TABLE_ENTRIES; j++, p++) {
 			if ((*p) & PG_TABLE_PRESENT || (*p)  & PG_TABLE_ALLOC)
@@ -186,7 +186,7 @@ void *page_find_free (pg_entry_t **pg_dir)
 			res = (void *) PAGE_ADDR(i, j);
 			goto found;
 		}
-		page_unmap (pg_dir, page);
+		page_unmap (pg_get_cr3 (), page);
 	}
 
 	/* Pass 2: find an unallocated table, allocate it and return the first entry of the table */
@@ -195,7 +195,7 @@ void *page_find_free (pg_entry_t **pg_dir)
 			continue;
 		
 		page_table_alloc (pg_dir, i);
-		page = page_map (pg_dir, (void *) PG_ENTRY_TO_ADDR(pg_dir[i]));
+		page = page_map (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(pg_dir[i]));
 		res = (void *) PAGE_ADDR(i, 0);
 		p = (pg_entry_t *) page;
 		goto found;
@@ -205,7 +205,7 @@ void *page_find_free (pg_entry_t **pg_dir)
 
 found:
 	*p |= PG_TABLE_ALLOC;
-	page_unmap (pg_dir, page);
+	page_unmap (pg_get_cr3 (), page);
 	return res;
 }
 
@@ -219,12 +219,12 @@ int page_bits (pg_entry_t **pg_dir, void *page, int mask)
 	if (!(((pg_entry_t) p) & PG_DIR_PRESENT))
 		return 0;
 	
-	pg = page_map (pg_dir, (void *) PG_ENTRY_TO_ADDR(p));	
+	pg = page_map (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));	
 	p = (pg_entry_t *) pg;
 	if (p[PAGE_TABLE(page)] & mask)
 		used = 1;
 
-	page_unmap (pg_dir, pg);
+	page_unmap (pg_get_cr3 (), pg);
 	return used;
 }
 
@@ -241,7 +241,7 @@ void page_dump (pg_entry_t **pg_dir, void *page, char *str)
 	if (!(((pg_entry_t) p) & PG_DIR_PRESENT))
 		panic ("page_dump(): associated page table is empty");
 	
-	pg = page_map (pg_dir, (void *) PG_ENTRY_TO_ADDR(p));	
+	pg = page_map (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));	
 	p = (pg_entry_t *) pg;
 
 	sprintf (str, "Page address 0x%.8x, Directory at 0x%.8x, Table #%d, Entry %d, Addr: 0x%.8x Value: 0x%.8x",
@@ -252,7 +252,7 @@ void page_dump (pg_entry_t **pg_dir, void *page, char *str)
 			(uint32_t) &p[PAGE_TABLE(page)],
 			(uint32_t) p[PAGE_TABLE(page)]);
 
-	page_unmap (pg_dir, pg);
+	page_unmap (pg_get_cr3 (), pg);
 }
 
 void page_free (pg_entry_t **pg_dir, void *page)
@@ -264,13 +264,13 @@ void page_free (pg_entry_t **pg_dir, void *page)
 		panic ("page_free(): trying to free free page");
 
 	p = (pg_entry_t *) PG_ENTRY_TO_ADDR(pg_dir[PAGE_DIR(page)]);
-	p = (pg_entry_t *) page_map (pg_dir, p);
+	p = (pg_entry_t *) page_map (pg_get_cr3 (), p);
 
 	phys_page = (void *) (p[PAGE_TABLE(page)] & PG_TABLE_ADDR);
 	p[PAGE_TABLE(page)] &= ~(PG_TABLE_PRESENT);		/* Clear present bit */
 	rbmap_free (phys_page);					/* Free associated physical page */
 
-	page_unmap (pg_dir, p);
+	page_unmap (pg_get_cr3 (), p);
 }
 
 
@@ -356,7 +356,7 @@ int page_share (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest_pg_di
 
 	if (! (((pg_entry_t) p) & PG_DIR_PRESENT))
 		panic ("page_share(): trying to share non-existent virtual page");
-	p = (pg_entry_t *) page_map (src_pg_dir, (void *) PG_ENTRY_TO_ADDR(p));
+	p = (pg_entry_t *) page_map (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 
 	if (! (p[PAGE_TABLE(src_page)] & PG_TABLE_PRESENT))
 		panic ("page_share(): trying to share non-existent virtual page");
@@ -369,7 +369,7 @@ int page_share (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest_pg_di
 	
 	if (page_link (dest_pg_dir, phys_page, dest_page)) {
 		rbmap_unshare (phys_page);
-		page_unmap (src_pg_dir, p);
+		page_unmap (pg_get_cr3 (), p);
 		return -1;
 	}
 	
@@ -377,7 +377,7 @@ int page_share (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest_pg_di
 	page_rm_flags (src_pg_dir, src_page, PG_TABLE_RW);
 	page_rm_flags (dest_pg_dir, dest_page, PG_TABLE_RW);
 	
-	page_unmap (src_pg_dir, p);
+	page_unmap (pg_get_cr3 (), p);
 
 	return 0;
 }
@@ -393,7 +393,7 @@ void *page_share_any (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest
 
 	if (! (((pg_entry_t) p) & PG_DIR_PRESENT))
 		panic ("page_share(): trying to share non-existent virtual page");
-	p = (pg_entry_t *) page_map (src_pg_dir, (void *) PG_ENTRY_TO_ADDR(p));
+	p = (pg_entry_t *) page_map (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
 
 	if (! (p[PAGE_TABLE(src_page)] & PG_TABLE_PRESENT))
 		panic ("page_share(): trying to share non-existent virtual page");
@@ -415,7 +415,7 @@ void *page_share_any (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest
 	page_rm_flags (src_pg_dir, src_page, PG_TABLE_RW);
 	page_rm_flags (dest_pg_dir, dest_page, PG_TABLE_RW);
 
-	page_unmap (src_pg_dir, p);
+	page_unmap (pg_get_cr3 (), p);
 
 	return dest_page;
 }
