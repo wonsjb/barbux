@@ -4,7 +4,7 @@
  *
  * ATA driver
  * with the help of Soren Schmidt, <sos@freebsd.dk>
- * @(#) $Id: hd.c,v 1.6 2004/06/15 00:13:02 barbux Exp $
+ * @(#) $Id: hd.c,v 1.7 2004/06/15 18:38:13 barbux Exp $
  */
 #include <process.h>
 #include <hdreg.h>
@@ -693,7 +693,7 @@ static int ide_write(char * dest,int nb,struct fichier * fich)
 int ide_close(struct fichier * fich)
 {
     struct process * p;
-    p=fich->data;
+    p=fich->owner;
 //    printk("close .... avec un message vraiment tres tres tres long\n");
     p->fichier[fich->nb]=NULL;
     kfree(fich);
