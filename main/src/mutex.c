@@ -2,7 +2,6 @@
 #include <process.h>
 #include <mutex.h>
 
-/* ma_file=creer_file() */
 file_mutex creer_file_mutex()
 {
     file_mutex f;
@@ -19,7 +18,7 @@ int destroy_file_mutex(file_mutex f)
     while(!file_vide_mutex(f))
     {
 	proc = dernier_mutex(f);
-	defiler_mutex(f);
+	defiler_mutex(f,NULL);
 	wake(proc->pid);
     }
     kfree_mutex(f);
@@ -56,6 +55,54 @@ int enfiler_mutex(struct process * elt,file_mutex f)
     (f->deb)=ptr;
     return 0;
 }
+
+int remove_mutex(struct process * elt,file_mutex f)
+{
+    filet_mutex *ptr;
+    filet_mutex *ptr2;
+    ptr = f->deb;
+    if(ptr == NULL) return 0;
+//    printk("passed 1\n");
+    if(ptr == f->deb && ptr == f->fin)
+    {
+	f->deb = NULL;
+	f->fin = NULL;
+//	printk("c la!!!\n");
+	kfree(ptr);
+	return 1;
+    }
+    while(ptr!=f->fin)
+    {
+	if(ptr->tete == elt)
+	{
+	    if(ptr == f->deb && ptr == f->fin)
+	    {
+		f->deb = NULL;
+		f->fin = NULL;
+		kfree(ptr);
+		return 1;
+	    } 
+	    if(ptr == f->deb)
+	    {
+		f->deb = ptr->corps;
+		kfree(ptr);
+		return 1;
+	    }
+	    ptr2->corps = ptr;
+	    kfree(ptr);
+	    return 1;
+	}
+	ptr2=ptr;
+	ptr=ptr->corps;
+    }
+    if(ptr->tete == elt)
+    {
+	f->fin = ptr2;
+	return 1;
+    }
+    return 0;
+}
+
 /* mon_element_destination=dernier (ma_file) */
 struct process * dernier_mutex(file_mutex f)
 {
@@ -63,7 +110,7 @@ struct process * dernier_mutex(file_mutex f)
 }
 
 /* defiler (ma_file) */
-int defiler_mutex(file_mutex f)
+int defiler_mutex(file_mutex f,mutex_t mutex)
 {
     filet_mutex *ptr;
     if (f->deb == NULL)
@@ -72,7 +119,9 @@ int defiler_mutex(file_mutex f)
     }
     if ((f->deb)==(f->fin))
     {
-        kfree_mutex(f->deb);
+	if(mutex == NULL) kfree_mutex(f->deb);
+	else if(mutex->mode == FREE_BY_UNLOCK) kfree_mutex(f->deb);
+	else if(mutex->mode == FREE_BY_LOCK) mutex->free = f->deb;
         f->deb=NULL;
         f->fin=NULL;
     }
@@ -80,7 +129,9 @@ int defiler_mutex(file_mutex f)
     {
         ptr=(f->fin);
         (f->fin)=(f->fin->corps);
-        kfree_mutex(ptr);
+	if(mutex == NULL) kfree_mutex(ptr);
+	else if(mutex->mode == FREE_BY_UNLOCK) kfree_mutex(ptr);
+	else if(mutex->mode == FREE_BY_LOCK) mutex->free = ptr;
     }
     return 0;
 }
@@ -93,6 +144,7 @@ int mutex_init(mutex_t * mutex,int m_state)
 	*mutex=(mutex_t)kalloc_mutex(sizeof(struct mutex_struct));
 	(*mutex)->state=m_state;
 	(*mutex)->wait = creer_file_mutex();
+	(*mutex)->mode = FREE_BY_LOCK;
     } else
     {
 	int state = current->state;
@@ -101,8 +153,17 @@ int mutex_init(mutex_t * mutex,int m_state)
   //      printk("process %d: creation %x\n",current->pid,*mutex);
 	(*mutex)->state=m_state;
 	(*mutex)->wait = creer_file_mutex();
+	(*mutex)->mode = FREE_BY_LOCK;
 	current->state=state;
+	
     }
+    return 0;
+}
+
+int mutex_mode(mutex_t mutex,int mode)
+{
+    if (mode == 0) return mutex->mode;
+    mutex->mode = mode;
     return 0;
 }
 
@@ -138,11 +199,48 @@ int mutex_lock(mutex_t mutex)
     } else
     {
 	enfiler_mutex(current,mutex->wait);
-	go_to_sleep(0);
+	if(mutex->mode==FREE_BY_UNLOCK) go_to_sleep(0);
+	else if (mutex->mode==FREE_BY_LOCK)
+	{
+	    void * mem;
+	    go_to_sleep_value(0,&mem);
+	    kfree(mem);
+	}
     }
     current->state=state;
     return 0;
 	
+}
+
+int mutex_remove(mutex_t mutex,struct process * p)
+{
+    int i, state;
+    state=current->state;
+    current->state=UNINTERRUPTIBLE;
+
+    i=remove_mutex(p,mutex->wait);
+
+    current->state=state;
+    return i;
+}
+
+int mutex_try_lock(mutex_t mutex)
+{
+    int state;
+
+    if (current==NULL) return 0;
+    state=current->state;
+    current->state=UNINTERRUPTIBLE;
+    if(mutex->state==UNLOCKED)
+    {
+	mutex->state=LOCKED;
+	current->state=state;
+	return 1;
+    } else 
+    {
+	current->state=state;
+	return 0;
+    }
 }
 
 int mutex_unlock(mutex_t mutex)
@@ -167,8 +265,9 @@ int mutex_unlock(mutex_t mutex)
 	} else
 	{
 	    proc = dernier_mutex(mutex->wait);
-	    defiler_mutex(mutex->wait);
-	    wake(proc->pid);
+	    defiler_mutex(mutex->wait,mutex);
+	    if(mutex->mode == FREE_BY_UNLOCK) wake_up(proc);
+	    else if (mutex->mode == FREE_BY_LOCK) wake_up_value(proc,mutex->free);
 	}
     }
     current->state=state;

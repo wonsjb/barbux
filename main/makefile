@@ -62,6 +62,7 @@ clean:
 	make -C LibB clean
 	make -C shell clean
 	make -C app clean
+	rm -f $(TMPREP)bootblock $(TMPREP)setupblock
 
 ftp: tarball
 	scp ../barbux.tar.bz2 wons@ulysse.iie.cnam.fr:~/html/barbux/barbux.tar.bz2
@@ -128,8 +129,8 @@ $(TMPREP)bootblock: $(OBJREP)boot
 $(TMPREP)setupblock: $(OBJREP)setup
 	dd if=$(OBJREP)setup of=$(TMPREP)setupblock bs=512 conv=sync
 
-$(KERREP)kernelimage: $(TMPREP)bootblockold $(TMPREP)bootblock $(TMPREP)setupblock $(OBJREP)system
-	cat $(TMPREP)bootblockold > $(KERREP)kernelimage
+$(KERREP)kernelimage: $(TMPREP)bootblock $(TMPREP)setupblock $(OBJREP)system
+	cat $(TMPREP)bootblock > $(KERREP)kernelimage
 	cat $(TMPREP)setupblock >> $(KERREP)kernelimage
 	cat $(OBJREP)system >> $(KERREP)kernelimage
 

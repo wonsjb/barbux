@@ -216,7 +216,7 @@ int arp_new(struct eth_dev * dev,unsigned char* buf)
 void gestion_arp()
 {
   struct demande_arp * demande;
-  file_arp = creer_file();
+  file_arp = creer_file(ONE_READ,0);
 
     while(1)
     {
@@ -361,7 +361,7 @@ int init_arp()
     
     stack = (char*) kalloc(4096*4);
 //    printk("stack:%x, taille:%x\n", stack,kalloc(2));
-//    file_arp = creer_file();
+//    file_arp = creer_file(ONE_READ,0);
     
 
  //   printk("Allocation\n");

@@ -3,6 +3,12 @@
 
 #include <mutex.h>
 
+#define ALL_READ 0x00000001
+#define ONE_READ 0x00000002
+#define WRITE_NO_BLOC 0x00000004
+#define READ_NO_BLOC 0x00000008
+#define STATIC_FILE 0x00000010
+
 struct filett 
 {
     void * tete;
@@ -15,6 +21,13 @@ struct _file
     mutex_t queue;
     struct filett *deb;
     struct filett *fin;
+    int mode;
+    int waiting;
+    int size_max;
+    int size;
+    void ** static_tab;
+    int static_deb;
+    int static_fin;
 };
     
 typedef struct filett filet;
@@ -22,8 +35,9 @@ typedef struct filett filet;
 /* déclaration: file ma_file */
 typedef struct _file *file;
       
-/* ma_file=creer_file() */
-file creer_file();
+/* ma_file=creer_file(ONE_READ, 0) */
+// une taille nulle signifie une file dynamique
+file creer_file(int mode, int static_size);
 
 // detruit la file, defile tout et libere la mémoire
 int cleanup_file(file f);

@@ -184,6 +184,8 @@ switch_task_3:
     movl $0, reschedule
     
     movl current, %eax
+    cmpl $0,%eax
+    je suite
     movl (%eax),%ebx
     cmpl $0,%ebx
     je suite       // on va a suite en cas de process user

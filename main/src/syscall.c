@@ -192,9 +192,14 @@ void do_exit(int ret)
     
     if(current->wait_for_wait == 0)
     {
-	current->state=MORT;
-	current->ttl=0;
+
+	free_process(current);
+	current = NULL;
+	
+//	current->state=MORT;
+//	current->ttl=0;
 	reschedule=1;
+	SYSEND;
 	return;
     }
     
@@ -208,9 +213,13 @@ void do_exit(int ret)
     
     mutex_lock(current->parent->mutex_wait3);
     
-    current->state=MORT;
-    current->ttl=0;
+//    current->state=MORT;
+//    current->ttl=0;
+	free_process(current);
+	current = NULL;
     reschedule=1;
+    SYSEND;
+    return;
 }
 
 int do_kill(int pid)
@@ -221,7 +230,7 @@ int do_kill(int pid)
     p=get_process(pid);
     if(p==NULL) return -2;
     if((current->uid !=0) && (current->uid!=p->uid)) return -1;
-    p->state = MORT;
+    free_process(p);
     get_user_cr3();
     return 0;
 }
@@ -316,7 +325,8 @@ int do_open(char * file, int type)
 //    i=open_fat_12(current,file,type,NULL);
     i=vfs_open(current,buffer_name,type);
     
-//    printk("fin .. \n");
+//  printk("fin .. \n");
+    SYSEND;
     get_user_cr3();
     return i;
     

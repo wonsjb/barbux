@@ -4,6 +4,9 @@
 #define LOCKED 0
 #define UNLOCKED 1
 
+#define FREE_BY_UNLOCK 1
+#define FREE_BY_LOCK 2
+
 struct filett_mutex
 {
     struct process * tete;
@@ -27,12 +30,16 @@ typedef struct mutex_struct
     int sem;
     int state;
     file_mutex wait;
+    int mode;
+    void * free;
 }* mutex_t;
 
 int mutex_init(mutex_t * mutex,int state);
 int mutex_destroy(mutex_t mutex);
 int mutex_lock(mutex_t mutex);
 int mutex_unlock(mutex_t mutex);
+int mutex_wait(mutex_t mutex);
+int mutex_try_lock(mutex_t mutex);
 
 #endif
 

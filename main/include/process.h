@@ -5,6 +5,7 @@
 #include<fichier.h>
 #include<mutex.h>
 #include<memzone.h>
+#include<file.h>
 
 struct semaphore
 {
@@ -137,7 +138,9 @@ struct process
     mutex_t mutex_wait3;
     int ret_val;
     int wait_for_wait;
-  struct Space * space;
+    void * value;
+    struct Space * space;
+    file fifo;
 };
 
 
@@ -171,6 +174,7 @@ extern int scheduling;
 
 void wake(int pid);
 void wake_up(struct process * p);
+void wake_up_value(struct process * p,void * value);
 void get_system_cr3();
 
 void udelay(unsigned long usecs);
@@ -181,6 +185,7 @@ void get_user_cr3();
 void get_cr3(unsigned long cr3);
 unsigned long get_current_cr3();
 int go_to_sleep(int timeout);
+int go_to_sleep_value(int timeout, void ** p_value);
 
 void init_scheduling();
 void init_scheduling2();

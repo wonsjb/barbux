@@ -327,7 +327,7 @@ int open_sock_udp(struct fichier * fich,struct ip_dev * ip)
     fich->write = write_udp;
     fich->close = close_udp;
     fich->ioctl = ioctl_udp;
-    sock->file_udp = creer_file();
+    sock->file_udp = creer_file(ONE_READ,0);
     fich->data = sock;
     req = (struct udp_request *) kalloc(sizeof(struct udp_request));
     req->port=0;

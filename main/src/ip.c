@@ -435,8 +435,8 @@ int init_ip()
     // A FAIRE : trouver le bug du kalloc: ça foire pour *4
     stack = (char*) kalloc(4096*4);
     stack2 = (char*) kalloc(4096*4);
-    file_ip = creer_file();
-    file_ip_recv = creer_file();
+    file_ip = creer_file(ONE_READ,0);
+    file_ip_recv = creer_file(ONE_READ,0);
     init_ip_buffer(50);  // avec 50 buffers ip, ya de quois voir venir ...
     
     //printk("stack: %x\n", stack);

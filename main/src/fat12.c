@@ -1053,7 +1053,6 @@ int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
 {
     int i,j;
     char bu[256];
-//    printk("open !!!%s\n",name);
     i=get_first_libre(p->fichier);
     if(i==-1)
     {
@@ -1062,6 +1061,7 @@ int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
     p->fichier[i]=kalloc(sizeof(struct fichier));
     p->fichier[i]->nb=i;
 
+    //printk("open !!! %s\n",name);
     if(vfs==NULL)
     {
 	get_cr3(p->context->cr3);
@@ -1081,6 +1081,7 @@ int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
     p->fichier[i]->read = &read_fat_12;
     p->fichier[i]->close = &close_fat_12;
     p->fichier[i]->write = &write_fat_12;
+    p->fichier[i]->ioctl=NULL;
     p->fichier[i]->owner = p;
 
     //p->state=SYSTEM;

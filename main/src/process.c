@@ -134,21 +134,24 @@ struct process * create_process(int kernel)
     tmp->prev->suiv=tmp;
     tmp->systeme=kernel;
     tmp->kernel=kernel;
+    tmp->fifo=NULL;
 //    printk("creation de %d %x %x %x\n",i,tmp->prev,tmp,tmp->suiv);
     return tmp;
 }
 
 static file file_process;
 
-int do_delete_process(int i);
+int do_delete_process(struct process * p);
 
 void process_garbage()
 {
-    file_process = creer_file();
+    struct process * tmp;
+    file_process = creer_file(ONE_READ,0);
     
     while(1)
     {
-	do_delete_process((int)file_read(file_process));
+	tmp = get_process((int)file_read(file_process));
+	do_delete_process(tmp);
     }
     
 }
@@ -156,15 +159,15 @@ void process_garbage()
 int delete_process(int i)
 {
     //file_write(file_process,(void*) i);
-    do_delete_process(i);
+    struct process * tmp;
+    tmp = get_process(i);
+    do_delete_process(tmp);
     
     return 0;
 }
     
-int do_delete_process(int i)
+int do_delete_process(struct process * tmp)
 {
-    struct process * tmp;
-    tmp = get_process(i);
     if(tmp->signal_parent)
 	tmp->parent->state=RUNNING; 
     tmp->prev->suiv=tmp->suiv;
@@ -175,21 +178,35 @@ int do_delete_process(int i)
 	FreeMemProcess(mm_get_cr3(tmp->space), (unsigned int)tmp->meminfo);
 	mm_delete_space(tmp->space);
       }
+
+    if(tmp->fifo!=NULL) file_remove(tmp->fifo,tmp);
+
     kfree(tmp->context);
     if (tmp->pilesave!=NULL) kfree(tmp->pilesave);
     kfree(tmp);
     return 0;
 }
 
+int free_process(struct process * p)
+{
+    do_delete_process(p);
+    return 0;
+}
+extern int __debug;
 void schedule(struct process_context * old)
 {
     struct process * p;
     //text(0,"+");
-    current->time++;
-    current->ttl--;
-    if (current->ttl<=0)
+    if(current!=NULL)
     {
-	p=current->suiv;
+	current->time++;
+	current->ttl--;
+    }
+    
+    if (current == NULL || current->ttl<=0)
+    {
+	if(current!=NULL) p=current->suiv;
+	else p=init;
 	while(p->state!=RUNNING && p->state !=SYSTEM && p->state!=SYSTEM_WAKE) 
 	{
 	    if(p->state==SLEEPING)
@@ -225,7 +242,7 @@ void schedule(struct process_context * old)
 	}
 	
 	p->ttl=p->priority;
-	memcpy((char*)current->context,(char*)old,sizeof(struct process_context));
+	if(current!=NULL) memcpy((char*)current->context,(char*)old,sizeof(struct process_context));
 	memcpy((char*)old,(char*)p->context,sizeof(struct process_context));
 	
 //if(p->pid==101)	affiche_process(p->context);
@@ -238,17 +255,20 @@ void schedule(struct process_context * old)
 
 void do_switch_task(struct process_context ebx)
 {
-    
-    //text(0,"0");
+//    if(__debug == 1) text(0,"+");
+    if (current == NULL) goto suite;//{printk("process null\n"); goto suite;}
+  //  if(__debug == 1) printk("process %x %d %d %d\n",current,current->pid,current->state, UNINTERRUPTIBLE);
     if (current->state==UNINTERRUPTIBLE) goto fin;  // process systeme non interruptible
-  //  text(0,"1");
+//    if(__debug == 1) text(0,"1");
     if (ebx.cs == 0x10 && !current->kernel && current->state!=SYSTEM_SLEEP) goto fin; // en appel systeme
-  //  text(0,"2");
+//    if(__debug == 1) text(0,"2");
     if (current->kernel && current->state==STOPPED && self_sleep == 0) goto fin; // un process systeme va bientot se coucher, on le laisse faire
-  //  text(0,"3");
+//    if(__debug == 1) text(0,"3");
     if (!current->kernel && current->state==SYSTEM_SLEEP && self_sleep == 0) goto fin; // un process user va bientot se coucher, on le laisse faire
- //   text(0,"4");
-   
+//    if(__debug == 1) text(0,"4");
+
+suite:
+    
     scheduling=1; 
     schedule(&ebx);
     scheduling=0;
@@ -325,9 +345,12 @@ void create_init()
 int kernel_thread(void(*func)(void), void * pile)
 {
     struct process * p;
-    outb(inb_p(0x21)|0x01,0x21); // pas de timer pendant un kernel_thread
+    cli();
+//    outb(inb_p(0x21)|0x01,0x21); // pas de timer pendant un kernel_thread
 //    printk("entre dans create_process");
     p=create_process(1);
+
+    
 //    printk("process %d : %x\n",p->pid,p);
     p->context->eip=(int)func;
     p->context->esp=(int)pile;
@@ -357,7 +380,9 @@ int kernel_thread(void(*func)(void), void * pile)
  
     current->nb_fils++;
     
-    outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timer
+//    outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timer
+    printk("Process nb %d is alive...\n",p->pid,p);
+    sti();
     return p->pid;
 }
 
@@ -368,10 +393,10 @@ int user_process(void * prog , int taille,int console)
     struct process * save_current;
     int i;
 
-    outb(inb_p(0x21)|0x01,0x21); // pas de timer pendant un kernel_thread
+//    outb(inb_p(0x21)|0x01,0x21); // pas de timer pendant un kernel_thread
 //    printk("creation d'un programme de taille %d\n",taille);
     
-    
+    cli();
     p=create_process(0);
     
     p->state=STOPPED;
@@ -435,15 +460,24 @@ int user_process(void * prog , int taille,int console)
  
     current->nb_fils++;
     
-    outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timer
+//    outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timer
+    sti();
     return p->pid;
+}
+
+int go_to_sleep_value(int timeout, void ** p_value)
+{
+    int i;
+    i=go_to_sleep(timeout);
+    *p_value = current->value;
+    return i;
 }
 
 int go_to_sleep(int timeout)
 {
     static int i;
     
-//    if(timeout) printk("go_to_sleep : current->kernel %d , timeout %d \n",current->kernel,timeout);
+  //  if(timeout) printk("go_to_sleep : current->kernel %d , timeout %d \n",current->kernel,timeout);
     
     if(current->kernel==1)
     {
@@ -463,7 +497,7 @@ int go_to_sleep(int timeout)
 	}
     }
     
-//    printk("hum, je vais bientot aller me coucher\n"); 
+//    printk("hum, je vais bientot aller me coucher %x %d, %d\n",current ,current->pid, current->state); 
     
     if(current->pilesave==NULL)
     {
@@ -491,7 +525,6 @@ int go_to_sleep(int timeout)
     if (current->state==SYSTEM_TIMEOUT)
     {
 	current->state = UNINTERRUPTIBLE;
-    
 	for(i=0;i<4096;i++)
 	{
 	    ((int *)piletss)[i]=((int*)current->pilesave)[i];
@@ -502,7 +535,7 @@ int go_to_sleep(int timeout)
 	current->systeme = 0; 
 
         current->state = RUNNING;
-//        printk("finit dodo , timeout ...\n"); 
+   //     printk("finit dodo , timeout ...\n"); 
 
 	return -1;
     } else
@@ -515,7 +548,7 @@ int go_to_sleep(int timeout)
 	memcpy(current->context, current->system_context, sizeof(struct process_context));
 	current->systeme = 0;
 	current->state = RUNNING;
-//        printk("finit dodo !!\n");
+  //      printk("finit dodo !!\n");
 	return 0;
     }
     
@@ -559,6 +592,14 @@ void interruptible_sleep_on(struct process * p)
 
 void wake_up(struct process * p)
 {
+//    text(0," wake_up !!!\n");
+    if(p->state == SYSTEM_SLEEP) p->state = SYSTEM_WAKE;
+    else p->state = RUNNING;
+}
+
+void wake_up_value(struct process * p,void * value)
+{
+    p->value = value;
     if(p->state == SYSTEM_SLEEP) p->state = SYSTEM_WAKE;
     else p->state = RUNNING;
 }

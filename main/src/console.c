@@ -83,7 +83,15 @@ int putchar_clavier(char car,int i)
 {
     console * c;
     c=get_console(i);
-    if(__debug==1)    printk("putchar %d dans %d => %x\n",car,i,c);
+    int ival = (int) car;
+    
+//    if(__debug==1)    printk("putchar %d dans %d => %x\n",ival,i,c);
+
+    file_write(c->clavier,(void*)ival);
+
+    return 0;
+    
+    /*    
     if (c->touche_in_buffer==BUFFER_SIZE)
     {
         return -1;
@@ -93,9 +101,10 @@ int putchar_clavier(char car,int i)
     c->pos_ecrire++;
     if(c->pos_ecrire==BUFFER_SIZE) c->pos_ecrire = 0;
     c->touche_in_buffer++;
-    if(__debug==1)    printk("je suis arrivé la, ve vais reveiller %d si %d==1\n",c->read_bloc->pid,c->bloc);
+//    if(__debug==1)    printk("je suis arrivé la, ve vais reveiller %d si %d==1\n",c->read_bloc->pid,c->bloc);
     if (c->bloc==1) wake(c->read_bloc->pid);
     return 0;
+    */
 }
 
 int get_current_console()
@@ -138,6 +147,7 @@ void init_console()
     Console->pos_ecrire=0;
     Console->pending=NULL;
     Console->echo = 0;
+    Console->clavier = creer_file(ALL_READ | WRITE_NO_BLOC,10);
 }
 
 int video_close(struct fichier * file)
@@ -240,6 +250,7 @@ int add_console()
     prev->suiv=curr;
     suiv->prev=curr;
     curr->echo=0;
+    curr->clavier = creer_file(ALL_READ | WRITE_NO_BLOC,10);
     clear_console(i);
     sprintf(buf,"tty%d",i);
     devfs_register(buf,tty_open,i);
@@ -274,6 +285,7 @@ int del_console(int i)
     (c->prev->suiv)=c->suiv;
     (c->suiv->prev)=c->prev;
     if (derniere_console_utilisee==c) derniere_console_utilisee = c->suiv;
+    destroy_file(c->clavier);
     kfree(c);
     return 0;
 }
@@ -441,6 +453,7 @@ int user_console_read(char * buffer,int nb,struct fichier * fich)
 {
     int i;
     char c;
+    int ival;
     console * cons = (console*) fich->data;
     super_cons=cons->numero;
 //    if(cons->numero==1) tprintk("entree read %x\n",fich);
@@ -450,7 +463,8 @@ int user_console_read(char * buffer,int nb,struct fichier * fich)
     {
 	for(i=0;i<nb;i++)
 	{
-//	    printk("hello\n");
+/*
+ //	    printk("hello\n");
 	    c=getchar_clavier(cons->numero);
 	    while (c==-1) 
 	    {
@@ -466,7 +480,11 @@ int user_console_read(char * buffer,int nb,struct fichier * fich)
 //		cons->bloc = 0;
 		c=getchar_clavier(cons->numero);
 		if(__debug==1) printk("c=%d\n",c);
-	    }
+	    }*/
+	    
+	    ival=(int) file_read(cons->clavier);
+	  //  printk("ival : %d\n",ival);
+	    c=(char) ival;
 	    get_user_cr3();
 	    *b=c;
 	    get_system_cr3();
@@ -477,8 +495,12 @@ int user_console_read(char * buffer,int nb,struct fichier * fich)
     {
 	for(i=0;i<nb;i++)
 	{
+	    if(file_read_nobloc(cons->clavier,(void**) &ival)==0) return i;
+	    c = (char) ival;
+	    /*
 	    c=getchar_clavier(cons->numero);
 	    if (c==-1) return i;
+	    */
 	    get_user_cr3();
 	    *b=c;
 	    get_system_cr3();

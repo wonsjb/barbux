@@ -157,6 +157,7 @@ void irq6(void)
 //   text(0,"IRQ6!!!!...");
    /* EOI the PIC */
    wake_up(device1.to_wake);
+//   printk("wake up!!! %x\n",device1.to_wake);wake_up(device1.to_wake);
    outb_p(0x20,0x20);
 }
 
@@ -346,9 +347,13 @@ BOOL log_disk(DrvGeom *g)
 BOOL read_block(int block,BYTE *blockbuff)
 {
     BOOL i;
+//    printk("read_block 1\n");
     mutex_lock(device1.mutex);
+//    printk("read_block 2\n");
     i=fdc_rw(block,blockbuff,TRUE,NULL);
+//    printk("read_block 3\n");
     mutex_unlock(device1.mutex);
+//    printk("read_block 4\n");
     return i;
 }
 
@@ -501,7 +506,7 @@ BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read,struct process * p)
       /* program data rate (500K/s) */
       outb_p(0,FDC_CCR);
      
-//      printk("cli\n");
+      //printk("cli\n");
       cli();
       
       /* send command */

@@ -53,14 +53,15 @@ int kernelc()
     init_net();
 
     init_hd();
-   
 //    pid_gestion_disque=kernel_thread(gestion_disque,(void*)0x60000);
 
 
 //    kernel_thread(test_divers,0x80000);
 
     
+//  printk("coucou\n"); 
     kernel_thread(shell_lanceur,(void*)0x70000);
+//  printk("coucou\n"); 
 
     kernel_idle();
     

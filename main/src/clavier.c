@@ -39,6 +39,7 @@ static char altg[128]=
 
 void init_clavier()
 {
+    __debug = 0;
     add_idt(0x21,&clavier);
     outb(inb_p(0x21)&~0x02,0x21);
     ctrl = 0;
