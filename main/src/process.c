@@ -11,6 +11,8 @@
 
 #define LATCH (1193180/HZ)
 
+#define PROCESS_EXITING  (struct process*) 0x1
+
 int _pilesys[4096];
 int * pilesys;
 int piletss[4096];
@@ -176,11 +178,14 @@ int delete_process(int i)
     
 int do_delete_process(struct process * tmp)
 {
+    struct process * prev, *suiv;
+    int state;
+    prev = tmp->prev;
+    suiv = tmp->suiv;
+    if(tmp!=current) tmp->state = STOPPED;
     if(tmp->signal_parent)
 	tmp->parent->state=RUNNING; 
-    tmp->prev->suiv=tmp->suiv;
-    tmp->suiv->prev=tmp->prev;
-    if(tmp->pid >= 100)
+    if(tmp->kernel == 0)
       {
 	detruire_fichier(tmp);
 	FreeMemProcess(mm_get_cr3(tmp->space), (unsigned int)tmp->meminfo);
@@ -188,11 +193,22 @@ int do_delete_process(struct process * tmp)
       }
 
     if(tmp->fifo!=NULL) file_remove(tmp->fifo,tmp);
-
-    kfree(tmp->context);
-//    printk("pwet %x\n",tmp->pilesave);
     if (tmp->pilesave!=NULL) kfree(tmp->pilesave);
+    
+    if(tmp != current)
+    {
+	state = current->state;
+    }
+    current->state = UNINTERRUPTIBLE;
+    
+    kfree(tmp->context);
+    if(tmp == current) current = PROCESS_EXITING;
     kfree(tmp);
+    
+    prev->suiv=suiv;
+    suiv->prev=prev;
+
+    if(current !=PROCESS_EXITING) current->state=state;
     return 0;
 }
 
@@ -265,6 +281,7 @@ void do_switch_task(struct process_context ebx)
 {
 //    if(__debug == 1) text(0,"+");
     if (current == NULL) goto suite;//{printk("process null\n"); goto suite;}
+    if (current == PROCESS_EXITING) goto fin;
   //  if(__debug == 1) printk("process %x %d %d %d\n",current,current->pid,current->state, UNINTERRUPTIBLE);
     if (current->state==UNINTERRUPTIBLE) goto fin;  // process systeme non interruptible
 //    if(__debug == 1) text(0,"1");
