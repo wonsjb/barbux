@@ -216,9 +216,9 @@ void init_ne2k(struct eth_dev * dev)
 	    mac[i]=((unsigned char*)SA_prom)[i<<1];
 	}
 		
-	for(i = 0; i < 32 /*sizeof(SA_prom)*/; i++)
-		    printk("%x ",(int)((char*)SA_prom)[i] & 0xff);
-	printk("\n");
+//	for(i = 0; i < 32 /*sizeof(SA_prom)*/; i++)
+//		    printk("%x ",(int)((char*)SA_prom)[i] & 0xff);
+//	printk("\n");
         /* We always set the 8390 registers for word mode. */
         outb(0x49, ioaddr + EN0_DCFG);
 
