@@ -15,6 +15,7 @@ int main()
   unsigned short port,j; 
   unsigned int ip;
   char bbuf[500];
+  char buf3[50];
 
   struct paquet_udp * paquet = malloc(sizeof(struct paquet_udp) + 0x1000);
 
@@ -29,22 +30,25 @@ int main()
 
   port=paquet->port;
   ip = paquet->ip;
-  printf("j'ai lu : %s de %x, port %d\n",paquet->data,paquet->ip,paquet->port);
+  printf("j'ai lu : %s de %s, port %d\n",paquet->data,inet_ntoa(paquet->ip,buf3),paquet->port);
 
-  read(0,&c,1);
+//  read(0,&c,1);
 
   
   
 
     strcopy(paquet->data,buffer2);
   
- 
+    paquet->taille=strlen(buffer2)+1;
+    write(i,paquet,strlen(buffer2)+1);
+//  read(0,&c,1);
+/* 
   for(j=0;j<0xffff;j++)
   {
     paquet->taille=j;
     printf("test de %d\n",j);
     write(i,paquet,strlen(buffer2));
   }
-  
+*/  
   return 0;
 }

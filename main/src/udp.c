@@ -68,6 +68,13 @@ static unsigned short htons(unsigned short port)
     return p;
 }
 
+static void udp_dump(char * buffer)
+{
+    struct entete_udp * buf;
+    buf = (struct entete_udp *) buffer;
+    printk("Paquet udp: from %d to %d, taille %d ck %d\n",htons(buf->port_source),htons(buf->port_dest),htons(buf->longueur),htons(buf->checksum));
+}
+
 static struct udp_request * list_udp_request;
 
 int init_list_udp_request()
@@ -280,7 +287,8 @@ int write_udp(char * dest, int nb, struct fichier * fich)
 
 //    add_to_ip(sock->request->dev,nb,buffer, UDP_PROTOCOL, ip);
   
-    send_over_ip(get_ip_dev(ip),nb,buffer, UDP_PROTOCOL, ip);
+//    udp_dump(buffer);
+    send_over_ip(get_ip_dev(ip),nb+8,buffer, UDP_PROTOCOL, ip);
 //    kfree(buffer);
     
 }

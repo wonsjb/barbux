@@ -21,3 +21,14 @@ int add_ip(char * namedev, char * nameip,int id, unsigned int ip)
 {
     return sys_addip(namedev,nameip,id,ip);
 }
+
+char * inet_ntoa(unsigned int ip,char * buf)
+{
+    char * bb;
+
+    bb = (char*) & ip;
+
+    sprintf(buf,"%d.%d.%d.%d",bb[0],bb[1],bb[2],bb[3]);
+
+    return buf;
+}
