@@ -228,12 +228,27 @@ int readf(Vortex * nf, char * data, int nb)
       // Si nb = taille de vfs_fichier, on sort un vfs_fichier!!
       if(nb == sizeof(vfs_fichier))
 	{
+	  int out;
 	  unsigned char entry[32];
 	  fichier12 f12;
-	  if(GetNextEntry(nf, entry) == -1)
-	    return 0;
-	  ProcessEntry(entry, &f12);
-	  
+	  vfs_fichier * vfsf = data;
+	  do
+	    {
+	      if(GetNextEntry(nf, entry) == -1)
+		return 0;
+	    }
+	  while((out = ProcessEntry(entry, &f12)) == 0);
+
+	  if(out <= 0) return 0;
+
+	  memcpy(vfsf->nom, f12.nom, 255*sizeof(char));
+	  memcpy(&vfsf->heuremodif, &f12.heuremodif, sizeof(heure));
+	  memcpy(&vfsf->datemodif, &f12.datemodif, sizeof(date));
+	  memcpy(&vfsf->dernieraccess, &f12.dernieraccess, sizeof(date));
+	  memcpy(&vfsf->heurecreation, &f12.heurecreation, sizeof(heure));
+	  memcpy(&vfsf->datecreation, &f12.datecreation, sizeof(date));
+	  vfsf->taille =  f12.taille;
+	  return sizeof(vfs_fichier);
 	}
       else
 	{

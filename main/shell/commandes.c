@@ -135,7 +135,7 @@ void ckill(char * com)
 
 void cls(char * com)
 {
-  fichier12 f12[5];
+  vfs_fichier vf;
   int f = open(CurDir, 1);
   if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
   else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
@@ -148,41 +148,31 @@ void cls(char * com)
       int Taille = 0;
       int Nombre = 0;
       int NbFLus = 1;
-      int nbl;
-      //f12 = (fichier12*)malloc(NbFLus*sizeof(fichier12));
-      while((nbl = read(f, (char *)(f12), NbFLus*sizeof(fichier12))) >= 1)
+      while(read(f, (char *)(&vf), sizeof(vfs_fichier)) == sizeof(vfs_fichier))
 	{
 	  int j;
-	  nbl = nbl / sizeof(fichier12);
-	  for(j = 0; j < nbl; j++)
+	  // On prépare la ligne d'affichage
+	  char Ligne[255];
+	  int Pos;
+	  int i;
+	  
+	  Pos = sprintf(Ligne, "\033%c", 11);
+	  strcopy(&Ligne[Pos], vf.nom);
+	  Pos = stringnlen(200, Ligne);
+	  // On met la taille
+	  for(i = Pos; i < 17; i++)
 	    {
-	      // On prépare la ligne d'affichage
-	      char Ligne[255];
-	      int Pos;
-	      int i;
-
-	      Pos = sprintf(Ligne, "\033%c", 11);
-	      strcopy(&Ligne[Pos], f12[j].nom);
-	      Pos = stringnlen(200, Ligne);
-	      if(!f12[j].lfn) 
-		{
-		  strcopy(&Ligne[Pos], f12[j].ext);
-		}
-	      // On met la taille
-	      for(i = Pos; i < 17; i++)
-		{
-		  Ligne[i] = ' ';
-		}
-	      Pos = 17 + sprintf(&Ligne[17], "\033\007%d", f12[j].taille);
-	      for(i = Pos; i < 27; i++)
-		{
-		  Ligne[i] = ' ';
-		}
-	      sprintf(&Ligne[27], "%d/%d/%d\n", f12[j].datemodif.jour, f12[j].datemodif.mois, f12[j].datemodif.annee);
-	      puts(Ligne);
-	      Taille += f12[j].taille;
-	      Nombre++;
+	      Ligne[i] = ' ';
 	    }
+	  Pos = 17 + sprintf(&Ligne[17], "\033\007%d", vf.taille);
+	  for(i = Pos; i < 27; i++)
+	    {
+	      Ligne[i] = ' ';
+	    }
+	  sprintf(&Ligne[27], "%d/%d/%d\n", vf.datemodif.jour, vf.datemodif.mois, vf.datemodif.annee);
+	  puts(Ligne);
+	  Taille += vf.taille;
+	  Nombre++;
 	}
       //free(f12);
       close(f);

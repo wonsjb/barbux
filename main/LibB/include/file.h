@@ -67,6 +67,16 @@ typedef struct fichier12
   unsigned short cluster;
 } fichier12;
 
+typedef struct vfs_fichier
+{
+  char nom[255];
+  heure heuremodif;
+  date datemodif;
+  date dernieraccess;
+  heure heurecreation;
+  date datecreation;
+  int taille;
+} vfs_fichier;
 
 
 /*******************************/
