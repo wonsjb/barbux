@@ -6,7 +6,7 @@ all: obj/console.o obj/file.o obj/mem.o obj/misc.o obj/process.o obj/syst.o obj/
 #	ranlib obj/LibB.a
 
 libbbz2:
-	make -C ../src/bz2 libbbz2
+	make -C src/bz2 
 
 obj/console.o: src/console.c
 	gcc -c src/console.c -o obj/console.o -Iinclude/ ${FLAGS}
