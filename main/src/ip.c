@@ -1,5 +1,6 @@
 #include<ip.h>
 #include<net.h>
+#include<arp.h>
 
 static unsigned char * buffer_ip;
 
@@ -20,7 +21,7 @@ int ip_new(unsigned char* buf)
 {
     unsigned short taille;
     unsigned short taille_ip;
-    struct paquet_ip * buf_ip = buf;
+    struct paquet_ip * buf_ip = (struct paquet_ip *)buf;
     printk("paquet ip\n");
 
     taille = res_to_intel(buf_ip->lg_totale);
@@ -41,14 +42,74 @@ int ip_new(unsigned char* buf)
     return 0;
 }
 
+static inline unsigned short ip_fast_csum(unsigned char * iph,
+                                          unsigned int ihl)
+{
+        unsigned int sum;
 
-int send_over_ip(int taille, unsigned char * buf, int protocole, unsigned int ip)
+        __asm__ __volatile__(
+            "movl (%1), %0      ;\n"
+            "subl $4, %2        ;\n"
+            "jbe 2f             ;\n"
+            "addl 4(%1), %0     ;\n"
+            "adcl 8(%1), %0     ;\n"
+            "adcl 12(%1), %0    ;\n"
+"1:         adcl 16(%1), %0     ;\n"
+            "lea 4(%1), %1      ;\n"
+            "decl %2            ;\n"
+            "jne 1b             ;\n"
+            "adcl $0, %0        ;\n"
+            "movl %0, %2        ;\n"
+            "shrl $16, %0       ;\n"
+            "addw %w2, %w0      ;\n"
+            "adcl $0, %0        ;\n"
+            "notl %0            ;\n"
+"2:                             ;\n"
+        /* Since the input registers which are loaded with iph and ipl
+           are modified, we must also specify them as outputs, or gcc
+           will assume they contain their original values. */
+        : "=r" (sum), "=r" (iph), "=r" (ihl)
+        : "1" (iph), "2" (ihl));
+        return(sum);
+}
+
+
+#define MAX(a,b) (a>b)?a:b
+
+int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip)
 {
     struct paquet_ip tmp;
+    static unsigned short i=200;
+    struct adresse_mac mac;
 
+    tmp.version = 4;
+    tmp.lg_entete = 5;
+    tmp.type = 0;
+    tmp.lg_totale = res_to_intel(MAX(1000,taille)+sizeof(struct paquet_ip));
+    tmp.id = i++;
+    tmp.zero=0;
+    tmp.AF=1;
+    tmp.DF=0;
+    tmp.offset = 0;
+    tmp.ttl = 200;
+    tmp.protocole = (unsigned char) protocole;
+    tmp.checksum = 0;
+    tmp.ip_source = dev->ip;
+    tmp.ip_dest = ip;
     
-    return taille;
+    tmp.checksum = ip_fast_csum((unsigned char *)&tmp,tmp.lg_entete);
+
+    memcpy(buffer_ip, &tmp, sizeof(struct paquet_ip));
+    memcpy(buffer_ip+sizeof(struct paquet_ip),buf, 0x0800);
+   
+    mac = ip2mac(ip);
+	
+    send_paquet(dev->eth,buffer_ip, MAX(1000,taille)+sizeof(struct paquet_ip),mac,0x0800);
+    
+    return MAX(1000,taille);
 }
+
+
 
 unsigned int get_ip_int(int ip0, int ip1, int ip2, int ip3)
 {

@@ -1,13 +1,20 @@
 #ifndef __IP_H
 #define __IP_H
+#include <net.h>
 
 #define UDP_PROTOCOL 17
 #define TCP_PROTOCOL 6
 #define ICMP_PROTOCOL 1
 
+struct ip_dev
+{
+    unsigned int ip;
+    struct eth_dev * eth;
+};
+ 
 // envoie d'un paquet ip sur le reseaux
 // retourne la taille effectivement envoyé par ip
-int send_over_ip(int taille, unsigned char * buf, int protocole, unsigned int ip);
+int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip);
  
 // par exemple : get_ip_int(192,168,0,5);
 unsigned int get_ip_int(int ip0, int ip1, int ip2, int ip3);
@@ -34,5 +41,7 @@ struct paquet_ip
     unsigned int ip_source;
     unsigned int ip_dest;
 };
+
+   
 
 #endif

@@ -1,3 +1,11 @@
+#include<net.h>
+
+struct adresse_mac ip2mac(unsigned int ip)
+{
+    struct adresse_mac mac;
+
+    return mac;
+}
 
 int is_arp(unsigned char* buf)
 {
