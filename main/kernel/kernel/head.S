@@ -1,14 +1,13 @@
-/* $Id: head.S,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: head.S,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
 
 .text
 .globl stext,idt
 
 stext:
 
-    #ifdef MM_NG
-    die:
-	jmp die
-    #endif
+
+    /* Bootstrap has already setup'ed this */
+    #ifndef MM_NG
 
     cld
     cli
@@ -29,12 +28,21 @@ stext:
     movl %eax,0x000000	#
     cmpl %eax,0x100000	#
     je 1b 		#
-    
+
 #    call testmemoire	# sense compter la memoire disponible
 
 
     call setupaging 	# mise en place de la pagination 
-    
+
+    #else
+
+    /* Just reload stack */
+    movl $0xc0050000, %eax
+    movl %eax, %esp
+    movl %eax, %ebp
+
+    #endif
+   
     call gere_idt	# mise en place d une idt
     lidt idt_descr	#
     
@@ -55,6 +63,8 @@ stext:
 fin:			# boucle infinie si on sort du kernel panic
     jmp fin		#
 
+
+#ifndef MM_NG
 setupaging:
     
     call Pagination    # mise en place de la pagination
@@ -65,6 +75,7 @@ setupaging:
     movl %eax,%cr0
     
     ret
+#endif
 
 #pag_comme_linux:
 #    movl $1024*2,%ecx  

@@ -1,4 +1,4 @@
-/* $Id: rbmap.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $
+/* $Id: rbmap.c,v 1.3 2004/07/17 21:51:01 rmp91 Exp $
  *
  * RAM BitMAP implementation
  *
@@ -6,8 +6,11 @@
  
 #include <types.h>
 #include <mem.h>
+#include <rbmap.h>
 #include <process.h>
 #include <stdio.h>
+
+#ifndef MM_NG
 
 /* Check if page can be used */
 int rbmap_page_check (void *page);
@@ -311,4 +314,6 @@ int rbmap_unshare (void *page)
 	return 0;
 }
 
+
+#endif
 

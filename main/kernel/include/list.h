@@ -1,4 +1,4 @@
-/* $Id: list.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: list.h,v 1.3 2004/07/17 21:51:00 rmp91 Exp $ */
 
 
 #ifndef __BARBUX_LISTE_TEMPLATE_FILE
@@ -27,5 +27,14 @@ while(tmp!=(void*)0)\
     tmp = tmp->next;\
 }
 
+
+struct list_head {
+	struct list_head *prev;
+	struct list_head *next;
+};
+
+int list_empty (struct list_head *);
+int list_add (struct list_head *, struct list_head *);
+int list_remove (struct list_head *);
 
 #endif

@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: main.c,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
 
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
@@ -24,6 +24,10 @@
 #include <cpuid.h>
 #include <paging.h>
 
+#ifdef MM_NG
+#include <mm.h>
+#endif
+
 void gestion_disque();
 void shell_lanceur();
 void color_lanceur();
@@ -38,7 +42,18 @@ int kernelc()
     /* Some kernel parts needs to know which features they can use */
     identify_cpu ();
 
+
+    #ifdef MM_NG
+    mem_init ();
+
+    clear ();
+
+    while (1);
+    #endif
+
+    #ifndef MM_NG
     mm_init ();
+    #endif
     kalloc_init ();
     
     init_video();
@@ -49,7 +64,7 @@ int kernelc()
     print_cpuinfo (cpuinfos);
 
     print_mem_infos ();
-    
+ 
     init_interrupt(); 
     init_scheduling();
 
@@ -77,7 +92,9 @@ int kernelc()
 
 //    kernel_thread(test_divers,0x80000);
 
+    #ifndef MM_NG
     printk ("Kernel Heap usage: %d pages\n", minfo.heap_pages);
+    #endif
 
     kernel_thread(shell_lanceur,(void*)0x70000);
 //  printk("coucou\n"); 

@@ -1,4 +1,4 @@
-/* $Id: memzone.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: memzone.c,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
 
 ////////////////
 // MemZone.c
@@ -101,14 +101,18 @@ struct Space * mm_create_space(int max_section)
       max_free++;
     }
   s->cr3 = s->cr3place*0x2000 + 0x100000;
+  #ifndef MM_NG
   if (page_alloc2 ((pg_entry_t **) KERNEL_PG_DIR, (void *) s->cr3, (void **) &(s->phys_cr3)))
 	panic ("mm_create_space(): unable to alloc process page directory");
+  #endif
   return s;
 }
 
 int mm_delete_space(struct Space * uspace)
 {
+  #ifndef MM_NG
   page_free ((pg_entry_t **) KERNEL_PG_DIR, (void *) (uspace->cr3));
+  #endif
   kfree(uspace);
   return 0;
 }
@@ -117,7 +121,9 @@ int mm_delete_space(struct Space * uspace)
 // the kernel at the shared address
 int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 {
+  #ifndef MM_NG
   int  m;
+  #endif
   
   if(uspace->max_section > 0)
     {
@@ -133,6 +139,7 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 	  uspace->cur_section++;
 	  for(i = 0; i < size; i++)
 	  {
+	      #ifndef MM_NG
               if (page_alloc_flags ((pg_entry_t **) uspace->cr3, (void *) (base + i * PAGE_SIZE), (void **) &m, PG_TABLE_US))
 		{
 		  return -1;
@@ -142,6 +149,7 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 		  if (page_map ((pg_entry_t **) KERNEL_PG_DIR, (void *) m, shared + (i * PAGE_SIZE)))
 			panic ("mm_add_section(): unable to map allocated pages in kernel address space");
 		}
+              #endif
 	   }
 	}
     }
@@ -153,6 +161,7 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
       d->size = size;
       for(i = 0; i < size; i++)
 	{
+          #ifndef MM_NG
 	  printk ("NEWMM: mm_add_section(): Using strange uspace->numprocess as cr3, may crash ;-)\n");
 	  if (page_alloc_flags ((pg_entry_t **) uspace->numprocess, base + (i * PAGE_SIZE), (void **) &m, PG_TABLE_US))
 	    {
@@ -163,6 +172,7 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
 	      page_map ((pg_entry_t **) KERNEL_PG_DIR, (void *) m, shared);
 	      shared += 0x1000;
 	    }
+          #endif
 	}
       d->next = uspace->first;
       uspace->first = d;
@@ -197,7 +207,9 @@ int mm_remove_section(struct Space * uspace, void * base)
       // We free the section
       for(i = 0; i < uspace->mem[found].size; i++)
 	{
+	  #ifndef MM_NG
 	  page_free ((pg_entry_t **) uspace->numprocess, uspace->mem[found].base + (i * PAGE_SIZE));
+	  #endif
 	}
       // And we copy everything back
       if(found != uspace->cur_section - 1)
@@ -227,8 +239,10 @@ int mm_remove_section(struct Space * uspace, void * base)
 	      int i;
 	      // We free the section
 	      for(i = 0; i < d->size; i++)
-		{
+		{ 
+		  #ifndef MM_NG
 		  page_free ((pg_entry_t **) uspace->numprocess, d->base + (i * PAGE_SIZE));
+		  #endif
 		}
 	      // And we link back.
 	      if(d == p) // Fist...

@@ -1,4 +1,4 @@
-/* $Id: syscall.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: syscall.c,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
 
 #include <process.h>
 #include <erreur.h>
@@ -542,15 +542,17 @@ int do_pipe(int uid)
 
 void * do_page_alloc(void * dest)
 {
-  void * addr;
+  void * addr = NULL;
   get_system_cr3();
     SYSENTRY;
+  #ifndef MM_NG
   if (page_alloc ((pg_entry_t **) mm_get_cr3 (current->space), dest))
 	addr = (void *) 2;	/* Compat with kpage_alloc() */
   else {
 	addr = dest;
 	page_add_flags ((pg_entry_t **) mm_get_cr3 (current->space), dest, PG_TABLE_US);
   }
+  #endif
   get_user_cr3();
   return addr;
 }
@@ -559,7 +561,9 @@ void do_page_free(void * dest)
 {
   get_system_cr3();
     SYSENTRY;
+  #ifndef MM_NG
   page_free ((pg_entry_t **) mm_get_cr3(current->space), dest);
+  #endif
   get_user_cr3();
 }
 

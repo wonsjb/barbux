@@ -1,4 +1,4 @@
-/* $Id: memprocess.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: memprocess.c,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
 
 #include <memprocess.h>
 #include <process.h>
@@ -59,7 +59,9 @@ int CreateMemProcess(MemProc * memProc)
   // On mappe le premier méga du kernel
   for(i=0; i < 1024/4; i++)
     {
+      #ifndef MM_NG
       page_map ((pg_entry_t **) cr3, (void *) (i * PAGE_SIZE), (void *) (i * PAGE_SIZE));
+      #endif
     }
 
    return 0;
@@ -72,17 +74,23 @@ int NettoieKernel(MemProc * memProc)
   // On libére les pages de code
   for(i = 0; i < memProc->In.NbCodePage; i++)
     {
+      #ifndef MM_NG
       page_unmap ((pg_entry_t **) KERNEL_PG_DIR, memProc->Out.CodeEntry + ( i * PAGE_SIZE));
+      #endif
     }
   // On libère les pages de data
   for(i = 0; i < memProc->In.NbDataPages; i++)
     {
+      #ifndef MM_NG
       page_unmap ((pg_entry_t **) KERNEL_PG_DIR, memProc->Out.DataEntry + ( i * PAGE_SIZE));
+      #endif
     }
   // On libère les pages de stack
   for(i = 0; i < memProc->In.NbStackPages; i++)
     {
+      #ifndef MM_NG
       page_unmap ((pg_entry_t **) KERNEL_PG_DIR, memProc->Out.StackEntry - ( i * PAGE_SIZE));
+      #endif
     }
   return err;
 }
@@ -95,7 +103,9 @@ int FreeMemProcess(unsigned long cr3, unsigned int meminfo)
   // On appelle en fait la fonction dans mem.c, mais c'est pour avoir un peu
   // de logique
   meminfo = 0;
+  #ifndef MM_NG
   page_flush ((pg_entry_t **) cr3);
+  #endif
   return meminfo;
 }
 

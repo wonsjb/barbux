@@ -1,4 +1,4 @@
-/* $Id: mem.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: mem.c,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
 
 //////////////////
 // Gestion de la mémoire
@@ -39,7 +39,9 @@ void e820_map_init (void)
 	
 	minfo.phys_pages = ((minfo.lowmem + minfo.highmem) * 1024) / PAGE_SIZE;
 	minfo.used_pages = 0;
+	#ifndef MM_NG
 	minfo.heap_pages = 0;
+	#endif
 }
 
 const char *e820_str (uint32_t type)

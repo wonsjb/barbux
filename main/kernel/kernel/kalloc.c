@@ -1,4 +1,4 @@
-/* $Id: kalloc.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: kalloc.c,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
 
 #include <kalloc.h>
 #include <mem.h>
@@ -8,6 +8,9 @@
 #include <types.h>
 #include <paging.h>
 #include <process.h>
+#include <stdio.h>
+
+#ifndef MM_NG
 
 struct kalloc_header {
 	struct kalloc_header *prev;
@@ -218,4 +221,14 @@ void do_kfree (void *addr, int flags)
 	if (flags & KALLOC_LOCK)
 		mutex_unlock (heap.mutex);
 }
+
+#else
+
+int kalloc_init () {return 0;}
+void *kalloc (int size) {return NULL;}
+void *kalloc_mutex (int size) {return NULL;}
+void kfree (void *p) {}
+void kfree_mutex (void *p) {}
+
+#endif	/* !MM_NG */
 

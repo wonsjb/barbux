@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: paging.h,v 1.3 2004/07/17 21:51:00 rmp91 Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
@@ -11,6 +11,72 @@
 
 #define KERNEL_PG_DIR		0x1000
 #define KERNEL_OFFSET		0xc0000000
+
+/* Macros for splitting page address */
+#define PAGE_OFFSET(p)		(((pg_entry_t) p) & 0xfff)
+#define PAGE_TABLE(p)		((((pg_entry_t) p) >> 12) & 0x3ff)
+#define PAGE_DIR(p)		((((pg_entry_t) p) >> 22) & 0x3ff)
+#define PAGE_ADDR(dir,table)	((dir << 22) | (table << 12))
+#define PG_ENTRY_TO_ADDR(p)	(((pg_entry_t) p) & 0xfffff000)
+#define PG_DIR_ENTRIES		(PAGE_SIZE / sizeof (pg_entry_t))
+#define PG_TABLE_ENTRIES	(PAGE_SIZE / sizeof (pg_entry_t))
+
+#define PG_MAP_CACHE_DIR	1000
+#define PG_MAP_CACHE_ADDR	((void *) PAGE_ADDR(PG_MAP_CACHE_DIR, 0))
+
+/* Flags in Page Directory entries */
+
+#define	PG_DIR_PRESENT		(1)
+#define PG_DIR_RW		(1 << 1)	/* Read/Write */
+#define PG_DIR_US		(1 << 2)	/* User/Supervisor */
+#define PG_DIR_PWT		(1 << 3)	/* Write trough */
+#define PG_DIR_PCD		(1 << 4)	/* Cache disabled */
+#define PG_DIR_ACCESSED		(1 << 5)
+/* Bit 6 (dirty) is unused in page directory */
+#define PG_DIR_SIZE		(1 << 7)	/* Page size (4KB or 4MB) */
+#define PG_DIR_ADDR		0xfffff000	/* Address bits */
+/* Bit 8 (global) is ignored in page directory */
+/* Bits 9-11 are available for OS use */
+
+
+/* Flags in Page Table entries */
+
+#define	PG_TABLE_PRESENT	(1)
+#define PG_TABLE_RW		(1 << 1)	/* Read/Write */
+#define PG_TABLE_US		(1 << 2)	/* User/Supervisor */
+#define PG_TABLE_PWT		(1 << 3)	/* Write trough */
+#define PG_TABLE_PCD		(1 << 4)	/* Cache disabled */
+#define PG_TABLE_ACCESSED	(1 << 5)
+#define PG_TABLE_DIRTY		(1 << 6)	/* Page modified */
+#define PG_TABLE_PAT		(1 << 7)	/* Page table attribute index (Pentium III and above) */
+#define PG_TABLE_GLOBAL		(1 << 8)	/* Global page (Pentium Pro and above) */
+/* Bits 9-11 are available for OS use */
+#define PG_TABLE_ADDR		0xfffff000	/* Address bits */
+
+
+/* Flags for Page Directory entries with PSE (4 MB) */
+#define	PG_PSE_PRESENT		(1)
+#define PG_PSE_RW		(1 << 1)	/* Read/Write */
+#define PG_PSE_US		(1 << 2)	/* User/Supervisor */
+#define PG_PSE_PWT		(1 << 3)	/* Write trough */
+#define PG_PSE_PCD		(1 << 4)	/* Cache disabled */
+#define PG_PSE_ACCESSED		(1 << 5)
+#define PG_PSE_DIRTY		(1 << 6)
+#define PG_PSE_SIZE		(1 << 7)	/* Page size (4KB or 4MB) */
+#define PG_PSE_GLOBAL		(1 << 8)	/* Global page (Pentium Pro and above) */
+/* Bits 9-11 are available for OS use */
+#define PG_PSE_PAT		(1 << 12)	/* Page table attribute index (Pentium III and above) */
+
+
+#ifndef __ASSEMBLY__
+
+typedef uint32_t pg_entry_t;
+
+extern pg_entry_t **kern_pg_dir;
+
+void paging_init (void);
+
+#endif	/* __ASSEMBLY__ */
 
 #else	/* ! MM_NG */
 

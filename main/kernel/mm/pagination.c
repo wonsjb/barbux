@@ -1,10 +1,11 @@
-/* $Id: pagination.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: pagination.c,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
 
 ////////////////
 // Pagination
 ////////////////
 
 #include <mem.h>
+#include <rbmap.h>
 #include <paging.h>
 #include <process.h>
 #include <stdio.h>
@@ -13,6 +14,7 @@
 #include <barbux.h>
 #include <cpuid.h>
 
+#ifndef MM_NG
 
 void (*flush_tlb) (void *page);
 
@@ -698,4 +700,5 @@ void Pagination()
   paging_init ();
 }
 
+#endif
 

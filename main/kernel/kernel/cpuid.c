@@ -1,4 +1,4 @@
-/* $Id: cpuid.c,v 1.1 2004/07/10 23:22:42 rmp91 Exp $
+/* $Id: cpuid.c,v 1.2 2004/07/17 21:51:01 rmp91 Exp $
  *
  * CPU Identification routines
  * 
@@ -251,18 +251,24 @@ void print_cpuinfo (struct cpuinfo c)
 		feat_table = features;
 		printk ("CPU: Features: ");
 		for (count = 15, i = 0, val = c.features; i < 32; i++, val >>= 1) {
-			if (!(val & 0x1) || !feat_table[i])
+			if (!(val & 0x1))
 				continue;
-			count += strlen (feat_table[i]);
+			if (feat_table[i]) {
+				count += strlen (feat_table[i]);
 
-			if (count >= 80) {
-				printk ("\nCPU: Features: ");
-				count = 15 + strlen (feat_table[i]);
+				if (count >= 80) {
+					printk ("\nCPU: Features: ");
+					count = 15 + strlen (feat_table[i]);
+				}
+				printk (feat_table[i]);
+
+				printk (" ");
+				count++;
 			}
-			printk (feat_table[i]);
-
-			printk (" ");
-			count++;
+			else {
+				printk ("\nUnknown/Reserved CPU Feature bit %d\n", i);
+				count = 80;
+			}
 		}
 
 		if (cpuinfos.vendor == CPU_VENDOR_INTEL
@@ -284,18 +290,25 @@ void print_cpuinfo (struct cpuinfo c)
 			}
 
 			for (i = 0; i < 32; i++, val >>= 1) {
-				if (!(val & 0x1) || !feat_table[i])
+				if (!(val & 0x1))
 					continue;
-				count += strlen (feat_table[i]);
 
-				if (count >= 80) {
-					printk ("\nCPU: Features: ");
-					count = 15 + strlen (feat_table[i]);
+				if (feat_table[i]) {
+					count += strlen (feat_table[i]);
+
+					if (count >= 80) {
+						printk ("\nCPU: Features: ");
+						count = 15 + strlen (feat_table[i]);
+					}
+					printk (feat_table[i]);
+
+					printk (" ");
+					count++;
 				}
-				printk (feat_table[i]);
-
-				printk (" ");
-				count++;
+				else {
+					printk ("\nUnknown/Reserved CPU Feature 2 bit %d\n", i);
+					count = 80;
+				}
 			}
 		}
 		printk ("\n");

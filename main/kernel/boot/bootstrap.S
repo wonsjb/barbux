@@ -1,4 +1,4 @@
-# $Id: bootstrap.S,v 1.1 2004/07/15 16:14:58 rmp91 Exp $
+# $Id: bootstrap.S,v 1.2 2004/07/17 21:51:00 rmp91 Exp $
 #
 # Kernel bootstrapping code
 #
@@ -37,6 +37,18 @@ bootstrap:
 	call pg_table_linear_fill
 	addl $0x10, %esp
 
+	movl $BOOTSTRAP_PAGES, %eax
+	pushl %eax
+	shll $12, %eax
+	pushl $0x5
+	pushl %eax
+	movl %esi, %ebx
+	addl $4096, %esi
+	pushl %esi
+	call pg_table_linear_fill
+	addl $0x10, %esp
+	movl %ebx, %esi
+	
 	movl $KERNEL_PG_DIR, %edi
 	movl %edi, %edx
 	movl $KERNEL_OFFSET, %eax
@@ -47,6 +59,11 @@ bootstrap:
 	orl $5, %eax
 	stosl
 
+	movl %eax, %ebx
+	addl $4096, %eax
+	stosl
+
+	movl %ebx, %eax
 	movl %edx, %edi
 	stosl
 
