@@ -425,6 +425,7 @@ void * do_page_alloc(void * dest)
   void * addr;
   get_system_cr3();
   addr = kpage_alloc(dest, current->pid);
+  printk("Kernel: page allouée en %x\n", addr);
   get_user_cr3();
   return addr;
 }
