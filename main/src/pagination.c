@@ -34,6 +34,9 @@ void *page_addr (pg_entry_t **pg_dir, void *page);
 /* For debugging */
 void page_dump (pg_entry_t **pg_dir, void *page, char *str);
 
+static pg_entry_t *last_mapped_page = NULL;
+static pg_entry_t *page_map_cache = NULL;
+
 void page_add_flags (pg_entry_t **pg_dir, void *page, int flags)
 {
 	pg_entry_t *p;
@@ -325,7 +328,7 @@ int page_alloc2 (pg_entry_t **pg_dir, void *virt_page, void **phys_page)
 {
 	void *page = NULL;
 	
-	if (page_bits (pg_dir, virt_page, PG_TABLE_PRESENT | PG_TABLE_ALLOC))
+	if (page_bits (pg_dir, virt_page, PG_TABLE_PRESENT))
 		return -1;
 
 	page = rbmap_alloc_any ();
@@ -487,20 +490,60 @@ int page_map (pg_entry_t **pg_dir, void *phys_page, void *virt_page)
 
 void *page_map_any (pg_entry_t **pg_dir, void *page)
 {
-	void *virt_page = NULL;
+	uint32_t virt_page = (uint32_t) PG_MAP_CACHE_ADDR;
+	pg_entry_t *p = NULL;
 
 	/* First MB is identically mapped */
 	if (page < (void *) DYNAMIC_RAM_OFFSET)
 		return page;
 
-	while (! virt_page) {
-		if (! (virt_page = page_find_free (pg_dir)))
-			panic ("page_map_any(): no more virtual addresses available");
-		if (page_link (pg_dir, page, virt_page))
-			virt_page = NULL;
+	if (!last_mapped_page) 
+		p = page_map_cache;
+	else {
+		pg_entry_t e, mask, *free = NULL;
+		
+		e = ((pg_entry_t) page) | PG_TABLE_CACHE | PG_TABLE_PRESENT;
+		mask = PG_TABLE_ADDR | PG_TABLE_CACHE | PG_TABLE_PRESENT;
+
+		for (p = last_mapped_page; p >= page_map_cache; p--) {
+		 	if ((*p & mask) == e) {
+				virt_page += ((uint32_t) (p - page_map_cache)) << PAGE_SIZE_LOG;
+				goto mark;
+			}
+			else if (!free && !(*p & PG_TABLE_PRESENT))
+				free = p;
+		}
+		for (p = page_map_cache + PG_TABLE_ENTRIES; p > last_mapped_page; p--) {
+		 	if ((*p & mask) == e) {
+				virt_page += ((uint32_t) (p - page_map_cache)) << PAGE_SIZE_LOG;
+				goto mark;
+			}
+			else if (!free && !(*p & PG_TABLE_PRESENT))
+				free = p;
+		}
+
+		p = free;
+		if (!p)
+			for (p = page_map_cache; p < page_map_cache + PG_TABLE_ENTRIES; p++)
+				if (*p & PG_TABLE_CACHE)
+					break;
+		if (!p)
+			panic ("page_map_any(): page mapping cache is full");
+		virt_page += ((uint32_t) (p - page_map_cache)) << PAGE_SIZE_LOG;
 	}
 
-	return virt_page;
+mark:
+
+	*p &= ~(PG_TABLE_CACHE);
+
+	if (!(*p & PG_TABLE_PRESENT)) {
+		*p = PG_TABLE_PRESENT | PG_TABLE_ALLOC;
+		*p |= ((pg_entry_t ) page) & PG_TABLE_ADDR;
+		flush_tlb ();
+	}
+
+	last_mapped_page = p;
+	return (void *) virt_page;
 }
 
 
@@ -513,21 +556,34 @@ void page_unmap (pg_entry_t **pg_dir, void *page)
 	if (page < (void *) DYNAMIC_RAM_OFFSET)
 		return;
 
-	if (! page_used (pg_dir, page))
-		panic ("page_unmap(): trying to unmap unused page");
+	if (page >= (void *) PG_MAP_CACHE_ADDR && page < (void *) (PG_MAP_CACHE_ADDR + PAGE_SIZE)) {
+		/* Page in cache */
+		pg_entry_t *p = page_map_cache;
 
-	p = (pg_entry_t *) PG_ENTRY_TO_ADDR(pg_dir[PAGE_DIR(page)]);
-	
-	p = (pg_entry_t *) page_map_any (pg_get_cr3(), p);
+		p += (int) PAGE_TABLE (page);
 
-	phys_page = (void *) (p[PAGE_TABLE(page)] & PG_TABLE_ADDR);
-	p[PAGE_TABLE(page)] &= ~(PG_TABLE_PRESENT);		/* Clear present bit */
-	flush_tlb ();
+		if (! (*p & PG_TABLE_PRESENT))
+			panic ("page_unmap(): trying to unmap unused page");
+		else	/* Set cache bit */
+			*p |= PG_TABLE_CACHE;
+	}
+	else {
+		if (! page_used (pg_dir, page))
+			panic ("page_unmap(): trying to unmap unused page");
 
-	page_unmap (pg_get_cr3(), p);
+		p = (pg_entry_t *) PG_ENTRY_TO_ADDR(pg_dir[PAGE_DIR(page)]);
+		
+		p = (pg_entry_t *) page_map_any (pg_get_cr3(), p);
 
-	if (page_table_empty (pg_dir, PAGE_DIR(page)))
-		page_table_free (pg_dir, PAGE_DIR(page));
+		phys_page = (void *) (p[PAGE_TABLE(page)] & PG_TABLE_ADDR);
+		p[PAGE_TABLE(page)] &= ~(PG_TABLE_PRESENT);		/* Clear present bit */
+		flush_tlb ();
+
+		page_unmap (pg_get_cr3(), p);
+
+		if (page_table_empty (pg_dir, PAGE_DIR(page)))
+			page_table_free (pg_dir, PAGE_DIR(page));
+	}
 }
 
 
@@ -567,6 +623,11 @@ void paging_init (void)
 		KERNEL_ID_PAGES);
 
 	pg_dir[0] = (pg_entry_t *) (KERNEL_PG_TABLE0 | PG_DIR_RW | PG_DIR_PRESENT);
+
+	/* Page Mapping cache */
+	memset4 ((void *) KERNEL_PG_MAP_CACHE, PG_TABLE_ALLOC, PG_TABLE_ENTRIES);
+	pg_dir[PG_MAP_CACHE_DIR] = (pg_entry_t *) (KERNEL_PG_MAP_CACHE | PG_DIR_RW | PG_DIR_PRESENT);
+	page_map_cache = (pg_entry_t *) KERNEL_PG_MAP_CACHE;
 }
 
 

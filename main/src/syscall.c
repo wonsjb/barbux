@@ -682,7 +682,11 @@ int do_get_used_mem()
 {
   int Used;
   get_system_cr3();
+  #ifndef NEWMM
   Used = GetUsedMemory();
+  #else
+  Used = (int) minfo.used_pages;
+  #endif
   get_user_cr3();
   return Used;
 }

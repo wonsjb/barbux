@@ -8,7 +8,7 @@
 #ifndef NEWMM
 
 // Implantation du heap
-#define START_ADDR (void*)0x20000000
+#define START_ADDR (void*)0x80000000
 #define LIMIT 10000000
 #define FREE 0x1
 #define NULL 0x0
@@ -291,12 +291,22 @@ void do_kfree (void *addr, int flags);
 
 int kalloc_init (void)
 {
+	int i;
+	uint32_t page;
+
 	heap.start = (struct kalloc_header *) HEAP_VIRT_ADDR;
 	heap.size = PAGE_SIZE;
 	if (page_alloc ((pg_entry_t **) KERNEL_PG_DIR, heap.start))
 		panic ("kalloc_init(): unable to alloc first heap page!");
 	
 	memset1 (heap.start, 0, sizeof (struct kalloc_header));
+	
+	page = (uint32_t) heap.start;
+	page += PAGE_SIZE;
+
+	/* Prevent next pages from being returned by page_find_first() */
+	for (i = 1; i < PG_TABLE_ENTRIES; i++, page += PAGE_SIZE)
+		page_add_flags ((pg_entry_t **) KERNEL_PG_DIR, (void *) page, PG_TABLE_ALLOC);	
 
 	
 	return mutex_init (&(heap.mutex), UNLOCKED);

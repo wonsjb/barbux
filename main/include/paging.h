@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.6 2004/06/29 09:01:59 rmp91 Exp $ */
+/* $Id: paging.h,v 1.7 2004/07/01 08:01:11 rmp91 Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
@@ -8,6 +8,7 @@
 
 #define KERNEL_PG_DIR		0x1000
 #define KERNEL_PG_TABLE0	0x2000
+#define KERNEL_PG_MAP_CACHE	0x3000
 #define KERNEL_ID_PAGES		(DYNAMIC_RAM_OFFSET / PAGE_SIZE)
 
 #if (KERNEL_ID_PAGES > PAGE_SIZE)
@@ -66,6 +67,9 @@ void pg_table_linear_fill (pg_entry_t *table, void *phys_addr, int flags, int co
 #define PG_DIR_ENTRIES		(PAGE_SIZE / sizeof (pg_entry_t))
 #define PG_TABLE_ENTRIES	(PAGE_SIZE / sizeof (pg_entry_t))
 
+#define PG_MAP_CACHE_DIR	1000
+#define PG_MAP_CACHE_ADDR	((void *) PAGE_ADDR(PG_MAP_CACHE_DIR, 0))
+
 /* Flags in Page Directory entries */
 
 #define	PG_DIR_PRESENT		(1)
@@ -93,8 +97,9 @@ void pg_table_linear_fill (pg_entry_t *table, void *phys_addr, int flags, int co
 #define PG_TABLE_PAT		(1 << 7)	/* Page table attribute index (Pentium III and above) */
 #define PG_TABLE_GLOBAL		(1 << 8)	/* Global page (Pentium Pro and above) */
 /* Bits 9-11 are available for OS use */
-#define PG_TABLE_ALLOC		(1 << 9)	/* The mm is trying to alloc this page */
+#define PG_TABLE_ALLOC		(1 << 9)	/* The mm is trying to alloc this page or page is reserved by kernel */
 						/* Set before return by page_find_free(). Cleared by page_link () */
+#define PG_TABLE_CACHE		(1 << 10)	/* This page is unused but kept in cache */
 #define PG_TABLE_ADDR		0xfffff000	/* Address bits */
 
 
