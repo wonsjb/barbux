@@ -209,7 +209,7 @@ void ccd(char * com)
 	}
       else
 	{
-	  fichier12 f12;
+	  vfs_fichier vfsf;
 	  int f = open(CurDir, 1);
 	  if(f == ERR_NODISK) Erreur(4, "Pas de disquette");
 	  else if(f == ERR_NOFAT) Erreur(4, "Disquette non Fat12");
@@ -220,14 +220,14 @@ void ccd(char * com)
 	    {
 	      int Taille = 0;
 	      int Nombre = 0;
-	      while(read(f, (char *)&f12, sizeof(f12)) >= 1)
+	      while(read(f, (char *)&vfsf, sizeof(vfs_fichier)) >= 1)
 		{
 		    
 		    // On prépare la ligne d'affichage
-		  if(stringncmp(f12.nom, param, 255))
+		  if(stringncmp(vfsf.nom, param, 255))
 		    {
 		      // C'est bon! On a un nom! Vérifions qu'il s'agit d'une directory
-		      if(f12.attributs&0x10)
+		      if(vfsf.taille == 0)
 			{
 			  // C'est bien une directory, on change, après avoir vérifié la présence d'un /
 			    
