@@ -11,6 +11,7 @@ struct fichier
     int (*read)(void * dest,int nb,struct fichier * fich);
     int (*close)(struct fichier * fich);
     int (*ioctl)(int call, void * param,struct fichier * fich);
+//    int (*seek)(int seek,struct fichier * fich);
     void * data;
     int block;
     int pos;

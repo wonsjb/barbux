@@ -243,6 +243,12 @@ int do_open(char * file, int type)
 	return -1;
     }
 
+
+    i=open_fat_12(current,file,type);
+    get_user_cr3();
+    return i;
+    
+/*    je laisse la suite, au cas ou la non utilisation du demon de d7 pose probleme
     if(disque_a.used)
     {
 	current->ttl=0;
@@ -267,7 +273,7 @@ int do_open(char * file, int type)
     process_en_attente=1;
     current->state=STOPPED;
     get_user_cr3();
-    return 26;
+    return 26; */
 }
 
 int do_read(int fd, char * dest,int nb)

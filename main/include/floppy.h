@@ -1,6 +1,8 @@
 #ifndef _FLOPPY_H_
 #define _FLOPPY_H_
 
+#include<mutex.h>
+
 /* datatypes */
 /* hardware datatypes */
 typedef unsigned char BYTE;           /* 8-bit byte */
@@ -117,5 +119,11 @@ struct disquette
 };
 extern int pid_gestion_disque;
 extern struct disquette disque_a;
+
+struct floppydev
+{
+    mutex_t mutex;
+    struct process * to_wake;
+};
 
 #endif /* _FLOPPY_H_ */

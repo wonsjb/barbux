@@ -3,6 +3,7 @@
 #include <process.h>
 #include <fat12.h>
 #include <fichier.h>
+#include <string.h>
 /* globals */
 //static IrqSave oldirq6;
 //static IrqSave oldint1c;
@@ -19,6 +20,7 @@ static DrvGeom geometry = { DG144_HEADS,DG144_TRACKS,DG144_SPT };
 
 static long tbaddr;    /* physical address of track buffer located below 1M */
 
+
 /* prototypes */
 void sendbyte(int byte);
 int getbyte();
@@ -26,6 +28,8 @@ void irq6(void);
 void int1c(void);
 BOOL waitfdc(BOOL sensei);
 BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read);
+
+static struct floppydev device1;
 
 /* helper functions */
 
@@ -60,6 +64,8 @@ void init_floppy(void)
    else
      printk("enhanced controller found\n");
    log_disk(NULL);
+   mutex_init(&(device1.mutex),UNLOCKED);
+   
 }
 
 /* sendbyte() routine from intel manual */
@@ -98,11 +104,18 @@ int getbyte()
 /* this waits for FDC command to complete */
 BOOL waitfdc(BOOL sensei)
 {
+    int time_out;
    tmout = 18;   /* set timeout to 1 second */
-     
+//    printk("aie ..."); 
    /* wait for IRQ6 handler to signal command finished */
-   while (!done && tmout)
-     ;
+    
+   time_out = go_to_sleep(100); /* set timeout to 1 second */
+   
+   time_out++;
+   
+   /* while (!done && tmout)
+     ;*/
+//   printk(" eia\n");
    
    /* read in command result bytes */
    statsz = 0;
@@ -119,7 +132,7 @@ BOOL waitfdc(BOOL sensei)
    
    done = FALSE;
    
-   if (!tmout) {
+   if (!time_out) {
       /* timed out! */
       if (inb(FDC_DIR) & 0x80)  /* check for diskchange */
 	dchange = TRUE;
@@ -134,8 +147,9 @@ void irq6(void)
 {
    /* signal operation finished */
    done = TRUE;
-//    printk("IRQ6!!!!");
+//   text(0,"IRQ6!!!!...");
    /* EOI the PIC */
+   wake_up(device1.to_wake);
    outb_p(0x20,0x20);
 }
 
@@ -182,6 +196,9 @@ void reset(void)
    /* program data rate (500K/s) */
    outb_p(0,FDC_DRS);
 
+   device1.to_wake=current;
+
+    cli(); 
    /* re-enable interrupts */
    outb_p(0x0c,FDC_DOR);
 
@@ -231,6 +248,8 @@ void motoroff(void)
 /* recalibrate the drive */
 void recalibrate(void)
 {
+   device1.to_wake=current;
+   cli();
    /* turn the motor on */
    motoron();
    
@@ -248,7 +267,9 @@ void recalibrate(void)
 /* seek to track */
 BOOL seek(int track)
 {
-   if (fdc_track == track)  /* already there? */
+   device1.to_wake=current;
+   cli();
+    if (fdc_track == track)  /* already there? */
      return TRUE;
  
    motoron();
@@ -334,6 +355,8 @@ BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read)
 {
    int head,track,sector,tries,i;
 
+//   printk("read ... %d\n",current->pid);
+   device1.to_wake=current;
    /* convert logical address into physical address */
    block2hts(block,&head,&track,&sector);
 //   printf("block %d = %d:%02d:%02d\n",block,head,track,sector);
@@ -364,6 +387,9 @@ BOOL fdc_rw(int block,BYTE *blockbuff,BOOL read)
       
       /* program data rate (500K/s) */
       outb_p(0,FDC_CCR);
+     
+//      printk("cli\n");
+      cli();
       
       /* send command */
       if (read) {
@@ -418,6 +444,8 @@ BOOL format_track(BYTE track,DrvGeom *g)
 {
    int i,h,r,r_id,split;
    BYTE tmpbuff[256];
+
+   device1.to_wake=current;
 
    /* check geometry */
    if (g->spt != DG144_SPT && g->spt != DG168_SPT)
@@ -478,7 +506,8 @@ BOOL format_track(BYTE track,DrvGeom *g)
 
       /* copy sector ID's to track buffer */
       memcpy((void*)tbaddr,tmpbuff,i);
-      
+     
+      cli();
       /* start dma xfer */
       dma_xfer(2,tbaddr,i,TRUE);
       
@@ -546,7 +575,7 @@ void dma_xfer(int channel,long physaddr,int length,BOOL read)
    offset = physaddr & 0xffff;
    length -= 1;  /* with dma, if you want k bytes, you ask for k - 1 */
 
-   __asm__("cli");  /* disable irq's */
+//   __asm__("cli");  /* disable irq's */
    
    /* set the mask bit for the channel */
    outb_p(channel | 4,0x0a);
@@ -571,7 +600,7 @@ void dma_xfer(int channel,long physaddr,int length,BOOL read)
    /* clear DMA mask bit */
    outb_p(channel,0x0a);
    
-   __asm__("sti");  /* enable irq's */
+//   __asm__("sti");  /* enable irq's */
 }
 
 /* ensure all mem is locked */
@@ -680,6 +709,10 @@ void gestion_disque()
 	    case 1:
 	    {
 		int i,j;
+
+		i=open_fat_12(disque_a.p,disque_a.buf,disque_a.param);
+		
+/*		
 //		printk("hum un joli open ?\n");
 		i=get_first_libre(disque_a.p->fichier);
 		if(i==-1)
@@ -712,7 +745,11 @@ void gestion_disque()
 		
 		disque_a.retour=i;
 		disque_a.p->state=SYSTEM;
-		((Vortex*)disque_a.p->fichier[i]->data)->ID=i;
+		((Vortex*)disque_a.p->fichier[i]->data)->ID=i;*/
+
+		disque_a.retour=i;
+		disque_a.p->state=SYSTEM;
+		
 		break;
 	    }
 	    case 2:

@@ -9,6 +9,9 @@
 #define EBUSY 14
 #define EIO 15
 
+#define ENOPERM 20
+#define ENOFILE 21
+
 void get_erreur(char * dest, int pid);
 void put_erreur(char * dest, int pid);
 

@@ -168,6 +168,7 @@ int do_delete_process(int i)
     if(tmp->pid >= 100)
 	FreeMemProcess(tmp->pid, tmp->meminfo);
     kfree(tmp->context);
+    if (tmp->pilesave!=NULL) kfree(tmp->pilesave);
     kfree(tmp);
     return 0;
 }
@@ -434,20 +435,23 @@ int user_process(void * prog , int taille,int console)
 int go_to_sleep(int timeout)
 {
     static int i;
+    
+//    if(timeout) printk("go_to_sleep : current->kernel %d , timeout %d \n",current->kernel,timeout);
+    
     if(current->kernel==1)
     {
 	if(timeout == 0)
 	{
 	    current->state = STOPPED;
 	    current->ttl = 0;
-	    __asm__("int $0x68");
+	    __asm__("sti;int $0x68");
 	    return 0;
 	} else
 	{
 	    current->state = STOPPED;
 	    current->ttl = 0;
 	    current->tts = jiffies + (unsigned long) timeout;
-	    __asm__("int $0x68");
+	    __asm__("sti;int $0x68");
 	    return((current->tts == 0)?-1:0);
 	}
     }
@@ -475,7 +479,7 @@ int go_to_sleep(int timeout)
     
 //    printk("bientot dodo !!\n"); 
 
-    __asm__("int $0x68");  // c'est ici que le process s'endors
+    __asm__("sti;int $0x68");  // c'est ici que le process s'endors
     
     if (current->state==SYSTEM_TIMEOUT)
     {
@@ -548,7 +552,8 @@ void interruptible_sleep_on(struct process * p)
 
 void wake_up(struct process * p)
 {
-    p->state = RUNNING;
+    if(p->state == SYSTEM_SLEEP) p->state = SYSTEM_WAKE;
+    else p->state = RUNNING;
 }
 
 void wake(int pid)

@@ -3,6 +3,7 @@
 #include <floppy.h>
 #include <process.h>
 #include <io.h>
+#include <string.h>
 
 
 /***************************************/
@@ -955,4 +956,38 @@ int write_fat_12(void * dest, int nb, struct fichier * fich)
 
 int close_fat_12(void * dest, int nb, struct fichier * fich)
 {
+}
+
+static char bu[256];
+
+int open_fat_12(struct process * p, char * name, int param)
+{
+    int i,j;
+    i=get_first_libre(p->fichier);
+    if(i==-1)
+    {
+	return -6;
+    } 
+    get_cr3(p->context->cr3); 
+    strncpy(bu,name,255);
+    get_system_cr3();
+    p->fichier[i]=kalloc(sizeof(struct fichier));
+    p->fichier[i]->nb=i;
+    j=openf(bu,&(p->fichier[i]->data), param);
+
+    //printk("openf a dit %d!!!\n",j);
+
+    if(j<0)
+    {
+	kfree(p->fichier[i]);
+	p->fichier[i]=NULL;
+	return j;
+    }
+    p->fichier[i]->read = &read_fat_12;
+    p->fichier[i]->close = &close_fat_12;
+    p->fichier[i]->write = &write_fat_12;
+
+    //p->state=SYSTEM;
+    ((Vortex*)p->fichier[i]->data)->ID=i;
+    return i;
 }
