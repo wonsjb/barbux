@@ -1,0 +1,38 @@
+#ifndef __IP_H
+#define __IP_H
+
+#define UDP_PROTOCOL 17
+#define TCP_PROTOCOL 6
+#define ICMP_PROTOCOL 1
+
+// envoie d'un paquet ip sur le reseaux
+// retourne la taille effectivement envoyé par ip
+int send_over_ip(int taille, unsigned char * buf, int protocole, unsigned int ip);
+ 
+// par exemple : get_ip_int(192,168,0,5);
+unsigned int get_ip_int(int ip0, int ip1, int ip2, int ip3);
+
+// par exemple get_ip_str("192.168.0.5");
+// non implémenté pour le moment
+unsigned int get_ip_str(char * ip);
+
+
+struct paquet_ip
+{
+    unsigned version:4;
+    unsigned lg_entete:4;
+    unsigned char type;
+    unsigned short lg_totale;
+    unsigned short id;
+    unsigned zero:1;
+    unsigned AF:1;
+    unsigned DF:1;
+    unsigned offset:13;
+    unsigned char ttl;
+    unsigned char protocole;
+    unsigned short checksum;
+    unsigned int ip_source;
+    unsigned int ip_dest;
+};
+
+#endif

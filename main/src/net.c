@@ -1,0 +1,93 @@
+
+#include <net.h>
+
+unsigned short res_to_intel(unsigned short taille)
+{
+    unsigned short i;
+    unsigned char * ptr;
+    ptr = (unsigned char *) &taille;
+
+    i=((ptr[0] & 0xff) << 8) + (ptr[1] & 0xff);
+
+    return i;
+}
+
+
+void decode_paquet(struct eth_dev * dev,unsigned char * buf, int taille)
+{
+    int nb=taille;
+    int ptr=0;
+    int i;
+    while(nb>255)
+    {
+	if(is_arp(buf+ptr))
+	{
+	    i=((taille_arp(buf+ptr)&0xff00)+0x100);
+	    arp_new(buf+ptr+4+6+6+2);
+	    nb-=i;
+	    ptr+=i;
+	    continue;
+	}
+	if(is_ip(buf+ptr))
+	{
+	    i=((taille_ip(buf+ptr)&0xff00)+0x100);
+	    ip_new(buf+ptr+4+6+6+2);
+	    nb-=i;
+	    ptr+=i;
+	    continue;
+	}
+	break;
+    }	
+}
+
+static unsigned char * paquet_tmp;
+
+#define MAX(a,b) (a<b)?a:b
+
+int send_paquet(struct eth_dev * dev,unsigned char * buf, int taille, struct adresse_mac mac,unsigned short protocol)
+{
+    struct paquet_eternet tmp;
+    tmp.dest = mac;
+    tmp.src = dev->mac;
+    tmp.protocol = res_to_intel(protocol);
+    memcpy(paquet_tmp, &tmp, sizeof(struct paquet_eternet));
+    memcpy(paquet_tmp + sizeof(struct paquet_eternet), buf, MAX(taille, 1500));
+
+    return MAX(taille, 1500);
+}
+
+struct eth_dev device_ne2k;
+
+int init_net()
+{
+    paquet_tmp = kalloc(1600);
+    
+    device_ne2k.iobase = 0x280;
+    device_ne2k.irq = 9;
+
+    if(init_ip()<0)
+    {
+	printk("La pile ip ne peut etre initialisée\n");
+	goto noip;
+    }
+    
+    if(init_arp()<0)
+    {
+	printk("La pile arp ne peut etre initialisée\n");
+	goto noarp;
+    }
+    
+    init_ne2k(&device_ne2k);
+    
+    testnet(&device_ne2k);
+    
+    return 0;
+    
+noarp:
+    kill_arp();
+noip:
+    kill_ip();
+    return -1;
+    
+}
+

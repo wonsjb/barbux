@@ -196,6 +196,9 @@ void schedule(struct process_context * old)
 void do_switch_task(struct process_context ebx)
 {
     schedule(&ebx);
+
+//    printk("%x %x \n",inb_p(0x21),inb_p(0xa1));
+    
     outb_p(0x20,0x20);
 
     /* if(jiffies == 200)

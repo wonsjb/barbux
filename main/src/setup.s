@@ -67,7 +67,7 @@ suite:
     OUT #0xa1,AL
     call delay
     
-    MOV AL,#0xfb
+    MOV AL,#0xff
     OUT #0x21,AL
     
     call delay

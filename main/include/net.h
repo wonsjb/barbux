@@ -1,0 +1,35 @@
+#ifndef __NET_H
+#define __NET_H
+
+struct adresse_mac
+{
+    unsigned char a0;
+    unsigned char a1;
+    unsigned char a2;
+    unsigned char a3;
+    unsigned char a4;
+    unsigned char a5;
+};
+
+
+struct eth_dev
+{
+    int iobase;
+    int irq;
+    struct adresse_mac mac;
+};
+
+void decode_paquet(struct eth_dev * dev, unsigned char * buf, int taille);
+unsigned short res_to_intel(unsigned short taille);
+
+struct paquet_eternet
+{
+    struct adresse_mac dest;
+    struct adresse_mac src;
+    short protocol;
+};
+    
+int send_paquet(struct eth_dev * dev, unsigned char * buf, int taille, struct adresse_mac mac, unsigned short protocol);
+
+
+#endif
