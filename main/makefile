@@ -37,6 +37,7 @@ floppy: $(KERREP)kernelimage
 	mformat a:
 	mcopy $(KERREP)kernelimage a:
 	mcopy shell/shellbin a:shell
+	mcopy shell/loginbin a:login
 	mcopy shell/passwd a:
 	mcopy fille.txt a:fille
 	mcopy app/mainbin a:color
@@ -47,7 +48,7 @@ floppy: $(KERREP)kernelimage
 #	gcc -c src/user.S -o src/user.o
 #	ld -m elf_i386 -Ttext 0x1000000 -N -e stext src/user.o -o src/user
 #	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr src/user src/userbin
-	dd if=shell/shellbin of=/dev/fd0 seek=1000 conv=sync
+#	dd if=shell/shellbin of=/dev/fd0 seek=1000 conv=sync
 
 bochs: $(KERREP)kernelimage
 	gcc -c src/user.S -o src/user.o

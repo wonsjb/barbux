@@ -231,7 +231,8 @@ void ccd(char * com)
 	      int Nombre = 0;
 	      while(readf(f, (char *)&f12, sizeof(f12)) >= 1)
 		{
-		  // On prépare la ligne d'affichage
+		  puts("je suis la\n");
+		    // On prépare la ligne d'affichage
 		  if(stringncmp(f12.nom, param, 255))
 		    {
 		      // C'est bon! On a un nom! Vérifions qu'il s'agit d'une directory
