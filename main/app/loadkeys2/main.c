@@ -8,208 +8,187 @@ void pre_atoi(char * ptr) {
 }
 	
 void conv_nom_to_ascii(char * car, char * val) {
-    if(!strncmp(car, "Escape", 6)) {
+    if(!strcmp(car, "Escape")) {
 	//XXX Escape
 	*val = 0;
-    } else if(!strncmp(car, "ampersand", 9)) {
+    } else if(!strcmp(car, "ampersand")) {
 	*val = '&';
-    } else if(!strncmp(car, "eacute", 6)) {
+    } else if(!strcmp(car, "eacute")) {
 	*val = 'é';
-    } else if(!strncmp(car, "quotedbl", 9)) {
+    } else if(!strcmp(car, "quotedbl")) {
 	*val = '\"';
-    } else if(!strncmp(car, "apostrophe", 10)) {
+    } else if(!strcmp(car, "apostrophe")) {
 	*val = '\'';
-    } else if(!strncmp(car, "parenleft", 9)) {
+    } else if(!strcmp(car, "parenleft")) {
 	*val = '(';
-    } else if(!strncmp(car, "minus", 5)) {
+    } else if(!strcmp(car, "minus")) {
 	*val = '-';
-    } else if(!strncmp(car, "egrave", 6)) {
+    } else if(!strcmp(car, "egrave")) {
 	*val = 'è';
-    } else if(!strncmp(car, "underscore", 10)) {
+    } else if(!strcmp(car, "underscore")) {
 	*val = '_';
-    } else if(!strncmp(car, "ccedilla", 8)) {
+    } else if(!strcmp(car, "ccedilla")) {
 	*val = 'ç';
-    } else if(!strncmp(car, "agrave", 6)) {
+    } else if(!strcmp(car, "agrave")) {
 	*val = 'à';
-    } else if(!strncmp(car, "parenright", 10)) {
+    } else if(!strcmp(car, "parenright")) {
 	*val = ')';
-    } else if(!strncmp(car, "equal", 5)) {
+    } else if(!strcmp(car, "equal")) {
 	*val = '=';
-    } else if(!strncmp(car, "Delete", 6)) {
+    } else if(!strcmp(car, "Delete")) {
 	*val = 127;
-    } else if(!strncmp(car, "Tab", 3)) {
+    } else if(!strcmp(car, "Tab")) {
 	// Tab
 	*val = '\t';
-    } else if(!strncmp(car, "dead_", 5)) {
+    } else if(!strcmp(car, "dead_")) {
 	// Touches mortes
 	*val = 0;
-    } else if(!strncmp(car, "dollar", 6)) {
+    } else if(!strcmp(car, "dollar")) {
 	*val = '$';
-    } else if(!strncmp(car, "Return", 6)) {
+    } else if(!strcmp(car, "Return")) {
 	*val = '\n';
-    } else if(!strncmp(car, "Control", 7)) {
+    } else if(!strcmp(car, "Control")) {
 	// Controle
 	*val = 0;
-    } else if(!strncmp(car, "ugrave", 6)) {
+    } else if(!strcmp(car, "ugrave")) {
 	*val = 'ù';
-    } else if(!strncmp(car, "twosuperior", 11)) {
+    } else if(!strcmp(car, "twosuperior")) {
 	// XXX je c pas
 	*val = 0;
-    } else if(!strncmp(car, "Shift", 5)) {
+    } else if(!strcmp(car, "Shift")) {
 	// Majuscule
 	*val = 0;
-    } else if(!strncmp(car, "asterisk", 8)) {
+    } else if(!strcmp(car, "asterisk")) {
 	*val = '*';
-    } else if(!strncmp(car, "comma", 5)) {
+    } else if(!strcmp(car, "comma")) {
 	*val = ',';
-    } else if(!strncmp(car, "semicolon", 9)) {
+    } else if(!strcmp(car, "semicolon")) {
 	*val = ';';
-    } else if(!strncmp(car, "colon", 5)) {
+    } else if(!strcmp(car, "colon")) {
 	*val = ':';
-    } else if(!strncmp(car, "exclam", 6)) {
+    } else if(!strcmp(car, "exclam")) {
 	*val = '!';
-    } else if(!strncmp(car, "Shift", 5)) {
+    } else if(!strcmp(car, "Shift")) {
 	*val = 0;
-    } else if(!strncmp(car, "Alt", 3)) {
+    } else if(!strcmp(car, "Alt")) {
 	*val = 0;
-    } else if(!strncmp(car, "space", 5)) {
+    } else if(!strcmp(car, "space")) {
 	*val = ' ';
-    } else if(!strncmp(car, "Caps_Lock", 9)) {
+    } else if(!strcmp(car, "Caps_Lock")) {
 	*val = 0;
-    } else if(!strncmp(car, "less", 4)) {
+    } else if(!strcmp(car, "less")) {
 	*val = '<';
-    } else if(!strncmp(car, "one", 3)) {
+    } else if(!strcmp(car, "one")) {
 	*val = '1';
-    } else if(!strncmp(car, "two", 3)) {
+    } else if(!strcmp(car, "two")) {
 	*val = '2';
-    } else if(!strncmp(car, "three", 5)) {
+    } else if(!strcmp(car, "three")) {
 	*val = '3';
-    } else if(!strncmp(car, "four", 4)) {
+    } else if(!strcmp(car, "four")) {
 	*val = '4';
-    } else if(!strncmp(car, "five", 4)) {
+    } else if(!strcmp(car, "five")) {
 	*val = '5';
-    } else if(!strncmp(car, "six", 3)) {
+    } else if(!strcmp(car, "six")) {
 	*val = '6';
-    } else if(!strncmp(car, "seven", 5)) {
+    } else if(!strcmp(car, "seven")) {
 	*val = '7';
-    } else if(!strncmp(car, "eight", 5)) {
+    } else if(!strcmp(car, "eight")) {
 	*val = '8';
-    } else if(!strncmp(car, "nine", 4)) {
+    } else if(!strcmp(car, "nine")) {
 	*val = '9';
-    } else if(!strncmp(car, "zero", 4)) {
+    } else if(!strcmp(car, "zero")) {
 	*val = '0';
-    } else if(!strncmp(car, "degree", 6)) {
+    } else if(!strcmp(car, "degree")) {
 	*val = '°';
-    } else if(!strncmp(car, "plus", 4)) {
+    } else if(!strcmp(car, "plus")) {
 	*val = '+';
-    } else if(!strncmp(car, "sterling", 8)) {
+    } else if(!strcmp(car, "sterling")) {
 	*val = '£';
-    } else if(!strncmp(car, "percent", 7)) {
+    } else if(!strcmp(car, "percent")) {
 	*val = '%';
-    } else if(!strncmp(car, "mu", 2)) {
+    } else if(!strcmp(car, "mu")) {
 	*val = 'µ';
-    } else if(!strncmp(car, "question", 8)) {
+    } else if(!strcmp(car, "question")) {
 	*val = '?';
-    } else if(!strncmp(car, "period", 6)) {
+    } else if(!strcmp(car, "period")) {
 	*val = '.';
-    } else if(!strncmp(car, "slash", 5)) {
+    } else if(!strcmp(car, "slash")) {
 	*val = '/';
-    } else if(!strncmp(car, "section", 7)) {
+    } else if(!strcmp(car, "section")) {
 	*val = '§';
-    } else if(!strncmp(car, "greater", 7)) {
-	*val = '>';
-    } else if(!strncmp(car, "numbersign", 10)) {
+    } else if(!strcmp(car, "greater")) {
+//	*val = '>';
+    } else if(!strcmp(car, "numbersign")) {
 	*val = '#';
-    } else if(!strncmp(car, "braceleft", 9)) {
+    } else if(!strcmp(car, "braceleft")) {
 	*val = '{';
-    } else if(!strncmp(car, "bracketleft", 11)) {
+    } else if(!strcmp(car, "bracketleft")) {
 	*val = '[';
-    } else if(!strncmp(car, "bar", 3)) {
+    } else if(!strcmp(car, "bar")) {
 	*val = '|';
-    } else if(!strncmp(car, "backslash", 9)) {
+    } else if(!strcmp(car, "backslash")) {
 	*val = '\\';
-    } else if(!strncmp(car, "at", 2)) {
+    } else if(!strcmp(car, "at")) {
 	*val = '@';
-    } else if(!strncmp(car, "bracketright", 12)) {
+    } else if(!strcmp(car, "bracketright")) {
 	*val = ']';
-    } else if(!strncmp(car, "braceright", 10)) {
+    } else if(!strcmp(car, "braceright")) {
         *val = '}';
-    } else if(!strncmp(car, "currency", 8)) {
+    } else if(!strcmp(car, "currency")) {
 	*val = '¤';
     } else {
-	printf("%s inconnu\n", car);
+//	printf("%s inconnu\n", car);
     }
 }
 
 
 int parse_line(char * ligne, char * min, char * maj, char * altg) {
     char code[5] = "";
-    char mn[18] = "";
-    char mj[18] = "";
-    char ag[18] = "";
+    char mn[19] = "";
+    char mj[19] = "";
+    char ag[19] = "";
     int i = 0;
     int keycode = 0;
-    int len = strlen(ligne);
-/*    for(i = 0; i < 17; i++) {
-        mn[i] = 0;
-	mj[i] = 0;
-	ag[i] = 0;
-    }
-    i = 0;*/
-    if(!strncmp(ligne, "keycode", 7)) {
+    int len = stringnlen(70, ligne);
+    int return_trouv;
+    ligne[7] = 0;
+    if(!strcmp(ligne,"keycode")) {
         memcopy(code, ligne+8, 3);
-	code[4] = 0;
+	code[3] = 0;
 	pre_atoi(code);
-	keycode = atoi(code);
-	if(len > 49) {
-	    memcopy(ag, ligne + 48, 17);
-	    ag[17] = 0;
+        keycode += (code[0] - '0') * 100;
+        keycode += (code[1] - '0') * 10;
+        keycode += (code[2] - '0') * 1;
+        return_trouv = 0;
+	for(i = 0; i < len; i++) {
+	    if(ligne[i] == ' ' || ligne[i] == '\t' || ligne[i] == '\n' || return_trouv) {
+		if(ligne[i] == '\n') return_trouv = 1;
+                ligne[i] = '\0';
+	    }
 	}
-	if(len > 31) {
-	    memcopy(mj, ligne + 31, 17);
-	    mj[17] = 0;
-	}
-	if(len > 14) {
-	    memcopy(mn, ligne + 14, 17);
-	    mn[17] = 0;
-	}
+	strcopy(mn, ligne + 14);
+	strcopy(mj, ligne + 31);
+	strcopy(ag, ligne + 48);
+	
 
-	i = 0;
-	while(mn[i] != 0 && mn[i] != ' ' && mn[i] != '\n') {
-	   i++;
-	}
-	mn[i] = 0;
-
-	i = 0;
-	while(mj[i] != 0 && mj[i] != ' ' && mj[i] != '\n') {
-	   i++;
-	}
-	mj[i] = 0;
-
-	i = 0;
-	while(ag[i] != 0 && ag[i] != ' ' && ag[i] != '\n') {
-	   i++;
-	}
-	ag[i] = 0;
-
-	if(strlen(mn) == 1) {
+	if(stringnlen(17, mn) == 1) {
 	    min[keycode] = mn[0];
-	} else {
+	} else if(stringnlen(17, mn) > 1) {
             conv_nom_to_ascii(mn, &(min[keycode]));
 	}
-	if(strlen(mj) == 1) {
+	if(stringnlen(17, mj) == 1) {
 	    maj[keycode] = mj[0];
-	} else {
+	} else if(stringnlen(17, mj) > 1) {
             conv_nom_to_ascii(mj, &(maj[keycode]));
 	}
-	if(strlen(ag) == 1) {
+	if(stringnlen(17, ag) == 1) {
 	    altg[keycode] = ag[0];
-	} else {
+	} else if(stringnlen(17, ag) > 1) {
             conv_nom_to_ascii(ag, &(altg[keycode]));
 	}
 
-	return keycode + 1;
-    } else if(!strncmp(ligne, "EOF", 3)) {
+	return (keycode + 1);
+    } else if(ligne[0] == 'E' && ligne[1] == 'O' && ligne[2] == 'F') {
 	return 0;
     } else {
 	return -1;
@@ -228,16 +207,16 @@ int parse_file(char * filename, char * min, char * maj,  char * altg) {
     do {
         j = 0;
         lu = 0;
-        while(lu != '\n') {
+        while(lu != '\n' && j<70) {
             read(f, &lu, 1);
 	    ligne[j++] = lu;
 	}
-/*	for(k = j+1; k<70; k++) {
+	for(k = j-1; k<70; k++) {
             ligne[k] = '\0';
-	}*/
+	}
         i++;
     } while (parse_line(ligne, min, maj, altg));
-
+    close(f);
     return i;
 }
 
@@ -254,20 +233,18 @@ int main()
 	maj[i] = 0;
 	altg[i] = 0;
     }
-    write(1, "Choix du clavier\n", 17);
-    write(1, "1. fr-latin1\n", 13);
-    write(1, "2. us-latin1\n", 13);
     read(0, &choix, 1);
     switch(choix) {
     case '1':
-	parse_file("/floppy/latin1.fr", min, maj, altg);
+	i = parse_file("/floppy/latin1.fr", min, maj, altg);
 	break;
     case '2':
-	parse_file("/floppy/latin1.us", min, maj, altg);
+	i = parse_file("/floppy/latin1.us", min, maj, altg);
 	break;
     default:
 	printf("Choix incorrect\n");
 	return -2;
     }
     keymap(min,maj,altg);
+    return 0;
 }

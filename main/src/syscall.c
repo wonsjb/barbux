@@ -807,11 +807,7 @@ int do_ioctl(int fd,int call,void * param)
 int do_keymap(char * min, char * maj, char * altg) {
     int i;
 
-    get_system_cr3();
-    SYSENTRY;
     i = load_keymap(min, maj, altg);
-    SYSEND;
-    get_user_cr3();
     return i;
 }
 

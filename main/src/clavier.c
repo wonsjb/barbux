@@ -149,25 +149,9 @@ void do_clavier()
 }
 
 int load_keymap(char * _min, char * _maj, char * _altg) {
-    char min_tmp[128];
-    char maj_tmp[128];
-    char altg_tmp[128];
     
-    get_user_cr3();
-    memcpy(min_tmp, _min, 128);
-    memcpy(maj_tmp, _maj, 128);
-    memcpy(altg_tmp, _altg, 128);
-    get_system_cr3();
-    memcpy(min, min_tmp, 128);
-    memcpy(maj, maj_tmp, 128);
-    memcpy(altg, altg_tmp, 128);
-   
-    printk("%c",min[20]);
-    printk("%c",maj[20]);
-
-    ctrl = 0;
-    shift = 0;
-    alt = 0;
-    
+    memcpy(min, _min, 128);
+    memcpy(maj, _maj, 128);
+    memcpy(altg, _altg, 128);
     return 0;
 }
