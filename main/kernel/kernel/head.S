@@ -1,7 +1,14 @@
+/* $Id: head.S,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+
 .text
-.globl stext,idt,add_idt,testtimer,add_idt_user
+.globl stext,idt
 
 stext:
+
+    #ifdef MM_NG
+    die:
+	jmp die
+    #endif
 
     cld
     cli
@@ -59,80 +66,29 @@ setupaging:
     
     ret
 
-pag_comme_linux:
-    movl $1024*2,%ecx  
-    xorl %eax,%eax
-    movl $0x1000, %edi
-    cld
-    rep
-    stosl
-    movl $0x2000 + 7 , 0x1000
-    movl $0x2000 +7 ,0x1000+3072
-    movl $0x2000 + 4092, %edi
-    movl $0x3ff007,%eax
-    std
-1:
-    stosl
-    subl $0x1000,%eax
-    jge 1b
-    cld
-    movl $0x1000,%eax
-    movl %eax,%cr3
-    movl %cr0,%eax
-    orl $0x80000000,%eax
-    movl %eax,%cr0
-    ret
-
-add_idt:
-    pushl %ebp
-    movl %esp,%ebp
-    pushl %ebp
-    movl 12(%ebp),%edx
-    movl 8(%ebp),%ecx
-
-    movl $(0x10 << 16),%eax
-    movw %dx,%ax 
-//    movw $0x8E00,%dx
-    movw $0xEE00,%dx
-    
-    lea idt,%edi
-    shl $3,%ecx
-    addl %ecx,%edi
-    movl %eax,(%edi)
-    movl %edx,4(%edi)
-    
-pas_add_idt:
-    popl %ebx
-    movl %ebp,%esp
-    popl %ebp
-
-    ret
-
-add_idt_user:
-    pushl %ebp
-    movl %esp,%ebp
-    pushl %ebp
-    movl 12(%ebp),%edx
-    movl 8(%ebp),%ecx
- 
-    movl $(0x10 << 16),%eax
-    movw %dx,%ax 
-    movw $0xEE00,%dx
-    
-    lea idt,%edi
-    shl $3,%ecx
-    addl %ecx,%edi
-    movl %eax,(%edi)
-    movl %edx,4(%edi)
-    
-    popl %ebx
-    movl %ebp,%esp
-    popl %ebp
-
-    ret
-
-   
-
+#pag_comme_linux:
+#    movl $1024*2,%ecx  
+#    xorl %eax,%eax
+#    movl $0x1000, %edi
+#    cld
+#    rep
+#    stosl
+#    movl $0x2000 + 7 , 0x1000
+#    movl $0x2000 +7 ,0x1000+3072
+#    movl $0x2000 + 4092, %edi
+#    movl $0x3ff007,%eax
+#    std
+#1:
+#    stosl
+#    subl $0x1000,%eax
+#    jge 1b
+#    cld
+#    movl $0x1000,%eax
+#    movl %eax,%cr3
+#    movl %cr0,%eax
+#    orl $0x80000000,%eax
+#    movl %eax,%cr0
+#    ret
 
 
 gere_idt:
@@ -205,37 +161,37 @@ idt:
 .align 2
 
 
-testtimer:
-    push %ds                # save ds,es and put kernel data space
-    push %es                # into them. %fs is used by _system_call
-    push %fs
-    pushl %edx              # we save %eax,%ecx,%edx as gcc doesnt
-    pushl %ecx              # save those across function calls. %ebx
-    pushl %ebx              # is saved as we use that in ret_sys_call
-    pushl %eax
-    movl $0x10,%eax
-    mov %ax,%ds
-    mov %ax,%es
-    movl $0x17,%eax
-    mov %ax,%fs
-    incl jiffies
-    movb $0x20,%al          # EOI to interrupt controller #1
-    outb %al,$0x20
-    movl 0x20(%esp),%eax
-    andl $3,%eax            # %eax is CPL (0 or 3, 0=supervisor)
-    pushl %eax
-    call switch_task        # do_timer(long CPL) does everything from
-    addl $4,%esp            # task switching to accounting ...
-    jmp ret_from_sys_call
-
-
-ret_from_sys_call:
-
-    popl %eax
-    popl %ebx
-    popl %ecx
-    popl %edx
-    pop %fs
-    pop %es
-    pop %ds
-    iret
+#testtimer:
+#    push %ds                # save ds,es and put kernel data space
+#    push %es                # into them. %fs is used by _system_call
+#    push %fs
+#    pushl %edx              # we save %eax,%ecx,%edx as gcc doesnt
+#    pushl %ecx              # save those across function calls. %ebx
+#    pushl %ebx              # is saved as we use that in ret_sys_call
+#    pushl %eax
+#    movl $0x10,%eax
+#    mov %ax,%ds
+#    mov %ax,%es
+#    movl $0x17,%eax
+#    mov %ax,%fs
+#    incl jiffies
+#    movb $0x20,%al          # EOI to interrupt controller #1
+#    outb %al,$0x20
+#    movl 0x20(%esp),%eax
+#    andl $3,%eax            # %eax is CPL (0 or 3, 0=supervisor)
+#    pushl %eax
+#    call switch_task        # do_timer(long CPL) does everything from
+#    addl $4,%esp            # task switching to accounting ...
+#    jmp ret_from_sys_call
+#
+#
+#ret_from_sys_call:
+#
+#    popl %eax
+#    popl %ebx
+#    popl %ecx
+#    popl %edx
+#    pop %fs
+#    pop %es
+#    pop %ds
+#    iret

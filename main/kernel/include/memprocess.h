@@ -1,3 +1,6 @@
+/* $Id: memprocess.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+
+
 // MemProcess.h
 // Gestion de la mémoire lors de la création d'un process
 

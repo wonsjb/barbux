@@ -1,10 +1,18 @@
-/* $Id: paging.h,v 1.1 2004/07/10 23:22:42 rmp91 Exp $ */
+/* $Id: paging.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
 
-#ifdef NEWMM
+#ifdef MM_NG
 
+/* How many pages to map when bootstrapping kernel? */
+#define BOOTSTRAP_PAGES		1024
+#define BOOTSTRAP_TABLE		0x2000
+
+#define KERNEL_PG_DIR		0x1000
+#define KERNEL_OFFSET		0xc0000000
+
+#else	/* ! MM_NG */
 
 #define KERNEL_PG_DIR		0x1000
 #define KERNEL_PG_TABLE0	0x2000
@@ -14,6 +22,8 @@
 #if (KERNEL_ID_PAGES > PAGE_SIZE)
 #error	"Static ram size to big, change it or add more static page tables"
 #endif
+
+#ifndef __ASSEMBLY__
 
 /* A page table entry is a 32 bits long unsigned integer */
 typedef uint32_t pg_entry_t;
@@ -135,9 +145,9 @@ void flush_all_tlb (void);
 void flush_one_tlb (void *page);
 void flush_pge_tlb (void);
 
+#endif	/* __ASSEMBLY__ */
 
-
-#endif	/* NEWMM */
+#endif	/* MM_NG */
 
 #endif	/* _PAGING_H_ */
 

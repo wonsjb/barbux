@@ -1,3 +1,5 @@
+/* $Id: vsprintf.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+
 /* vsprintf.c -- Lars Wirzenius & Linus Torvalds. */
 /*
  * Wirzenius wrote this portably, Torvalds fucked it up :-)

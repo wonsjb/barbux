@@ -1,11 +1,13 @@
+/* $Id: hd.c,v 1.2 2004/07/15 16:06:01 rmp91 Exp $ */
+
 /*
  * Copyright (C) 2000, Thomas Petazzoni <thomas.petazzoni@enix.org>
  * http://kos.enix.org
  *
  * ATA driver
  * with the help of Soren Schmidt, <sos@freebsd.dk>
- * @(#) $Id: hd.c,v 1.1 2004/07/10 23:22:42 rmp91 Exp $
  */
+
 #include <process.h>
 #include <hdreg.h>
 #include <io.h>

@@ -1,3 +1,5 @@
+/* $Id: main.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
 #include <mem.h>
@@ -20,10 +22,7 @@
 #include <debug.h>
 #include <types.h>
 #include <cpuid.h>
-
-#ifdef NEWMM
 #include <paging.h>
-#endif
 
 void gestion_disque();
 void shell_lanceur();
@@ -39,12 +38,8 @@ int kernelc()
     /* Some kernel parts needs to know which features they can use */
     identify_cpu ();
 
-    #ifndef NEWMM
-    init_kalloc();
-    #else
     mm_init ();
     kalloc_init ();
-    #endif
     
     init_video();
     clear();
@@ -82,10 +77,7 @@ int kernelc()
 
 //    kernel_thread(test_divers,0x80000);
 
-    
-    #ifdef NEWMM
     printk ("Kernel Heap usage: %d pages\n", minfo.heap_pages);
-    #endif
 
     kernel_thread(shell_lanceur,(void*)0x70000);
 //  printk("coucou\n"); 

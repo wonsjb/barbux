@@ -1,3 +1,5 @@
+; $Id: setup.s,v 1.2 2004/07/15 16:06:01 rmp91 Exp $
+
 ; ce code est efface de 0 a 0x100 pour y metre les 2 TSS
 BARBUXSEG = 0x1000
 SMAP = 0x534d4150	; ASCII "SMAP" string

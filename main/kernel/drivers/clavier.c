@@ -1,3 +1,5 @@
+/* $Id: clavier.c,v 1.2 2004/07/15 16:06:01 rmp91 Exp $ */
+
 #include<io.h>
 #include<process.h>
 #include <stdio.h>

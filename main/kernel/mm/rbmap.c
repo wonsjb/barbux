@@ -1,11 +1,9 @@
-/* $Id: rbmap.c,v 1.1 2004/07/10 23:22:43 rmp91 Exp $
+/* $Id: rbmap.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $
  *
  * RAM BitMAP implementation
  *
  */
  
-#ifdef NEWMM
-
 #include <types.h>
 #include <mem.h>
 #include <process.h>
@@ -313,6 +311,4 @@ int rbmap_unshare (void *page)
 	return 0;
 }
 
-
-#endif	/* NEWMM */
 

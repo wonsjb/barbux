@@ -1,3 +1,4 @@
+/* $Id: buffer.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
 
 struct buffer_head {
         char * b_data;                  /* pointer to data block (1024 bytes) */

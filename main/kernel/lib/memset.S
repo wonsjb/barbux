@@ -1,4 +1,4 @@
-/* $Id: memset.S,v 1.1 2004/07/10 23:22:43 rmp91 Exp $
+/* $Id: memset.S,v 1.2 2004/07/15 16:06:02 rmp91 Exp $
  *
  * Low-level assembly routines for fast memory setting
  *
@@ -81,8 +81,6 @@ memset4:
 	popl	%ebp
 	ret
 
-
-#ifdef NEWMM
 
 .globl pg_table_linear_fill
 .globl pg_table_linear_or
@@ -240,6 +238,4 @@ flush_pge_tlb:
 	call flush_all_tlb
 	call pge_enable
 	ret
-
-#endif
 

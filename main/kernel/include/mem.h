@@ -1,3 +1,5 @@
+/* $Id: mem.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+
 ///////////////
 // Gestion de la mémoire
 //////////////
@@ -36,23 +38,6 @@ void *memset4 (void *, uint32_t, int);
 #define page_set2(p,w)		memset2 (p, w, PAGE_SIZE >> 1)
 #define page_set4(p,l)		memset4 (p, l, PAGE_SIZE >> 2)
 #define page_zerofill(p)	page_set4 (p, 0)
-
-
-// Allocation d'une page mémoire
-// entry - Adresse virtuelle où l'on veut insérer la page
-// NumProcess: Numéro du process
-unsigned int kpage_alloc(void * entry, unsigned long cr3);
-
-int kpage_free(void * entry, unsigned long cr3);
-
-unsigned int kpage_partage(void * entry, unsigned long cr3, void * mem);
-
-int kpartage_free(void * entry, unsigned long cr3);
-
-int FreeMemory(unsigned long cr3, unsigned int meminfo);
-
-int GetUsedMemory();
-
 
 /* E820 entry types */
 
@@ -104,8 +89,6 @@ void e820_map_init (void);
 /* Print ram infos on console */
 void print_mem_infos (void);
 
-#ifdef NEWMM
-
 /* rbmap stands for Ram BbitMAP */
 
 typedef uint8_t rbmap_t;
@@ -142,10 +125,6 @@ int rbmap_share (void *page);
  * 0 on success, -1 if error. Error if page is unused
  */
 int rbmap_unshare (void *page);
-
-
-
-#endif	/* NEWMM */
 
 #endif	/* __ASSEMBLY__ */
 

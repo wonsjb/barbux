@@ -1,9 +1,10 @@
-# $Id: Makefile,v 1.1 2004/07/10 23:22:41 rmp91 Exp $
+# $Id: Makefile,v 1.2 2004/07/15 16:06:00 rmp91 Exp $
 
 TOPDIR=.
 TARGET=vmbarbux
 BOOT=boot/boot
 SETUP=boot/setup
+BOOTSTRAP=boot/bootstrap
 KERNEL=system
 KERNEL_ELF=${KERNEL}.elf
 KERNEL_MAP=${KERNEL}.map
@@ -15,7 +16,9 @@ MODULES=boot ${KERN_LIBS} ${KERN_MODULES}
 KERN_OBJECTS=$(foreach module,${KERN_MODULES},${module}/${module}.o)
 KERN_OBJECTS+=$(foreach lib,${KERN_LIBS},${lib}/${lib}.a)
 
-LDFLAGS+=-m elf_i386 -Ttext 0x10400 -N -e stext
+LDFLAGS+=-m elf_i386 -N -e stext
+LDFLAGS+=-Ttext 0x00010400
+#LDFLAGS+=-Ttext 0xc0010600
 
 include ${TOPDIR}/../mk/flags.mk
 
@@ -24,7 +27,7 @@ include ${TOPDIR}/../mk/flags.mk
 all: ${TARGET}
 
 ${TARGET}: ${KERNEL}
-	cat ${BOOT} ${SETUP} ${KERNEL} > ${TARGET}
+	cat ${BOOT} ${SETUP} ${BOOTSTRAP} ${KERNEL} > ${TARGET}
 
 ${KERNEL}: ${KERNEL_ELF}
 	${OBJCOPY} -O binary -R .note -R .comment -R .stab -R .stabstr $< $@

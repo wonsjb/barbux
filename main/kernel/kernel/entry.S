@@ -1,3 +1,5 @@
+/* $Id: entry.S,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+
 /* Fichier d entree dans le kernel
  * C est par ici que le system repasse en mode systeme
  */
@@ -123,7 +125,7 @@ fonc_asm: \
     cli;\
     PUSHALL2;\
     KERSEG;\
-    call fonc_c ;\    
+    call fonc_c ;\
     POPALL;\
     sti;\
     iret;

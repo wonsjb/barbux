@@ -1,12 +1,10 @@
-// memprocess.c
+/* $Id: memprocess.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+
 #include <memprocess.h>
 #include <process.h>
 #include <mem.h>
 #include <memzone.h>
-
-#ifdef NEWMM
 #include <paging.h>
-#endif
 
 int CreateMemProcess(MemProc * memProc)
 {
@@ -32,9 +30,6 @@ int CreateMemProcess(MemProc * memProc)
   for(i = 0; i < 1024; i++)
     {
       cr3[i] = 0;
-      #ifndef NEWMM
-      tt[i] = 0;
-      #endif
     }
 //  printk("coucou4\n");
 
@@ -64,11 +59,7 @@ int CreateMemProcess(MemProc * memProc)
   // On mappe le premier méga du kernel
   for(i=0; i < 1024/4; i++)
     {
-      #ifndef NEWMM
-      kpage_partage((void *) (i*0x1000), (unsigned long) cr3, (void *) (i*0x1000));
-      #else
       page_map ((pg_entry_t **) cr3, (void *) (i * PAGE_SIZE), (void *) (i * PAGE_SIZE));
-      #endif
     }
 
    return 0;
@@ -81,29 +72,17 @@ int NettoieKernel(MemProc * memProc)
   // On libére les pages de code
   for(i = 0; i < memProc->In.NbCodePage; i++)
     {
-      #ifndef NEWMM
-      err += kpartage_free(memProc->Out.CodeEntry + i*0x1000, 0);
-      #else
       page_unmap ((pg_entry_t **) KERNEL_PG_DIR, memProc->Out.CodeEntry + ( i * PAGE_SIZE));
-      #endif
     }
   // On libère les pages de data
   for(i = 0; i < memProc->In.NbDataPages; i++)
     {
-      #ifndef NEWMM
-      err += kpartage_free(memProc->Out.DataEntry + i*0x1000, 0);
-      #else
       page_unmap ((pg_entry_t **) KERNEL_PG_DIR, memProc->Out.DataEntry + ( i * PAGE_SIZE));
-      #endif
     }
   // On libère les pages de stack
   for(i = 0; i < memProc->In.NbStackPages; i++)
     {
-      #ifndef NEWMM
-      err += kpartage_free(memProc->Out.StackEntry - i*0x1000, 0);
-      #else
       page_unmap ((pg_entry_t **) KERNEL_PG_DIR, memProc->Out.StackEntry - ( i * PAGE_SIZE));
-      #endif
     }
   return err;
 }
@@ -115,16 +94,8 @@ int FreeMemProcess(unsigned long cr3, unsigned int meminfo)
 {
   // On appelle en fait la fonction dans mem.c, mais c'est pour avoir un peu
   // de logique
-  #ifndef NEWMM
-  return FreeMemory(cr3, meminfo);
-  #else
   meminfo = 0;
   page_flush ((pg_entry_t **) cr3);
   return meminfo;
-  #endif
 }
-
-
-
-
 
