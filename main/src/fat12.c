@@ -23,6 +23,7 @@ unsigned char secteur [512];
 // FAT
 char * Fat = 0x0;
 int IsFatLoaded;
+int SecIndex;
 
 /****************************************/
 /* Interface des fonctions externes     */
@@ -44,6 +45,7 @@ void getheure(heure * h, unsigned short hh);
 void getdate(date * d, unsigned short dd);
 int recherchef12(char * s, Vortex * vort, fichier12 * f12);
 unsigned short GetNextSecteur(unsigned short secteur);
+unsigned short GetFreeSecteur();
 
 // Recherche dans la liste des fichiers
 int ChercheNumLibre();
@@ -72,6 +74,7 @@ int mount(char mode)
 	  Fat = (char *)kalloc(512*9*sizeof(char));
 	  LoadFat(1);
 	  IsFatLoaded = 1;
+	  SecIndex = 33;
 	  return 0;
 	}
       else
@@ -560,6 +563,73 @@ unsigned short GetNextSecteur(unsigned short secteur)
       t = t >> 4;
     }
   return t;
+}
+
+unsigned short AddSecteur(unsigned short prec)
+{
+  int t;
+  unsigned short n = GetFreeSecteur();
+  if(n != 0)
+    {
+      if(prec % 2 == 0)
+	{
+	  memcopy(&t, &Fat[(prec * 3) / 2], 2*sizeof(char));
+	  t = t & 0xf000 + n;
+	  memcopy(&Fat[(prec * 3) / 2], &t, 2*sizeof(char));
+
+	}
+      else
+	{
+	  memcopy(&t, &Fat[(prec * 3) / 2], 2*sizeof(char));
+	  t = t + n << 4;
+	  memcopy(&Fat[(prec * 3) / 2], &t, 2*sizeof(char));
+	}  
+      if(n % 2 == 0)
+	{
+	  memcopy(&t, &Fat[(n * 3) / 2], 2*sizeof(char));
+	  t = t & 0xf000 + (0x0fff);
+	  memcopy(&Fat[(n * 3) / 2], &t, 2*sizeof(char));
+
+	}
+      else
+	{
+	  memcopy(&t, &Fat[(n * 3) / 2], 2*sizeof(char));
+	  t = t + 0xfff0;
+	  memcopy(&Fat[(n * 3) / 2], &t, 2*sizeof(char));	  
+	}
+    }
+  return n;
+}
+
+unsigned short GetFreeSecteur()
+{
+  int n;
+  int i;
+  for(i = SecIndex; i < 2880; i++)
+    {
+      if(GetNextSecteur(i) == 0x0)
+	{
+	  // On a trouvé un secteur libre!!
+	  n = i;
+	}
+    }
+  if(i == 2880)
+    {
+      for(i = 33; i < SecIndex; i++)
+	{
+	  if(GetNextSecteur(i) == 0x0)
+	    {
+	      // On a trouvé un secteur libre!!
+	      n = i;
+	    }
+	}      
+    }
+  if(i == SecIndex)
+    {
+      // Plus de secteurs libres
+      return 0;
+    }
+  return n;
 }
 
 /******************************************/
