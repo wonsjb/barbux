@@ -1,4 +1,4 @@
-/* $Id: memset.S,v 1.7 2004/07/05 07:41:30 rmp91 Exp $
+/* $Id: memset.S,v 1.8 2004/07/08 11:30:36 rmp91 Exp $
  *
  * Low-level assembly routines for fast memory setting
  *
@@ -208,7 +208,7 @@ pge_enable:
 	movl %eax, %cr4
 	ret
 
-.align 4:
+.align 4
 
 pge_disable:
 	pushl %ebx

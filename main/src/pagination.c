@@ -117,7 +117,6 @@ void page_table_alloc (pg_entry_t **pg_dir, int table)
 	pg_entry_t *p;
 	void *phys_addr;
 
-
 	if (((pg_entry_t) pg_dir[table]) & PG_DIR_PRESENT)
 		panic ("page_table_alloc(): trying to realloc present table");
 
@@ -188,7 +187,7 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page, int flags)
 	int table = (int) PAGE_DIR(virt_page);
 	pg_entry_t *p;
 	void *page;
-	
+
 	p = pg_dir[table];
 
 	if (!(((pg_entry_t) p) & PG_DIR_PRESENT)) {
@@ -198,7 +197,6 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page, int flags)
 
 	/* Don't forget to mask 12 lower bits before using as a pointer */
 	page = page_map_any (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
-
 	p = (pg_entry_t *) page;
 	p += (int) PAGE_TABLE (virt_page);
 
@@ -216,9 +214,6 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page, int flags)
 	flush_tlb (virt_page);
 
 	page_unmap (pg_get_cr3 (), page);
-
-	if (!page_used (pg_dir, virt_page))
-		panic ("page_link(): linked page not present!");
 
 	return 0;
 }
@@ -371,7 +366,7 @@ int page_alloc2 (pg_entry_t **pg_dir, void *virt_page, void **phys_page)
 int page_alloc_flags (pg_entry_t **pg_dir, void *virt_page, void **phys_page, int flags)
 {
 	void *page = NULL;
-	
+
 	if (page_bits (pg_dir, virt_page, PG_TABLE_PRESENT))
 		return -1;
 
@@ -546,13 +541,15 @@ void *page_map_any (pg_entry_t **pg_dir, void *page)
 	if (page < (void *) DYNAMIC_RAM_OFFSET)
 		return page;
 
-	if (!last_mapped_page) 
+	if (!last_mapped_page)  {
 		p = page_map_cache;
+		*p = 0;
+	}
 	else {
 		pg_entry_t e, mask, *free = NULL;
 		
-		e = ((pg_entry_t) page) | PG_TABLE_CACHE | PG_TABLE_PRESENT;
-		mask = PG_TABLE_ADDR | PG_TABLE_CACHE | PG_TABLE_PRESENT;
+		e = ((pg_entry_t) page) | PG_TABLE_CACHE | PG_TABLE_RW | PG_TABLE_PRESENT;
+		mask = PG_TABLE_ADDR | PG_TABLE_CACHE | PG_TABLE_RW | PG_TABLE_PRESENT;
 
 		for (p = last_mapped_page; p >= page_map_cache; p--) {
 		 	if ((*p & mask) == e) {
@@ -578,15 +575,17 @@ void *page_map_any (pg_entry_t **pg_dir, void *page)
 					break;
 		if (!p)
 			panic ("page_map_any(): page mapping cache is full");
+
 		virt_page += ((uint32_t) (p - page_map_cache)) << PAGE_SIZE_LOG;
+		*p = 0;
 	}
 
 mark:
 
 	*p &= ~(PG_TABLE_CACHE);
 
-	if (!(*p & PG_TABLE_PRESENT)) {
-		*p = PG_TABLE_PRESENT | PG_TABLE_ALLOC;
+	if (*p == 0) {
+		*p = PG_TABLE_PRESENT | PG_TABLE_ALLOC | PG_TABLE_RW;
 		*p |= ((pg_entry_t ) page) & PG_TABLE_ADDR;
 		flush_tlb ((void *) virt_page);
 	}
@@ -681,10 +680,10 @@ void paging_init (void)
 
 void mm_init (void)
 {
-	if (cpuinfos.x86 > 3)
+/*	if (cpuinfos.x86 > 3)
 		flush_tlb = flush_one_tlb;
-	else
-		flush_tlb = (void *) (void *) flush_all_tlb;
+	else */
+		flush_tlb = (void (*) (void *)) flush_all_tlb;
 }
 
 
