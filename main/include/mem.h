@@ -80,8 +80,10 @@ struct mem_info {
 	uint32_t highmem;	/* High memory size */
 	struct e820_map map;	/* Memory map given by int 0x15, func 0xe820 */
 	uint32_t phys_pages;	/* Total physical pages */
+	uint32_t heap_pages;	/* Kernel heap size, in pages */
 	uint32_t used_pages;	/* Currently used pages */
 	uint16_t src;		/* Where did meminfo comes ? */
+	uint32_t page_map_count; /* Number of calls to page_map_any() */
 };
 
 /* Saved data from real mode */

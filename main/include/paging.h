@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.7 2004/07/01 08:01:11 rmp91 Exp $ */
+/* $Id: paging.h,v 1.8 2004/07/01 09:22:16 rmp91 Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
@@ -23,17 +23,24 @@ typedef uint32_t pg_entry_t;
 int page_alloc (pg_entry_t **pg_dir, void *virt_page);
 /* Allocate virtual page. 0 on success, -1 on error */
 int page_alloc2 (pg_entry_t **pg_dir, void *virt_page, void **phys_page);
+/* Same as page_alloc_2, but specifies additional flags */
+int page_alloc_flags (pg_entry_t **pg_dir, void *virt_page, void **phys_page, int flags);
 /* Allocates a page, use any virtual address available.
  * If phys_page != NULL, copy address of physical in  */
 void *page_alloc_any (pg_entry_t **pg_dir, void **phys_page);
+/* Similar to page_alloc_any but specifies addiiontal flags */
+void *page_alloc_any_flags (pg_entry_t **pg_dir, void **phys_page, int flags);
 /* Allocates a new page with phys_addr == virt_addr */
 void *page_id_alloc (pg_entry_t **pg_dir);
 /* Free virtual page */
 void page_free (pg_entry_t **pg_dir, void *page);
+
 /* Find free virtual page, return the virtual address of the page if found, or NULL */
 void *page_find_free (pg_entry_t **pg_dir);
+
 /* Test if a virtual page is used */
 int page_used (pg_entry_t **pg_dir, void *page);
+
 /* Create a virtual page as a shared copy of another. 0 on success, -1 if error. */
 int page_share (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest_pg_dir, void *dest_page);
 /* Create a shared copy of another page, use the same virtual address */
@@ -42,11 +49,17 @@ int page_share (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest_pg_di
 void *page_share_any (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest_pg_dir);
 /* Remove a shared copy from virtual address space */
 void page_unshare (pg_entry_t **pg_dir, void *page);
+
 /* Add flags to page with logical OR */
 void page_add_flags (pg_entry_t **pg_dir, void *page, int flags);
 /* Remove flags from page with logical AND */
 void page_rm_flags (pg_entry_t **pg_dir, void *page, int flags);
-/* Map a physical page at a given virtual address */
+/* Add flags to pages with logical OR */
+void pages_add_flags (pg_entry_t **pg_dir, void *start_page, int flags, int count);
+/* Remove flags from pages with logical AND */
+void pages_rm_flags (pg_entry_t **pg_dir, void *start_page, int flags, int count);
+
+//* Map a physical page at a given virtual address */
 int page_map (pg_entry_t **pg_dir, void *phys_addr, void *virt_addr);
 /* Map a physical at the first free virtual location */
 void *page_map_any (pg_entry_t **pg_dir, void *page);
@@ -57,6 +70,8 @@ void page_flush (pg_entry_t **pg_dir);
 
 /* ASM func */
 void pg_table_linear_fill (pg_entry_t *table, void *phys_addr, int flags, int count);
+void pg_table_linear_or (pg_entry_t *table, uint32_t flags, int count);
+void pg_table_linear_and (pg_entry_t *table, uint32_t flags, int count);
 
 /* Macros for splitting page address */
 #define PAGE_OFFSET(p)		(((pg_entry_t) p) & 0xfff)
