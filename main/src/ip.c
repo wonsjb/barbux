@@ -2,55 +2,36 @@
 #include<net.h>
 #include<arp.h>
 
-static unsigned char * buffer_ip;
+static unsigned short cksum(unsigned short * addr, int len) 
+{ 
+    int nleft = len; 
+    int sum = 0; 
+    unsigned short *w = addr; 
+    unsigned short answer = 0; 
+ 
+    while (nleft >1) 
+    { 
+	sum = sum + *w++; 
+	nleft = nleft - 2; 
+    } 
+ 
+    if (nleft == 1)  
+    { 
+	*(unsigned char *) (&answer) = * (unsigned char *) w; 
+	sum = sum + answer; 
+    } 
+ 
+    sum = (sum >> 16) + (sum & 0xffff); 
+    sum = sum + (sum >> 16); 
+    answer = ~sum; 
+ 
+    return answer; 
+} 
+   
+ 
 
-int is_ip(unsigned char* buf)
-{
-    return (buf[16]==0x08 && buf[17]==0x00);
-}
 
-int taille_ip(unsigned char* buf)
-{
-    unsigned short i;
-    i = buf[20]<<8 + buf[20];
-    i += 6+6+2+4;
-    return i;
-}
-
-int compare_str_int(unsigned char * ip1, unsigned int ip2)
-{
-    unsigned int i;
-    i=get_ip_int((int)ip1[0],(int)ip1[1],(int)ip1[2],(int)ip1[3]);
-    return (i==ip2);
-}
-
-int ip_new(unsigned char* buf)
-{
-    unsigned short taille;
-    unsigned short taille_ip;
-    struct paquet_ip * buf_ip = (struct paquet_ip *)buf;
-    printk("paquet ip\n");
-
-    taille = res_to_intel(buf_ip->lg_totale);
-    taille_ip = (short) buf_ip->lg_entete;
-
-    switch(buf_ip->protocole)
-    {
-	case ICMP_PROTOCOL:
-	    new_icmp(buf + taille_ip, taille - taille_ip);
-	    break;
-	case TCP_PROTOCOL:
-	    new_tcp(buf + taille_ip, taille - taille_ip);
-	    break;
-	case UDP_PROTOCOL:
-	    new_udp(buf + taille_ip, taille - taille_ip);
-	    break;
-    }			
-    return 0;
-}
-
-static inline unsigned short ip_fast_csum(unsigned char * iph,
-                                          unsigned int ihl)
+static inline unsigned short ip_fast_csum(unsigned char * iph,unsigned int ihl)
 {
         unsigned int sum;
 
@@ -80,8 +61,77 @@ static inline unsigned short ip_fast_csum(unsigned char * iph,
         return(sum);
 }
 
+static unsigned char * buffer_ip;
+
+int is_ip(unsigned char* buf)
+{
+    return (buf[16]==0x08 && buf[17]==0x00);
+}
+
+int taille_ip(unsigned char* buf)
+{
+    unsigned short i;
+    i = buf[20]<<8 + buf[20];
+    i += 6+6+2+4;
+    return i;
+}
+
+int compare_str_int(unsigned char * ip1, unsigned int ip2)
+{
+    unsigned int i;
+    i=get_ip_int((int)ip1[0],(int)ip1[1],(int)ip1[2],(int)ip1[3]);
+    return (i==ip2);
+}
+
+unsigned int ip_str_to_int(unsigned char * ip)
+{
+    unsigned int i;
+    i=get_ip_int((int)ip[0],(int)ip[1],(int)ip[2],(int)ip[3]);
+    return i;
+}
+
+int ip_new(unsigned char* buf)
+{
+    unsigned short taille;
+    unsigned short taille_ip;
+    unsigned short csav, csap;
+    struct paquet_ip * buf_ip = (struct paquet_ip *)buf;
+    printk("paquet ip\n");
+
+    taille = res_to_intel(buf_ip->lg_totale);
+    taille_ip = (unsigned short) buf_ip->lg_entete ;
+
+    csav = buf_ip->checksum;
+    buf_ip->checksum=0;
+    csap = ip_fast_csum(buf,taille_ip);
+
+    if (csap != csav) return 0;
+    
+    //csap = buf_ip->checksum;
+
+// printk("checksum reçut :%x  calculé :%x longueur:%d\n",csav,csap,taille_ip);
+// printk("%x %x %d\n",buf_ip->lg_entete,buf_ip->version,sizeof(struct paquet_ip));
+    
+    switch(buf_ip->protocole)
+    {
+	case ICMP_PROTOCOL:
+	    new_icmp(buf + taille_ip, taille - taille_ip);
+	    break;
+	case TCP_PROTOCOL:
+	    new_tcp(buf + taille_ip, taille - taille_ip);
+	    break;
+	case UDP_PROTOCOL:
+	    new_udp(buf + taille_ip, taille - taille_ip);
+	    break;
+    }			
+    return 0;
+}
+
+
+
 
 #define MAX(a,b) ((a>b)?a:b)
+#define MIN(a,b) ((a<b)?a:b)
 
 int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip)
 {
@@ -92,7 +142,7 @@ int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protoc
     tmp.version = 4;
     tmp.lg_entete = 5;
     tmp.type = 0;
-    tmp.lg_totale = res_to_intel(MAX(1000,taille)+sizeof(struct paquet_ip));
+    tmp.lg_totale = res_to_intel(MIN(1000,taille)+sizeof(struct paquet_ip));
     tmp.id = i++;
     tmp.zero=0;
     tmp.AF=1;
@@ -111,9 +161,9 @@ int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protoc
    
     mac = ip2mac(ip);
 	
-    send_paquet(dev->eth,buffer_ip, MAX(1000,taille)+sizeof(struct paquet_ip),mac,0x0800);
+    send_paquet(dev->eth,buffer_ip, MIN(1000,taille)+sizeof(struct paquet_ip),mac,0x0800);
     
-    return MAX(1000,taille);
+    return MIN(1000,taille);
 }
 
 
@@ -157,6 +207,7 @@ noudp:
     kill_udp();
 notcp:
     kill_tcp();
+    kfree(buffer_ip);
 nomem:
 
     return -1;

@@ -15,12 +15,16 @@ unsigned short res_to_intel(unsigned short taille)
 
 void decode_paquet(struct eth_dev * dev,unsigned char * buf, int taille)
 {
+    struct paquet_eternet * pack;
     int nb=taille;
     int ptr=0;
     int i;
+
+    pack = (struct paquet_eternet *) (buf+4);
+    
     while(nb>255)
     {
-	if(is_arp(buf+ptr))
+	if(pack->protocol == 0x0608)
 	{
 	    i=((taille_arp(buf+ptr)&0xff00)+0x100);
 	    arp_new(dev,buf+ptr+4+6+6+2);
@@ -28,7 +32,7 @@ void decode_paquet(struct eth_dev * dev,unsigned char * buf, int taille)
 	    ptr+=i;
 	    continue;
 	}
-	if(is_ip(buf+ptr))
+	if(pack->protocol == 0x0008)
 	{
 	    i=((taille_ip(buf+ptr)&0xff00)+0x100);
 	    ip_new(buf+ptr+4+6+6+2);
@@ -41,8 +45,10 @@ void decode_paquet(struct eth_dev * dev,unsigned char * buf, int taille)
 }
 
 static unsigned char * paquet_tmp;
+static unsigned char * paquet_entrant;
 
-#define MAX(a,b) ((a<b)?a:b)
+#define MAX(a,b) ((a>b)?a:b)
+#define MIN(a,b) ((a<b)?a:b)
 
 int send_paquet(struct eth_dev * dev,unsigned char * buf, int taille, struct adresse_mac mac,unsigned short protocol)
 {
@@ -51,11 +57,16 @@ int send_paquet(struct eth_dev * dev,unsigned char * buf, int taille, struct adr
     tmp.src = dev->mac;
     tmp.protocol = res_to_intel(protocol);
     memcpy(paquet_tmp, &tmp, sizeof(struct paquet_eternet));
-    memcpy(paquet_tmp + sizeof(struct paquet_eternet), buf, MAX(taille, 1500));
+    memcpy(paquet_tmp + sizeof(struct paquet_eternet), buf, MIN(taille, 1500));
 
-    dev->write(dev,MAX(taille, 1500)+sizeof(struct paquet_eternet),paquet_tmp);
+    dev->write(dev,MIN(taille, 1500)+sizeof(struct paquet_eternet),paquet_tmp);
     
-    return MAX(taille, 1500);
+    return MIN(taille, 1500);
+}
+
+unsigned char * get_net_buffer()
+{
+    return paquet_entrant;
 }
 
 struct eth_dev device_ne2k;
@@ -64,6 +75,7 @@ struct ip_dev device_ip;
 int init_net()
 {
     paquet_tmp = (unsigned char *) kalloc(1600);
+    paquet_entrant = (unsigned char *) kalloc(0x10000);
     
     device_ne2k.iobase = 0x280;
     device_ne2k.irq = 9;

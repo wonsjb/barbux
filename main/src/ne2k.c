@@ -138,7 +138,7 @@ short SA_prom[32];
 unsigned char mac[6];
 
 void network_interrupt();
-static unsigned char *  buffer_ethernet;
+//static unsigned char *  buffer_ethernet;
 static struct eth_dev * dev_irq;
 
 void init_ne2k(struct eth_dev * dev)
@@ -244,7 +244,7 @@ void init_ne2k(struct eth_dev * dev)
     
 	outb_p(0xff, ioaddr + EN0_ISR); /* Ack. all intrs. */
 
-	buffer_ethernet = kalloc(0x10000);
+//	buffer_ethernet = kalloc(0x10000);
 	
 	mymac.a0=mac[0];
 	mymac.a1=mac[1];
@@ -430,6 +430,7 @@ void do_network()
     int coupe=0;
     int ioaddr = dev_irq->iobase;
     struct eth_dev * dev;
+    unsigned char * buf;
     
     dev = dev_irq;
    
@@ -451,17 +452,19 @@ void do_network()
 
    // printk("Paquet recut, taille: %d curr: 0x%x old : 0x%x coupe: %d\n",taille,curr_page,old_curr_page,coupe);
     
+    buf = get_net_buffer();
+    
     if(coupe==0)
     {
-	ne2k_pci_block_input(dev,taille*256,buffer_ethernet,old_curr_page*256);
+	ne2k_pci_block_input(dev,taille*256,buf,old_curr_page*256);
     }
     else
     {
-	ne2k_pci_block_input(dev,(0xa0-old_curr_page)*256,buffer_ethernet,curr_page*256);
-	ne2k_pci_block_input(dev,(curr_page-0x50)*256,buffer_ethernet + (0xa0-old_curr_page)*256,curr_page*256);
+	ne2k_pci_block_input(dev,(0xa0-old_curr_page)*256,buf,curr_page*256);
+	ne2k_pci_block_input(dev,(curr_page-0x50)*256,buf + (0xa0-old_curr_page)*256,curr_page*256);
     }
   
-    decode_paquet(dev,buffer_ethernet, taille*256);
+    decode_paquet(dev,buf, taille*256);
     
     old_curr_page = curr_page;
     outb_p(0x20,0xa0);

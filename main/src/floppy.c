@@ -664,9 +664,8 @@ void gestion_disque()
     disque_a.used=0;
     while(1)
     {
-        current->state=STOPPED;
-        current->ttl = 0;
-	__asm__("int $0x68");  // dors jusqu'a un appel
+	go_to_sleep(0);  // no timeout
+	
 //	printk("qui me reveille? ah, c %d...\n",disque_a.p->pid);
 	
 //	printk("mais que me veut-il ?\n");

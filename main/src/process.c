@@ -8,6 +8,8 @@ int _pilesys[1024];
 int * pilesys;
 int piletss[1024];
 
+int self_sleep;
+
 struct tss * tss_systeme ;
 
 struct process _init;
@@ -155,13 +157,14 @@ void schedule(struct process_context * old)
     if (current->ttl<=0)
     {
 	p=current->suiv;
-	while(p->state!=RUNNING && p->state !=SYSTEM) 
+	while(p->state!=RUNNING && p->state !=SYSTEM && p->state!=SYSTEM_WAKE) 
 	{
 	    if(p->state==SLEEPING)
 	    {
 		if (p->tts <= jiffies) 
 		{
 		    p->state=RUNNING;
+		    p->tts = 0; // pour signaler au process dormant son timeout
 		    break;
 		}
 	    }
@@ -172,6 +175,13 @@ void schedule(struct process_context * old)
 		p=p2;
 		continue;
 	    }
+	    if(p->state == SYSTEM_SLEEP && p->tts!=0 && p->tts<=jiffies)
+	    {
+		p->state = SYSTEM_TIMEOUT;
+		p->tts = 0;
+		break;
+	    }
+		
 	    p=p->suiv;
 	}
 	
@@ -195,9 +205,17 @@ void schedule(struct process_context * old)
 
 void do_switch_task(struct process_context ebx)
 {
+    if (current->state==UNINTERRUPTIBLE) goto fin;  // process systeme non interruptible
+    if (ebx.cs == 0x10 && !current->kernel && current->state!=SYSTEM_SLEEP) goto fin; // en appel systeme
+    if (current->kernel && current->state==STOPPED && self_sleep == 0) goto fin; // un process systeme va bientot se coucher, on le laisse faire
+    if (!current->kernel && current->state==SYSTEM_SLEEP && self_sleep == 0) goto fin; // un process user va bientot se coucher, on le laisse faire
+   
+    
     schedule(&ebx);
 
 //    printk("%x %x \n",inb_p(0x21),inb_p(0xa1));
+    
+fin:
     
     outb_p(0x20,0x20);
 
@@ -351,35 +369,82 @@ int user_process(void * prog , int taille,int console)
     return p->pid;
 }
 
-void go_to_sleep()
+int go_to_sleep(int timeout)
 {
-    register int i;
+    static int i;
+    if(current->kernel==1)
+    {
+	if(timeout == 0)
+	{
+	    current->state = STOPPED;
+	    current->ttl = 0;
+	    __asm__("int $0x68");
+	    return 0;
+	} else
+	{
+	    current->state = STOPPED;
+	    current->ttl = 0;
+	    current->tts = jiffies + (unsigned long) timeout;
+	    __asm__("int $0x68");
+	    return((current->tts == 0)?-1:0);
+	}
+    }
+    
+//    printk("hum, je vais bientot aller me coucher\n"); 
+    
     if(current->pilesave==NULL)
     {
+//	printk("allocation de current->pilesave\n");
 	current->pilesave=kalloc(1024*sizeof(int));
     }
     memcpy(current->pilesave,piletss,1024*sizeof(int));
     if(current->system_context==NULL)
     {
+//	printk("allocation de current->system_context\n");
 	current->system_context=kalloc(sizeof(struct process_context));
     }
     memcpy(current->system_context, current->context ,sizeof(struct process_context));
 
     current->systeme = 1;
     current->state = SYSTEM_SLEEP;
+    current->ttl = 0;
+    if (timeout) current->tts = jiffies + (unsigned long)timeout;
+    else current->tts = 0;
+    
+//    printk("bientot dodo !!\n"); 
+
     __asm__("int $0x68");  // c'est ici que le process s'endors
     
-    for(i=0;i<1024;i++)  // ici, on c'est fait réveillé
+    if (current->state==SYSTEM_TIMEOUT)
     {
-	((int *)piletss)[i]=((int*)current->pilesave)[i];
+	current->state = UNINTERRUPTIBLE;
+    
+	for(i=0;i<1024;i++)
+	{
+	    ((int *)piletss)[i]=((int*)current->pilesave)[i];
+	}
+
+    
+        memcpy(current->context, current->system_context, sizeof(struct process_context));
+	current->systeme = 0; 
+
+        current->state = RUNNING;
+//        printk("finit dodo , timeout ...\n"); 
+
+	return -1;
+    } else
+    {
+	current->state = UNINTERRUPTIBLE;
+	for(i=0;i<1024;i++)
+	{
+	    ((int *)piletss)[i]=((int*)current->pilesave)[i];
+	}
+	memcpy(current->context, current->system_context, sizeof(struct process_context));
+	current->systeme = 0;
+	current->state = RUNNING;
+//        printk("finit dodo !!\n");
+	return 0;
     }
-
-    memcpy(current->context, current->system_context, sizeof(struct process_context));
-    current->systeme = 0; 
-
-    
-
-    
     
 }
 
@@ -416,6 +481,14 @@ void interruptible_sleep_on(struct process * p)
 void wake_up(struct process * p)
 {
     p->state = RUNNING;
+}
+
+void wake(int pid)
+{
+    struct process * p;
+    p=get_process(pid);
+    if(p->state == SYSTEM_SLEEP) p->state = SYSTEM_WAKE;
+    else p->state = RUNNING;
 }
 
 void add_timer(long jiffies, void (*fn)(void)){};

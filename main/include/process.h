@@ -94,10 +94,10 @@ struct process_context
 struct procmem
 {
     void * code;
-    void * data;
     void * constdata;
     void * env;
     void * pile;
+    void * data;
 };
 
                           
@@ -147,6 +147,8 @@ struct procinfo
 #define MORT 4
 #define SYSTEM_SLEEP 5
 #define SYSTEM_WAKE 6
+#define SYSTEM_TIMEOUT 7
+#define UNINTERRUPTIBLE 8
 
 extern int * pilesys;
 extern struct tss * tss_systeme ;

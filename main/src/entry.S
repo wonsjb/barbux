@@ -92,10 +92,22 @@ h:
     ret
 
 switch_task:
-    
+    cli
     incl jiffies
     
+    pushl %eax
+    pushl %ebx
+    movl %cr3,%eax
+    movl %eax,savecr3
+    movl $0x1000,%eax
+    movl %eax,%cr3
+
+    movl $0,self_sleep
+    
+    jmp switch_task_3
+
 switch_task_2:
+    cli
     
     pushl %eax
     pushl %ebx
@@ -104,9 +116,22 @@ switch_task_2:
     movl $0x1000,%eax
     movl %eax,%cr3
     
-//    movw $0x18,%ax
-//    movw %ax,%ds
-   
+    movl $1,self_sleep
+    
+    jmp switch_task_3
+
+switch_task_4:
+
+    pushl %eax
+    pushl %ebx
+    movl %cr3,%eax
+    movl %eax,savecr3
+    movl $0x1000,%eax
+    movl %eax,%cr3
+			    
+    movl $0,self_sleep
+    
+switch_task_3:
    
     movl $0, reschedule
     
@@ -213,6 +238,7 @@ suite12:
 fin_switch_task:
     
 floppy_interrupt:
+    cli
     
     PUSHALL2
     
@@ -222,9 +248,11 @@ floppy_interrupt:
     
     POPALL
     
+    sti
     iret
 
 network_interrupt:
+    cli
 
     PUSHALL2
 
@@ -234,6 +262,7 @@ network_interrupt:
 
     POPALL
 
+    sti
     iret
 		    
 
@@ -285,10 +314,10 @@ system_call:
     pop %ds
     
     cmpl $1, process_en_attente
-    je switch_task_2
+    je switch_task_4
     
     cmp $1,reschedule
-    je switch_task_2
+    je switch_task_4
     sti
     iret
 
@@ -297,6 +326,9 @@ system_call:
     jmp 2b
 
 asm_invalid_opcode:
+
+    #; TODO : eviter le kernel panic, et virer le process fautif
+
     push %ss
     push %esp
     movl %eax,saveax
@@ -312,6 +344,7 @@ asm_invalid_opcode:
     call Invalid_Opcode
 
 clavier:
+    cli
     push %eax
     movl %cr3,%eax
     movl %eax,savecr3
@@ -325,9 +358,12 @@ clavier:
     call do_clavier
    
     POPALL
+
+    sti
     iret
 
 seg_fault:
+    cli
     movl %eax,saveax
     movl (%esp),%eax
     movl %eax,savebx
@@ -361,7 +397,7 @@ seg_fault:
     call do_seg_fault
     popl %eax
     popl %eax
-    jmp switch_task_2
+    jmp switch_task_4
 
 system_calls:
 

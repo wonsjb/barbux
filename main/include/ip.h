@@ -26,8 +26,9 @@ unsigned int get_ip_str(char * ip);
 
 struct paquet_ip
 {
-    unsigned version:4;
+    // grr, gcc inverse les 2 premiers champs
     unsigned lg_entete:4;
+    unsigned version:4;
     unsigned char type;
     unsigned short lg_totale;
     unsigned short id;
