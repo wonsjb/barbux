@@ -1,8 +1,9 @@
-/* $Id: string.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: string.h,v 1.3 2006/01/14 15:48:55 barbux Exp $ */
 
 
 #ifndef __BARBUX_STRING_FILE
 #define __BARBUX_STRING_FILE
+#include <btypes.h>
 
 static inline int strcpy(char * a,char * b)
 {
@@ -61,8 +62,8 @@ static inline int strncmp(char * a,char * b,int n)
 
     return 0;
 }
-
-
+void *memcpy(void *dest, const void *src, size_t n);
+/*
 static inline int memcpy(void * dest, void * src, int nb)
 {
     int i;
@@ -72,7 +73,7 @@ static inline int memcpy(void * dest, void * src, int nb)
     }
     return i;
 }
-
+*/
 /* Defined in src/fat12.c */
 void memset(void *dest, char s, int size);
 /* Defined in src/vsprintf.c */

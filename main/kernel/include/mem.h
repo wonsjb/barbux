@@ -1,4 +1,4 @@
-/* $Id: mem.h,v 1.4 2006/01/14 15:16:42 barbux Exp $ */
+/* $Id: mem.h,v 1.5 2006/01/14 15:48:55 barbux Exp $ */
 
 ///////////////
 // Gestion de la mémoire
@@ -32,7 +32,7 @@
  */
 
 #include <types.h>
-
+#include <btypes.h>
 /* fast memset operations for storing bytes, words and dwords */
 void *memset1 (void *, uint8_t, int);
 void *memset2 (void *, uint16_t, int);
