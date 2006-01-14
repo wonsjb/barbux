@@ -5,13 +5,16 @@ OBJECTS=$(patsubst src/%.c, obj/%.o, $(wildcard src/*.c))
 LIB=bcurses.a
 
 .PHONY: all
-all: ${OBJECTS}
+all: obj ${OBJECTS}
 	@echo "	[AR]	${LIB}"
 	@ar r ${LIB} ${OBJECTS} 
 
 obj/%.o: src/%.c
 	@echo "	[CC]	$*.o"
 	@${CC} ${CFLAGS} ${INCLUDE} -c src/$*.c -o obj/$*.o
+
+obj:
+	mkdir obj
 
 .PHONY: clean
 clean:

@@ -1,4 +1,4 @@
-# $Id: vars.mk,v 1.2 2004/07/17 21:51:01 rmp91 Exp $
+# $Id: vars.mk,v 1.3 2006/01/14 16:04:06 rmp91 Exp $
 
 include ${TOPDIR}/../mk/flags.mk
 
@@ -9,5 +9,5 @@ all: subdirs ${TARGET}
 subdirs: ${SUBDIRS}
 
 ${SUBDIRS}:
-	@make -C $@
+	@${MAKE} -C $@
 

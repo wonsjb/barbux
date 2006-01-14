@@ -1,12 +1,15 @@
 FLAGS = -O2 -W -fno-builtin -nostdinc
 
 
-all: obj/console.o obj/file.o obj/mem.o obj/misc.o obj/process.o obj/syst.o obj/string.o obj/vsprintf.o obj/malloc.o obj/fichier.o obj/net.o obj/error.o obj/stdlib.o libbbz2
+all: obj obj/console.o obj/file.o obj/mem.o obj/misc.o obj/process.o obj/syst.o obj/string.o obj/vsprintf.o obj/malloc.o obj/fichier.o obj/net.o obj/error.o obj/stdlib.o libbbz2
 	ar r obj/LibB.a obj/*.o
 #	ranlib obj/LibB.a
 
 libbbz2:
-	make -C src/bz2 
+	${MAKE} -C src/bz2 
+
+obj:
+	mkdir obj
 
 obj/console.o: src/console.c
 	gcc -c src/console.c -o obj/console.o -Iinclude/ ${FLAGS}
