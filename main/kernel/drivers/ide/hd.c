@@ -1,4 +1,4 @@
-/* $Id: hd.c,v 1.2 2004/07/15 16:06:01 rmp91 Exp $ */
+/* $Id: hd.c,v 1.3 2006/01/14 15:16:42 barbux Exp $ */
 
 /*
  * Copyright (C) 2000, Thomas Petazzoni <thomas.petazzoni@enix.org>
@@ -254,7 +254,7 @@ static int _ide_init_controller(ide_controller_t *ctrl)
  * @param len The length of the conversion (destination string must be
  *            long enough)
  */
-static void _ide_convert_to_ascii(char *dst, char *src, int len)
+static void _ide_convert_to_ascii(char *dst, unsigned char *src, int len)
 {
   int i;
   

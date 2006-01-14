@@ -1,4 +1,4 @@
-/* $Id: udp.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: udp.c,v 1.3 2006/01/14 15:16:42 barbux Exp $ */
 
 #include <ip.h>
 #include <process.h>
@@ -233,7 +233,7 @@ int read_udp(char * dest, int nb, struct fichier * fich)
     
 
     i=MIN(nb,sizeof(struct paquet_udp) - 4 + paquet->taille);
-    buf = (unsigned char *) paquet;
+    buf = (char *) paquet;
     pos=0;
     
     while(i>0)

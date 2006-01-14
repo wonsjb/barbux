@@ -1,4 +1,4 @@
-/* $Id: interrupt.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: interrupt.c,v 1.3 2006/01/14 15:16:42 barbux Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -85,7 +85,8 @@ struct locate_idt
 
 void * getpile(int sexe)
 {
-    return (&sexe);
+	void * aPile = &sexe ;
+    return aPile;
 }
 
 

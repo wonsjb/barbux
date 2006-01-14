@@ -1,4 +1,4 @@
-/* $Id: mem.h,v 1.3 2004/07/17 21:51:00 rmp91 Exp $ */
+/* $Id: mem.h,v 1.4 2006/01/14 15:16:42 barbux Exp $ */
 
 ///////////////
 // Gestion de la mémoire
@@ -91,6 +91,7 @@ struct realdata {
 
 extern struct mem_info minfo;
 
+void *memcpy(void *dest, const void *src, size_t n);
 
 /* Copy e820 MAP to a safe place */ 
 void e820_map_init (void);

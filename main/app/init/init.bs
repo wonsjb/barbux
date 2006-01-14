@@ -2,11 +2,19 @@ begin
 
 section network
 {
+#    subsection eth0
+#    {
+#	ip=10.0.0.2;
+#	gw=10.0.0.1;
+#	mask=0.255.255.255;
+#	module = ne2k;
+#	id = 0;
+#    }
     subsection eth0
     {
-	ip=10.0.0.2;
-	gw=10.0.0.1;
-	mask=0.255.255.255;
+	ip=192.168.16.11;
+	gw=192.168.16.8;
+	mask=0.0.0.255;
 	module = ne2k;
 	id = 0;
     }

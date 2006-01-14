@@ -113,7 +113,7 @@ typedef struct ide_device_info
   unsigned short reserved6;                /* 127 */
   unsigned short security;                 /* 128 */
   unsigned short reserved7[127];
-} ide_device_info_t __attribute__((packed));
+} __attribute__((packed)) ide_device_info_t;
 
 
 #define IDE_MAX_CTRL             2

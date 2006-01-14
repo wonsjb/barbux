@@ -1,4 +1,4 @@
-/* $Id: ne2k.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: ne2k.c,v 1.3 2006/01/14 15:16:42 barbux Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -120,24 +120,24 @@ static void NS8390_trigger_send(long e8390_base, unsigned int length,int start_p
 
 /* Hard reset the card.  This used to pause for the same period that a
    8390 reset command required, but that shouldn't be necessary. */
-void ne2k_pci_reset_8390()
+void ne2k_pci_reset_8390(long base)
 {
         unsigned long reset_start_time = jiffies;
 
         printk("net0: Resetting the 8390 t=%ld...\n", jiffies);
 
-        outb(inb(NE_BASE + NE_RESET), NE_BASE + NE_RESET);
+        outb(inb(base + NE_RESET), NE_BASE + NE_RESET);
 
 //        ei_status.txing = 0;
 //        ei_status.dmaing = 0;
 
         /* This check _should_not_ be necessary, omit eventually. */
-        while ((inb(NE_BASE+EN0_ISR) & ENISR_RESET) == 0)
+        while ((inb(base+EN0_ISR) & ENISR_RESET) == 0)
                 if (jiffies - reset_start_time > 2) {
                         printk("%s: ne2k_pci_reset_8390() did not complete.\n","net0 *");
                         break;
                 }
-        outb(ENISR_RESET, NE_BASE + EN0_ISR);   /* Ack intr. */
+        outb(ENISR_RESET, base + EN0_ISR);   /* Ack intr. */
 }
 short SA_prom[32];
 unsigned char mac[6];
@@ -264,7 +264,7 @@ void init_ne2k(struct eth_dev * dev)
 	dev->write = ne2k_pci_block_output;
 
 	// vil hack, on doit envoyer un paquet vers la carte avant que les interruption marchent
-	ne2k_pci_block_output(dev,42,"ceci est un paquet débile contenant au moins 42 octets");
+	ne2k_pci_block_output(dev,42,(unsigned char *) "ceci est un paquet débile contenant au moins 42 octets");
 	
 	printk("Carte Ne2k initialisée\nAdresse mac : %x:%x:%x:%x:%x:%x\n",
 		((int) mac[0])&0xff,((int) mac[1])&0xff,((int) mac[2])&0xff,
@@ -347,7 +347,7 @@ static int ne2k_pci_block_output(struct eth_dev * dev, int count,const unsigned 
         outb(start_page, nic_base + EN0_RSARHI);
         outb(E8390_RWRITE+E8390_START, nic_base + NE_CMD);
 	//        if (ei_status.ne2k_flags & ONLY_16BIT_IO) {
-                outsw(NE_BASE + NE_DATAPORT, buf, count>>1);
+                outsw(nic_base + NE_DATAPORT, buf, count>>1);
 /*        } else {
                 outsl(NE_BASE + NE_DATAPORT, buf, count>>2);
                 if (count & 3) {
@@ -405,7 +405,7 @@ static void NS8390_trigger_send(long e8390_base, unsigned int length,int start_p
 //	outb(0x1e, e8390_base + NE_CMD); //devrais envoyer le paquet ....
 }
 
-static void ne2k_pci_block_input(struct eth_dev * dev,int count,char * buf, int ring_offset)
+static void ne2k_pci_block_input(struct eth_dev * dev,int count,unsigned char * buf, int ring_offset)
 {
         long nic_base = dev->iobase;
 	if(count==0) return;

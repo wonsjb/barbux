@@ -9,6 +9,8 @@
 /* Linux                  */
 /**************************/
 
+#include <size_t.h>
+
 /* Ce fichier d'en tête gère les appels systèmes relatifs à la gestion de la mémoire */
 
 // Alloue une page mémoire
@@ -20,8 +22,8 @@ int getmemalloc(); // Mémoire allouée
 
 int page_free(void * dest); // Libère la page correspondante
 
-void * malloc(int size);
+void * malloc(size_t size);
 
 void free(void * p);
 
-void * realloc(void * p, int size);
+void * realloc(void * p, size_t size);

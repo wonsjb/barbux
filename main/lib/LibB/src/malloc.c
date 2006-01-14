@@ -14,7 +14,7 @@ typedef struct memheader
 } memheader;
 
 
-void * malloc(int size)
+void * malloc(size_t size)
 {  // D'abord, on va chercher la prochaine zone allocable
   // Dans le doute, on demande une page en START_ADDR
   int result;
@@ -301,7 +301,7 @@ void free(void * p)
 
 #define MIN(a,b) (a<b)?a:b
 
-void * realloc(void * ptr, int taille)
+void * realloc(void * ptr, size_t taille)
 {
     void * p;
     int min;

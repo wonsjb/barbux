@@ -1,7 +1,7 @@
 #ifndef __FICHIER_H
 #define __FICHIER_H
 
-typedef int size_t;
+#include <size_t.h>
 
 typedef struct
 {

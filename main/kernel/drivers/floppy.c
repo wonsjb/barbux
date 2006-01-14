@@ -1,4 +1,4 @@
-/* $Id: floppy.c,v 1.2 2004/07/15 16:06:01 rmp91 Exp $ */
+/* $Id: floppy.c,v 1.3 2006/01/14 15:16:42 barbux Exp $ */
 
 #include <floppy.h>
 #include <io.h>
@@ -398,7 +398,7 @@ int floppy_read(char * dest,int nb,struct fichier * fich)
     while(nnb>0)
     {
 	mutex_lock(fd->mutex);
-	fdc_rw(pos,dest+i,TRUE,fich->owner,fd);
+	fdc_rw(pos,(unsigned  char*) dest+i,TRUE,fich->owner,fd);
 	mutex_unlock(fd->mutex);
 	pos++;
 	if(param==0) nnb-=0x200; else nnb--;
@@ -428,7 +428,7 @@ int floppy_write(char * dest,int nb,struct fichier * fich)
     while(nnb>0)
     {
 	mutex_lock(fd->mutex);
-	fdc_rw(pos,dest+i,FALSE,fich->owner,fd);
+	fdc_rw(pos,(unsigned char *) dest+i,FALSE,fich->owner,fd);
 	mutex_unlock(fd->mutex);
 	pos++;
 	if(param==0) nnb-=0x200; else nnb--;
@@ -764,7 +764,7 @@ int read_floppy(char * buff,int sector,int nb)
 {
     int i;
     //DrvGeom geometry;
-    for(i=0;i<nb;i++) read_block(sector+i,buff+512*i,&device1);
+    for(i=0;i<nb;i++) read_block(sector+i,(BYTE*) buff+512*i,&device1);
     motoroff();
     outb_p(0x0c,FDC_DOR);  /* turn off floppy motor */
     motor = FALSE;
@@ -776,7 +776,7 @@ int write_floppy(char * buff,int sector,int nb)
 {
     int i;
     //DrvGeom geometry;
-    for(i=0;i<nb;i++) write_block(sector+i,buff+512*i,&device1);
+    for(i=0;i<nb;i++) write_block(sector+i,(BYTE*) buff+512*i,&device1);
     motoroff();
     outb_p(0x0c,FDC_DOR);  /* turn off floppy motor */
     motor = FALSE;

@@ -1,4 +1,4 @@
-/* $Id: netcore.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: netcore.c,v 1.3 2006/01/14 15:16:42 barbux Exp $ */
 
 #include <ip.h>
 #include <net.h>
@@ -123,8 +123,8 @@ int init_net()
 	goto noarp;
 	}
     
-    device_ne2k.iobase = 0x280;
-    device_ne2k.irq = 9;
+    device_ne2k.iobase = 0x220;
+    device_ne2k.irq = 5;
     init_ne2k(&device_ne2k);
   
 

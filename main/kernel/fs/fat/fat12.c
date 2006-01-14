@@ -1,4 +1,4 @@
-/* $Id: fat12.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: fat12.c,v 1.3 2006/01/14 15:16:42 barbux Exp $ */
 
 #include <fat12.h>
 #include <stdio.h>
@@ -418,13 +418,13 @@ void closef(Vortex ** nf)
 /*****************************************/
 void LoadSecteur(Vortex * f, int num)
 {
-  read_floppy(f->secteur,num,1);
+  read_floppy((char*) f->secteur,num,1);
   f->CurSecteur = num;
 }
 
 void SaveSecteur(Vortex * f, int num)
 {
-  write_floppy(f->secteur, num, 1);
+  write_floppy((char*) f->secteur, num, 1);
   f->Dirty = 0;
 }
 
@@ -440,7 +440,7 @@ void LoadFat(int num)
   // temporaire en variable globale (sous la barre des 1 mega)
   for(i = depart; i < depart + 9; i++)
     {
-      read_floppy(secteur,i,1);
+      read_floppy((char*) secteur,i,1);
       memcopy((Fat+(i-depart)*512), secteur, 512*sizeof(char));
     }
 }
@@ -448,7 +448,7 @@ int IsFat12()
 {
   char type[8];
   // Puis on lit le premier secteur
-  read_floppy(secteur,0,1);
+  read_floppy((char*) secteur,0,1);
   // Et on regarde si c'est bien de la fat12
   memcopy(type, &secteur[0x36], 8*sizeof(char));
   if(strncomp(type, "FAT12   ", 8))
@@ -558,7 +558,7 @@ int ProcessEntry(unsigned char * entry, fichier12 * f12)
 	      f12->ext[0] = '\0';
 	    }
 	  // Puis copie du nom
-	  CopieNom(&entry[0], &f12->nom[n]);
+	  CopieNom((char*) &entry[0], &f12->nom[n]);
 	  return 0;
 	}
       else
