@@ -1,4 +1,4 @@
-/* $Id: mem.h,v 1.5 2006/01/14 15:48:55 barbux Exp $ */
+/* $Id: mem.h,v 1.6 2006/01/14 16:03:30 rmp91 Exp $ */
 
 ///////////////
 // Gestion de la mémoire
@@ -23,7 +23,7 @@
 #define PAGE_SIZE_LOG		12
 #define PAGE_MASK		0xfffff000
 
-#define ADDR_PAGE_ROUNDUP(x)  (((((uint32_t) x) / PAGE_SIZE) + 1) * PAGE_SIZE)
+
 
 #ifndef __ASSEMBLY__
 
@@ -31,8 +31,10 @@
  * Manualy done for the moment
  */
 
-#include <types.h>
 #include <btypes.h>
+
+#define ADDR_PAGE_ROUNDUP(x)  (((((uint32_t) x) / PAGE_SIZE) + 1) * PAGE_SIZE)
+
 /* fast memset operations for storing bytes, words and dwords */
 void *memset1 (void *, uint8_t, int);
 void *memset2 (void *, uint16_t, int);

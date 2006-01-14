@@ -1,4 +1,4 @@
-/* $Id: rbmap.h,v 1.1 2004/07/17 21:51:00 rmp91 Exp $ */
+/* $Id: rbmap.h,v 1.2 2006/01/14 16:03:30 rmp91 Exp $ */
 
 /* RAM BitMAP */
 
@@ -12,7 +12,7 @@
  * Manualy done for the moment
  */
 
-#include <types.h>
+#include <asm/types.h>
 
 typedef uint8_t rbmap_t;
 

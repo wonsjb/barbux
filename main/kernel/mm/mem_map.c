@@ -1,4 +1,4 @@
-/* $Id: mem_map.c,v 1.1 2004/07/17 21:51:01 rmp91 Exp $
+/* $Id: mem_map.c,v 1.2 2006/01/14 16:03:30 rmp91 Exp $
  *
  * Physical memory manager. Keep track of allocated & free physical pages.
  *
@@ -6,7 +6,7 @@
 
 #ifdef MM_NG
 
-#include <types.h>
+#include <btypes.h>
 #include <list.h>
 #include <mem.h>
 #include <mm.h>

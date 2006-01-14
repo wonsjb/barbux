@@ -1,10 +1,10 @@
-/* $Id: interrupt.c,v 1.3 2006/01/14 15:16:42 barbux Exp $ */
+/* $Id: interrupt.c,v 1.4 2006/01/14 16:03:30 rmp91 Exp $ */
 
 #include <process.h>
 #include <io.h>
 #include <console.h>
 #include <mem.h>
-#include <types.h>
+#include <btypes.h>
 #include <paging.h>
 
 #define _set_gate(gate_addr,type,dpl,addr) \

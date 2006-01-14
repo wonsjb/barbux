@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.17 2004/07/12 08:26:14 rmp91 Exp $
+# $Id: Makefile,v 1.18 2006/01/14 16:03:30 rmp91 Exp $
 
 SUBDIRS=lib app kernel
 
@@ -9,7 +9,7 @@ all: bochs
 subdirs: ${SUBDIRS}
 
 ${SUBDIRS}:
-	make -C $@
+	${MAKE} -C $@
 
 barbux: subdirs
 	cp -f utils/d7 tmp/d7

@@ -1,8 +1,10 @@
-/* $Id: btypes.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: btypes.h,v 1.3 2006/01/14 16:03:30 rmp91 Exp $ */
 
 
 #ifndef BTYPES_H
 #define BTYPES_H
+
+#include <asm/types.h>
 
 typedef unsigned char byte;
 typedef unsigned char uchar;

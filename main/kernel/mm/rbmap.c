@@ -1,10 +1,10 @@
-/* $Id: rbmap.c,v 1.4 2006/01/14 15:16:42 barbux Exp $
+/* $Id: rbmap.c,v 1.5 2006/01/14 16:03:30 rmp91 Exp $
  *
  * RAM BitMAP implementation
  *
  */
  
-#include <types.h>
+#include <btypes.h>
 #include <mem.h>
 #include <rbmap.h>
 #include <process.h>

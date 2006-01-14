@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
+/* $Id: main.c,v 1.4 2006/01/14 16:03:30 rmp91 Exp $ */
 
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
@@ -20,7 +20,7 @@
 #include <vsprintf.h>
 #include <string.h>
 #include <debug.h>
-#include <types.h>
+#include <btypes.h>
 #include <cpuid.h>
 #include <paging.h>
 

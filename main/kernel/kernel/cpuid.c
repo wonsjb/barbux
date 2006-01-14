@@ -1,4 +1,4 @@
-/* $Id: cpuid.c,v 1.2 2004/07/17 21:51:01 rmp91 Exp $
+/* $Id: cpuid.c,v 1.3 2006/01/14 16:03:30 rmp91 Exp $
  *
  * CPU Identification routines
  * 
@@ -6,7 +6,7 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <types.h>
+#include <btypes.h>
 #include <barbux.h>
 #include <cpuid.h>
 

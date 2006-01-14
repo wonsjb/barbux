@@ -16,4 +16,4 @@ main.o: main.c
 
 
 clean:
-	rm main mainbin *.o -f
+	rm -f main mainbin *.o 

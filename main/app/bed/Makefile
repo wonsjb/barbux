@@ -38,7 +38,7 @@ clean:
 tar:
 	@mkdir -p ${TMP_DIR}/${EXEC}
 	@cp * ${TMP_DIR}/${EXEC} 2>/dev/null || true
-	@make -C ${TMP_DIR}/${EXEC} clean 1>/dev/null
+	@${MAKE} -C ${TMP_DIR}/${EXEC} clean 1>/dev/null
 	@tar --totals -c -C ${TMP_DIR} -f ${TAR_BASE}.tar ${EXEC}
 	@rm ${TMP_DIR} -rf
 
@@ -46,7 +46,7 @@ tar:
 tarbz2:
 	@mkdir -p ${TMP_DIR}/${EXEC}
 	@cp * ${TMP_DIR}/${EXEC} 2>/dev/null || true
-	@make -C ${TMP_DIR}/${EXEC} clean 1>/dev/null
+	@${MAKE} -C ${TMP_DIR}/${EXEC} clean 1>/dev/null
 	@tar --totals -cj -C ${TMP_DIR} -f ${TAR_BASE}.tar.bz2 ${EXEC}
 	@rm ${TMP_DIR} -rf
 
@@ -54,7 +54,7 @@ tarbz2:
 targz:
 	@mkdir -p ${TMP_DIR}/${EXEC}
 	@cp * ${TMP_DIR}/${EXEC} 2>/dev/null || true
-	@make -C ${TMP_DIR}/${EXEC} clean 1>/dev/null
+	@${MAKE} -C ${TMP_DIR}/${EXEC} clean 1>/dev/null
 	@tar --totals -cz -C ${TMP_DIR} -f ${TAR_BASE}.tar.gz ${EXEC}
 	@rm ${TMP_DIR} -rf
 

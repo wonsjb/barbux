@@ -1,31 +1,31 @@
-all:
-	make -C bed
-	make -C colors
-	make -C compteur
-	make -C pagetest
-	make -C testjb
-	make -C ping
-	make -C calc
-	make -C init
-	make -C loadkeys
-	make -C loadkeys2
-	make -C e2info
-	make -C fdisk
-	make -C shell
+l:
+	${MAKE} -C bed
+	${MAKE} -C colors
+	${MAKE} -C compteur
+	${MAKE} -C pagetest
+	${MAKE} -C testjb
+	${MAKE} -C ping
+	${MAKE} -C calc
+	${MAKE} -C init
+	${MAKE} -C loadkeys
+	${MAKE} -C loadkeys2
+	${MAKE} -C e2info
+	${MAKE} -C fdisk
+	${MAKE} -C shell
 			
 
 clean:
-	make -C bed clean
-	make -C colors clean
-	make -C compteur clean
-	make -C pagetest clean
-	make -C testjb clean
-	make -C ping clean
-	make -C calc clean
-	make -C init clean
-	make -C loadkeys clean
-	make -C loadkeys2 clean
-	make -C e2info clean
-	make -C fdisk clean
-	make -C shell clean
+	${MAKE} -C bed clean
+	${MAKE} -C colors clean
+	${MAKE} -C compteur clean
+	${MAKE} -C pagetest clean
+	${MAKE} -C testjb clean
+	${MAKE} -C ping clean
+	${MAKE} -C calc clean
+	${MAKE} -C init clean
+	${MAKE} -C loadkeys clean
+	${MAKE} -C loadkeys2 clean
+	${MAKE} -C e2info clean
+	${MAKE} -C fdisk clean
+	${MAKE} -C shell clean
 	rm -f calcbin compteurbin fdiskbin e2infobin loadkeys2bin loadkeysbin mainbin pingbin testjbin testpag

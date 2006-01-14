@@ -1,11 +1,11 @@
-/* $Id: kalloc.c,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
+/* $Id: kalloc.c,v 1.4 2006/01/14 16:03:30 rmp91 Exp $ */
 
 #include <kalloc.h>
 #include <mem.h>
 #include <mutex.h>
 #include <fichier.h>
 #include <console.h>
-#include <types.h>
+#include <btypes.h>
 #include <paging.h>
 #include <process.h>
 #include <stdio.h>

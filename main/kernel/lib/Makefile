@@ -1,9 +1,9 @@
-# $Id: Makefile,v 1.2 2006/01/14 15:16:42 barbux Exp $
+# $Id: Makefile,v 1.3 2006/01/14 16:03:30 rmp91 Exp $
 
 TOPDIR=..
 TARGET=lib.a
 SUBDIRS=libbz2
-OBJECTS=file.o memset.S.o mutex.o vsprintf.o vartab.o memcpy.o
+OBJECTS=file.o memset.S.o mutex.o vsprintf.o memcpy.o
 OBJECTS+=$(foreach module,${SUBDIRS},${module}/${module}.a)
 
 include ${TOPDIR}/../mk/kern.vars.mk

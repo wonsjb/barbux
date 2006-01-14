@@ -16,7 +16,7 @@ main.o: main.c
 
 
 clean:
-	rm init.tab.c init.tab.h lex.yy.c main initbin *.o ../initbin -f
+	rm -rf init.tab.c init.tab.h lex.yy.c main initbin *.o ../initbin
 
 init.tab.c init.tab.h: init.y
 	bison -d init.y

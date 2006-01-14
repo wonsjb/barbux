@@ -16,7 +16,7 @@ main.o: main.c
 
 
 clean:
-	rm calc.tab.c calc.tab.h lex.yy.c main calcbin *.o -rf
+	rm -rf calc.tab.c calc.tab.h lex.yy.c main calcbin *.o
 
 calc.tab.c calc.tab.h: calc.y
 	bison -d calc.y

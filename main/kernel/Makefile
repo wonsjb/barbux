@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.2 2004/07/15 16:06:00 rmp91 Exp $
+# $Id: Makefile,v 1.3 2006/01/14 16:03:30 rmp91 Exp $
 
 TOPDIR=.
 TARGET=vmbarbux
@@ -38,7 +38,7 @@ ${KERNEL_ELF}: modules
 modules: ${MODULES}
 
 ${MODULES}:
-	make -C $@
+	${MAKE} -C $@
 
 
 CLEAN_MODULES=$(addsuffix _clean_,${MODULES})
