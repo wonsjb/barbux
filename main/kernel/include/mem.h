@@ -1,4 +1,4 @@
-/* $Id: mem.h,v 1.6 2006/01/14 16:03:30 rmp91 Exp $ */
+/* $Id: mem.h,v 1.7 2006/07/25 16:42:59 rmp91 Exp $ */
 
 ///////////////
 // Gestion de la mémoire
@@ -23,7 +23,10 @@
 #define PAGE_SIZE_LOG		12
 #define PAGE_MASK		0xfffff000
 
+#define	LOWMEM_DFL_SZ		0x9f000
+#define LOWMEM_MAX_SZ		0xa0000
 
+#define HIGHMEM_START		0x100000
 
 #ifndef __ASSEMBLY__
 
@@ -85,7 +88,7 @@ struct mem_info {
 struct realdata {
 	int n_e820_entries;
 	struct e820_entry e820[MAX_E820_ENTRIES];
-	uint32_t e801_low_sz;
+	uint32_t e801_low_sz;	/* Not really lowmem, but size between 1MB and 16MB */
 	uint32_t e801_high_sz;
 	uint32_t old_low_sz;
 	uint32_t old_high_sz;
