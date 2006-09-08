@@ -1,0 +1,5 @@
+#ifndef __ISO646_BARBUX_LIBC_HEADER_
+#define __ISO646_BARBUX_LIBC_HEADER_
+
+
+#endif

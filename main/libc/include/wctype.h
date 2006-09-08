@@ -1,0 +1,5 @@
+#ifndef __WCTYPE_BARBUX_LIBC_HEADER_
+#define __WCTYPE_BARBUX_LIBC_HEADER_
+
+
+#endif

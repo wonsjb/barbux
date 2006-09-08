@@ -1,0 +1,5 @@
+#ifndef __STDBOOL_BARBUX_LIBC_HEADER_
+#define __STDBOOL_BARBUX_LIBC_HEADER_
+
+
+#endif
