@@ -48,5 +48,5 @@ int putw(int w, FILE *stream);
 char *tempnam(const char *dir, const char *pfx);
 size_t fwrite(const void *ptr, size_t size, size_t nmemb, FILE *stream);
 FILE *tmpfile (void);
-
+int mkfifo(const char *pathname, mode_t mode);
 #endif
