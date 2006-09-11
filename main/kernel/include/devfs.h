@@ -1,26 +1,17 @@
-/* $Id: devfs.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: devfs.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
 
 
 #ifndef __BARBUX_DEVFS_HEADER_FILE
 #define __BARBUX_DEVFS_HEADER_FILE
 
-#include<vfs.h>
+struct char_dev;
+struct block_dev;
 
-struct devfs_file
-{
-    char * name;
-    int (*open)(int param,struct process * p,int type);
-    int count;
-    int param;
-    
+int devfs_register_char(const char * name, struct char_dev * device);
+int devfs_register_block(const char * name, struct block_dev * device);
+int devfs_unregister(const char * name);
 
-    struct devfs_file * next;
-};
-
-int devfs_mount(struct vfs_rep * vfs);
-int devfs_register(char * name, int (*open)(int param,struct process * p,int type),int param);
-int devfs_unregister(char * name);
-int devfs_open(struct process * p,char * name,int type,struct vfs_rep * vfs);
-
+struct char_dev * devfs_get_char(const char * name);
+struct block_dev * devfs_get_block(const char * name);
 
 #endif

@@ -1,4 +1,4 @@
-/* $Id: net.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: net.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
 
 
 #ifndef __NET_H
@@ -14,6 +14,12 @@ struct adresse_mac
     unsigned char a5;
 };
 
+typedef struct network_dev
+{
+	int iobase;
+	int irq;
+	struct adresse_mac mac;
+} network_dev_t;
 
 struct eth_dev
 {
@@ -41,5 +47,20 @@ int init_net();
 struct eth_dev * get_eth_by_name(char * name, int id);
 unsigned char * get_net_buffer();
 
+struct network_driver
+{
+    const char * name;
+    int (*init)(struct network_driver*);
+    int (*close)(struct network_driver*);
+    network_dev_t (*get_device)(const char * param);
+    struct network_driver * next;
+};
+
+void init_all_network_drivers();
+struct network_driver * get_first_network_driver();
+struct network_driver * get_next_network_driver(struct network_driver *);
+struct network_driver * get_network_driver_by_name(const char * name);
+
+#define __driver_net __attribute__ ((used,__section__(".driver.net")))
 
 #endif

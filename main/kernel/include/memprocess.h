@@ -1,4 +1,4 @@
-/* $Id: memprocess.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: memprocess.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
 
 
 // MemProcess.h
@@ -34,17 +34,18 @@ typedef struct MemProc
   } Out;
 } MemProc;
 
+struct process;
 
 // Cette fonction prend une structure MemProc en paramètre. Elle créé les zones mémoires demandées dans In, et les mappe dans
 // l'espace kernel aux adresses indiquées dans Out. Ainsi, le kernel peut copier le code, les données et la pile.
-int CreateMemProcess(MemProc * memProc);
+int create_mem_process(MemProc * memProc, struct process * proc);
 
 // 0 -> Tout va bien
 // < 0 -> Certaines pages n'ont pas été libérées
-int NettoieKernel(MemProc * memProc);
+int kernel_clean(MemProc * memProc);
 
 // Cette fonction supprime les entrées mémoire d'un process, et libère toutes les ressources mémoires utilisées (Oui, c'est bien!)
-int FreeMemProcess(unsigned long cr3, unsigned int meminfo);
+int free_mem_process(unsigned long cr3, unsigned int meminfo);
 
 
 

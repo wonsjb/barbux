@@ -1,4 +1,4 @@
-/* $Id: ext2fs.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: ext2fs.c,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
 
 #include <devfs.h>
 #include <ext2fs.h>
@@ -13,7 +13,6 @@
 
 int ext2_mount(struct vfs_rep * vfs)
 {
-    vfs->open = devfs_open;
 
     return 0;
 }

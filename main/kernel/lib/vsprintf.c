@@ -1,4 +1,4 @@
-/* $Id: vsprintf.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: vsprintf.c,v 1.3 2006/09/11 18:06:24 barbux Exp $ */
 
 /* vsprintf.c -- Lars Wirzenius & Linus Torvalds. */
 /*
@@ -6,7 +6,7 @@
  */
 
 #include <bstdarg.h>
-//#include <string.h>
+#include <string.h>
 
 /* we use this so that we can do without the ctype library */
 #define is_digit(c)	((c) >= '0' && (c) <= '9')
@@ -63,12 +63,7 @@ typedef char* va_list;
         *((TYPE *) (VAR - __va_rounded_size (TYPE))))
   */  
 
-int strlen(const char* a)
-{
-    int i=0;
-    while(a[i]!=0) i++;
-    return i;
-}
+
     
 static char * number(char * str, int num, int base, int size, int precision
 	,int type)

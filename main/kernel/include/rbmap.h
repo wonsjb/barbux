@@ -1,4 +1,4 @@
-/* $Id: rbmap.h,v 1.2 2006/01/14 16:03:30 rmp91 Exp $ */
+/* $Id: rbmap.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
 
 /* RAM BitMAP */
 
@@ -6,11 +6,6 @@
 #define _RBMAP_H_
 
 #ifndef MM_NG
-
-
-/* XXX: C sources using this header must also include types.h
- * Manualy done for the moment
- */
 
 #include <asm/types.h>
 
@@ -22,9 +17,11 @@ typedef uint8_t rbmap_t;
 #define RAM_BITMAP_PAGES_PER_ENTRY	(RAM_BITMAP_ENTRY_SIZE / sizeof (rbmap_t))
 #define RAM_BITMAP_IDX_ENTRIES		(MAX_PAGES / RAM_BITMAP_PAGES_PER_ENTRY)
 /* Static entry 0 */
-#define RAM_BITMAP_ENTRY_0		0x4000
+extern char ram_bitmap_entry0_addr[];
+extern char dynam_ram_offset_addr[];
+#define RAM_BITMAP_ENTRY_0		ram_bitmap_entry0_addr
 /* Offset of dynamic ram, after the first meg for the moment */
-#define DYNAMIC_RAM_OFFSET		0x100000
+#define DYNAMIC_RAM_OFFSET		dynam_ram_offset_addr
 
 /* Initialize the rbmap */
 void rbmap_init (void);

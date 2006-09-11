@@ -1,4 +1,4 @@
-/* $Id: pagination.c,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
+/* $Id: pagination.c,v 1.4 2006/09/11 18:06:24 barbux Exp $ */
 
 ////////////////
 // Pagination
@@ -13,8 +13,11 @@
 #include <vsprintf.h>
 #include <barbux.h>
 #include <cpuid.h>
+#include <multiboot.h>
 
 #ifndef MM_NG
+
+#define CHECK_FLAG(flags,bit) ((flags) & (1 << (bit)))
 
 void (*flush_tlb) (void *page);
 
@@ -672,11 +675,11 @@ void paging_init (void)
 		PG_TABLE_RW | PG_TABLE_PRESENT,
 		KERNEL_ID_PAGES);
 
-	pg_dir[0] = (pg_entry_t *) (KERNEL_PG_TABLE0 | PG_DIR_RW | PG_DIR_PRESENT);
+	pg_dir[0] = (pg_entry_t *) ((unsigned int)KERNEL_PG_TABLE0 | PG_DIR_RW | PG_DIR_PRESENT);
 
 	/* Page Mapping cache */
 	memset4 ((void *) KERNEL_PG_MAP_CACHE, PG_TABLE_ALLOC, PG_TABLE_ENTRIES);
-	pg_dir[PG_MAP_CACHE_DIR] = (pg_entry_t *) (KERNEL_PG_MAP_CACHE | PG_DIR_RW | PG_DIR_PRESENT);
+	pg_dir[PG_MAP_CACHE_DIR] = (pg_entry_t *) ((unsigned int)KERNEL_PG_MAP_CACHE | PG_DIR_RW | PG_DIR_PRESENT);
 	page_map_cache = (pg_entry_t *) KERNEL_PG_MAP_CACHE;
 }
 
@@ -688,16 +691,16 @@ void mm_init (void)
 		flush_tlb = (void (*) (void *)) flush_all_tlb;
 }
 
-void Pagination()
+void Pagination(multiboot_info_t * mbi)
 {
-  /* Retreive BIOS given memory info */
-  e820_map_init ();
+    /* Retreive multiboot given memory info */
+    e820_map_init (mbi);
 
-  /* Initialize la table d'occupation de la RAM */
-  rbmap_init ();
+    /* Initialize la table d'occupation de la RAM */
+    rbmap_init ();
 
-  /* Initialize la pagination */
-  paging_init ();
+    /* Initialize la pagination */
+    paging_init ();
 }
 
 #endif

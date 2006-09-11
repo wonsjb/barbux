@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.18 2006/01/14 16:03:30 rmp91 Exp $
+# $Id: Makefile,v 1.19 2006/09/11 18:06:21 barbux Exp $
 
 SUBDIRS=lib app kernel
 
@@ -13,40 +13,40 @@ ${SUBDIRS}:
 
 barbux: subdirs
 	cp -f utils/d7 tmp/d7
-	utils/d7mont kernel/vmbarbux kernel 
-	utils/d7mont app/shell/shellbin shell
-	utils/d7mont app/shell/loginbin login
-	utils/d7mont app/shell/passwd passwd
-	utils/d7mont data
-	utils/d7mont data2
-	utils/d7mont data3
-	utils/d7mont data/test
-	utils/d7mont etc
-	utils/d7mont fille.txt data/fille
-	utils/d7mont app/mainbin color
-	utils/d7mont app/bed/example data2/example
-	utils/d7mont app/bed/fille data2/fille
-	utils/d7mont app/bed/bed bed
-	utils/d7mont app/flag flag
-	utils/d7mont app/testjbin testjb
-	utils/d7mont app/pingbin ping
-	utils/d7mont app/calcbin calc
-	utils/d7mont app/initbin init
-	utils/d7mont app/init/init.bs etc/init.bs
-	utils/d7mont app/loadkeysbin loadkeys
-	utils/d7mont app/loadkeys2bin keys
-	utils/d7mont app/keymaps/qwerty qwerty
-	utils/d7mont app/keymaps/azerty azerty
-	utils/d7mont app/keymaps/latin1.fr latin1.fr
-	utils/d7mont app/keymaps/latin1.us latin1.us
-	utils/d7mont app/compteurbin compteur
-	utils/d7mont app/compteurbin data/test/compteur
-	utils/d7mont app/e2infobin e2info
-	utils/d7mont app/fdiskbin fdisk
-	utils/bootcpy kernel/boot/boot tmp/d7
+	mcopy -i tmp/d7 kernel/vmbarbux ::kernel 
+	mcopy -i tmp/d7 app/shell/shellbin ::shell
+	mcopy -i tmp/d7 app/shell/loginbin ::login
+	mcopy -i tmp/d7 app/shell/passwd ::passwd
+	mmd -i tmp/d7 ::data
+	mmd -i tmp/d7 ::data2
+	mmd -i tmp/d7 ::data3
+	mmd -i tmp/d7 ::data/test
+	mmd -i tmp/d7 ::etc
+	mcopy -i tmp/d7 fille.txt ::data/fille
+	mcopy -i tmp/d7 app/mainbin ::color
+	mcopy -i tmp/d7 app/bed/example ::data2/example
+	mcopy -i tmp/d7 app/bed/fille ::data2/fille
+	mcopy -i tmp/d7 app/bed/bed ::bed
+	mcopy -i tmp/d7 app/flag ::flag
+	mcopy -i tmp/d7 app/testjbin ::testjb
+	mcopy -i tmp/d7 app/pingbin ::ping
+	mcopy -i tmp/d7 app/calcbin ::calc
+	mcopy -i tmp/d7 app/initbin ::init
+	mcopy -i tmp/d7 app/init/init.bs ::etc/init.bs
+	mcopy -i tmp/d7 app/loadkeysbin ::loadkeys
+	mcopy -i tmp/d7 app/loadkeys2bin ::keys
+	mcopy -i tmp/d7 app/keymaps/qwerty ::qwerty
+	mcopy -i tmp/d7 app/keymaps/azerty ::azerty
+	mcopy -i tmp/d7 app/keymaps/latin1.fr ::latin1.fr
+	mcopy -i tmp/d7 app/keymaps/latin1.us ::latin1.us
+	mcopy -i tmp/d7 app/compteurbin ::compteur
+	mcopy -i tmp/d7 app/compteurbin ::data/test/compteur
+	mcopy -i tmp/d7 app/e2infobin ::e2info
+	mcopy -i tmp/d7 app/fdiskbin ::fdisk
 
 bochs: barbux
 	cp tmp/d7 ~/.bochs/kernelimage.fd0
+	kernel/boot/strap
 	bochs -q 	
 
 CLEANOBJS+=tmp/d7

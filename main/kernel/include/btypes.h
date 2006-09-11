@@ -1,4 +1,4 @@
-/* $Id: btypes.h,v 1.3 2006/01/14 16:03:30 rmp91 Exp $ */
+/* $Id: btypes.h,v 1.4 2006/09/11 18:06:23 barbux Exp $ */
 
 
 #ifndef BTYPES_H
@@ -14,6 +14,7 @@ typedef unsigned int uint;
 
 typedef unsigned int size_t;
 #define _SIZE_T
+typedef int ssize_t;
 
 #ifndef NULL
 #define NULL ( (void*)0 )

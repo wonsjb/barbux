@@ -1,4 +1,4 @@
-/* $Id: arp.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: arp.c,v 1.3 2006/09/11 18:06:22 barbux Exp $ */
 
 #include <ip.h>
 #include <net.h>
@@ -363,10 +363,6 @@ static int wake_from_ip(unsigned int ip)
 
 int init_arp()
 {
-    char * stack;
-    
-    stack = (char*) kalloc(4096*4);
-//    printk("stack:%x, taille:%x\n", stack,kalloc(2));
 //    file_arp = creer_file(ONE_READ,0);
     
 
@@ -379,7 +375,7 @@ int init_arp()
   //  printk("Entrée %d\n",current->pid);
 
 //    memset(stack,0,1024*4);
-    pid_gestion_arp=kernel_thread(gestion_arp,stack+4090*4);
+    pid_gestion_arp=kernel_thread(gestion_arp);
   //  printk("Sortie, %d\n",pid_gestion_arp);
 
     liste_attente = NULL;

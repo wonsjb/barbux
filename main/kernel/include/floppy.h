@@ -1,4 +1,4 @@
-/* $Id: floppy.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: floppy.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
 
 
 #ifndef _FLOPPY_H_
@@ -6,42 +6,12 @@
 
 #include<mutex.h>
 
-/* datatypes */
-/* hardware datatypes */
-typedef unsigned char BYTE;           /* 8-bit byte */
-typedef unsigned short WORD;          /* 16-bit word */
-typedef unsigned long DWORD;          /* 32-bit dword */
-typedef unsigned long ADDR;           /* address that should not be deref'd */
-
-/* integer types */
-typedef unsigned char UINT8;          /* 8-bit unsigned integer */
-typedef signed char INT8;             /* 8-bit signed integer */
-typedef unsigned short UINT16;        /* 16-bit unsigned integer */
-typedef signed short INT16;           /* 16-bit signed integer */
-typedef unsigned long UINT32;         /* 32-bit unsigned integer */
-typedef signed long INT32;            /* 32-bit signed integer */ 
- 
-/* logical datatypes */
-typedef unsigned char CHAR;           /* ISO 8859-1 character */
-typedef unsigned char *STRPTR;        /* C-style NUL-terminated string */
-typedef enum { FALSE=0,TRUE=1 } BOOL; /* boolean value */
-
-/* constants */
-#ifndef NULL
-#define NULL ((void *)0)
-#endif /* NULL */
-
-/* useful macros */
-#define BITFIELD(name,width) unsigned int name : width
-#define HIBYTE(x) ((BYTE)((x) >> 8))
-#define LOBYTE(x) ((BYTE)((x) & 0xff))
-#define ABS(x) ((x) < 0 ? -(x) : (x))    /* NB: multiple evaluations! */
 
 /* drive geometry */
 typedef struct DrvGeom {
-   BYTE heads;
-   BYTE tracks;
-   BYTE spt;     /* sectors per track */
+   unsigned char heads;
+   unsigned char tracks;
+   unsigned char spt;     /* sectors per track */
 } DrvGeom;
 
 /* drive geometries */
@@ -88,46 +58,26 @@ struct floppydev
 void deinit(void);
 
 void reset(struct floppydev * device);
-BOOL diskchange(void);
+int diskchange(void);
 void motoron(void);
 void motoroff(void);
 void recalibrate(struct floppydev * device);
-BOOL seek(int track,struct floppydev * device);
-BOOL log_disk(DrvGeom *g,struct floppydev * device);
-BOOL read_block(int block,BYTE *blockbuff,struct floppydev * device);
-BOOL write_block(int block,BYTE *blockbuff,struct floppydev * device);
-BOOL format_track(BYTE track,DrvGeom *g,struct floppydev * device);
-
-/*
-typedef struct IrqSave {
-   _go32_dpmi_seginfo oldhdlr;
-   _go32_dpmi_seginfo newhdlr;
-} IrqSave;*/
+int seek(int track,struct floppydev * device);
+int log_disk(DrvGeom *g,struct floppydev * device);
+int read_block(int block,char *blockbuff,struct floppydev * device);
+int write_block(int block,char *blockbuff,struct floppydev * device);
+int format_track(unsigned char track,DrvGeom *g,struct floppydev * device);
 
 /* used to store hardware definition of DMA channels */
 typedef struct DmaChannel {
-   BYTE page;     /* page register */
-   BYTE offset;   /* offset register */
-   BYTE length;   /* length register */
+   unsigned char page;     /* page register */
+   unsigned char offset;   /* offset register */
+   unsigned char length;   /* length register */
 } DmaChannel;
 
 /* function prototypes */
 //void set_irq_handler(int irq,void (*handler)(void),IrqSave *irqsave);
 long alloc_dma_buffer(int size);
-void dma_xfer(int channel,long physaddr,int length,BOOL read);
-
-struct disquette
-{
-    int ordre;   // 0 mount, 1 open, 2 read, 3 write, 4 close ,5 exec
-    struct process * p;     // process a réveiller
-    char * buf; // buffer du read/write, dans le process
-    int fd; // numero du fichier
-    int used; // a 1 si utilisation en cours
-    int retour;
-    int nb; //taille a lire
-  int param;
-};
-extern int pid_gestion_disque;
-extern struct disquette disque_a;
+void dma_xfer(int channel,long physaddr,int length,int read);
 
 #endif /* _FLOPPY_H_ */

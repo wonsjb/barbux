@@ -1,4 +1,4 @@
-/* $Id: entry.S,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: entry.S,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
 
 /* Fichier d entree dans le kernel
  * C est par ici que le system repasse en mode systeme
@@ -16,13 +16,6 @@ savecx:
 savecr3:
 .long 0
 savecr2:
-.long 0
-
-str1:
-.ascii "hello world %d"
-.long 0
-str2:
-.ascii "Clavier"
 .long 0
 
 #define PUSHALL push %ds ;\
@@ -130,30 +123,19 @@ fonc_asm: \
     sti;\
     iret;
 
-
-
-h:
-    pushl %eax
-    movl $str1,%eax
-    pushl %eax
-    call printk
-    popl %eax
-    popl %eax
-    ret
-
 switch_task:
     cli
     incl jiffies
-    
+
     pushl %eax
     pushl %ebx
     movl %cr3,%eax
     movl %eax,savecr3
-    movl $0x1000,%eax
+    movl $barbux_pg_dir_addr,%eax
     movl %eax,%cr3
 
     movl $0,self_sleep
-    
+   
     jmp switch_task_3
 
 switch_task_2:
@@ -163,7 +145,7 @@ switch_task_2:
     pushl %ebx
     movl %cr3,%eax
     movl %eax,savecr3
-    movl $0x1000,%eax
+    movl $barbux_pg_dir_addr,%eax
     movl %eax,%cr3
     
     movl $1,self_sleep
@@ -176,7 +158,7 @@ switch_task_4:
     pushl %ebx
     movl %cr3,%eax
     movl %eax,savecr3
-    movl $0x1000,%eax
+    movl $barbux_pg_dir_addr,%eax
     movl %eax,%cr3
 			    
     movl $0,self_sleep
@@ -189,7 +171,7 @@ switch_task_3:
     cmpl $0,%eax
     je suite
     movl (%eax),%ebx
-    cmpl $0,%ebx
+    cmpl $0,%ebx   // 1 for kernel, 0 for user
     je suite       // on va a suite en cas de process user
 
     popl %ebx
@@ -201,7 +183,7 @@ switch_task_3:
     movl %esp,%eax
     movl %ss,%ebx
     movl %ecx, savecx
-    movl pilesys,%ecx
+    movl $pilesys,%ecx
     movl %ecx,%esp
     movl $0x18,%ecx
     movl %ecx,%ss
@@ -222,7 +204,7 @@ switch_task_3:
 
     PUSHALL
     
-    call do_switch_task   //;pour les process user
+    call do_switch_task   //;pour les threads kernel
     
   
     movl current, %eax
@@ -250,15 +232,13 @@ suite11:
     popl %ebx
     movl %eax,%esp
     movl %ebx,%ss
-	
-    
-    movl saveax,%eax
+
+	movl saveax,%eax
     movl savebx,%ebx
 
     sti
     iret
     
-
 
 suite:
     popl %ebx

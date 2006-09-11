@@ -1,4 +1,4 @@
-/* $Id: fat12.c,v 1.3 2006/01/14 15:16:42 barbux Exp $ */
+/* $Id: fat12.c,v 1.4 2006/09/11 18:06:23 barbux Exp $ */
 
 #include <fat12.h>
 #include <stdio.h>
@@ -1096,7 +1096,7 @@ int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
     return i;
 }
 
-int exec_fat_12(struct process * p, char * name,int console,int block, struct vfs_rep * vfs)
+int exec_fat_12(char * name,int console,int block, struct vfs_rep * vfs)
 {
     char * buf;
     int i;
@@ -1107,7 +1107,7 @@ int exec_fat_12(struct process * p, char * name,int console,int block, struct vf
 
     if(vfs==NULL)
     {
-	get_cr3(p->context->cr3);
+	get_cr3(current->context->cr3);
 	strncpy(bu,name,255);
 	get_system_cr3();
 	i=openf(bu,&newp, 1);
@@ -1130,7 +1130,7 @@ int exec_fat_12(struct process * p, char * name,int console,int block, struct vf
     i=user_process(buf,newp->f12.taille,console);
 
     proc = get_process(i);
-    proc->parent=p;
+    proc->parent=current;
 
     proc->signal_parent=block;
 

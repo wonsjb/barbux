@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.3 2004/07/17 21:51:00 rmp91 Exp $ */
+/* $Id: paging.h,v 1.4 2006/09/11 18:06:23 barbux Exp $ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
@@ -9,7 +9,7 @@
 #define BOOTSTRAP_PAGES		1024
 #define BOOTSTRAP_TABLE		0x2000
 
-#define KERNEL_PG_DIR		0x1000
+#define KERNEL_PG_DIR		barbux_pg_dir_addr
 #define KERNEL_OFFSET		0xc0000000
 
 /* Macros for splitting page address */
@@ -80,14 +80,25 @@ void paging_init (void);
 
 #else	/* ! MM_NG */
 
-#define KERNEL_PG_DIR		0x1000
-#define KERNEL_PG_TABLE0	0x2000
-#define KERNEL_PG_MAP_CACHE	0x3000
-#define KERNEL_ID_PAGES		(DYNAMIC_RAM_OFFSET / PAGE_SIZE)
+#ifndef __ASSEMBLY__
+extern char barbux_pg_dir_addr[];
+extern char barbux_pg_table0_addr[];
+extern char barbux_pg_map_cache[];
+#endif
+
+#define KERNEL_PG_DIR		barbux_pg_dir_addr
+#define KERNEL_PG_TABLE0	barbux_pg_table0_addr
+#define KERNEL_PG_MAP_CACHE	barbux_pg_map_cache
+#define KERNEL_ID_PAGES		((int)DYNAMIC_RAM_OFFSET / PAGE_SIZE)
+
+/* Hum, I commented this because now DYNAMIC_RAM_OFFSET is known at link time ...
+ * So this compile time test is not possible
 
 #if (KERNEL_ID_PAGES > PAGE_SIZE)
 #error	"Static ram size to big, change it or add more static page tables"
 #endif
+
+*/
 
 #ifndef __ASSEMBLY__
 

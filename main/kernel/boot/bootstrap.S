@@ -1,4 +1,4 @@
-# $Id: bootstrap.S,v 1.2 2004/07/17 21:51:00 rmp91 Exp $
+# $Id: bootstrap.S,v 1.3 2006/09/11 18:06:22 barbux Exp $
 #
 # Kernel bootstrapping code
 #
@@ -12,8 +12,10 @@
 .globl bootstrap
 
 bootstrap:
+
 	cld
 	cli
+
 
 	# Reload registers
 	movl $0x18,%eax
@@ -74,7 +76,8 @@ bootstrap:
 	orl $0x80000000, %eax	# PG bit
 	movl %eax, %cr0
 
-	jmp (KERNEL_OFFSET + 0x10600)
+
+	jmp (KERNEL_OFFSET + 0x10400)
 
 /* FIXME: This is the same code as lib/memset.S */
 	

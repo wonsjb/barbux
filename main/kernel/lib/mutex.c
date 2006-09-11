@@ -1,4 +1,4 @@
-/* $Id: mutex.c,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: mutex.c,v 1.3 2006/09/11 18:06:24 barbux Exp $ */
 
 #include <stdio.h>
 #include <process.h>
@@ -146,25 +146,25 @@ int defiler_mutex(file_mutex f,mutex_t mutex)
 
 int mutex_init(mutex_t * mutex,int m_state)
 {
-    if (current == NULL)
-    {
-	*mutex=(mutex_t)kalloc_mutex(sizeof(struct mutex_struct));
-	(*mutex)->state=m_state;
-	(*mutex)->wait = creer_file_mutex();
-	(*mutex)->mode = FREE_BY_LOCK;
-    } else
-    {
-	int state = current->state;
-	current->state=UNINTERRUPTIBLE;
-	*mutex=(mutex_t)kalloc_mutex(sizeof(struct mutex_struct));
-  //      printk("process %d: creation %x\n",current->pid,*mutex);
-	(*mutex)->state=m_state;
-	(*mutex)->wait = creer_file_mutex();
-	(*mutex)->mode = FREE_BY_LOCK;
-	current->state=state;
-	
-    }
-    return 0;
+	if (current == NULL)
+	{
+		*mutex=(mutex_t)kalloc_mutex(sizeof(struct mutex_struct));
+		(*mutex)->state=m_state;
+		(*mutex)->wait = creer_file_mutex();
+		(*mutex)->mode = FREE_BY_LOCK;
+	} else
+	{
+		int state = current->state;
+		current->state=UNINTERRUPTIBLE;
+		*mutex=(mutex_t)kalloc_mutex(sizeof(struct mutex_struct));
+		//      printk("process %d: creation %x\n",current->pid,*mutex);
+		(*mutex)->state=m_state;
+		(*mutex)->wait = creer_file_mutex();
+		(*mutex)->mode = FREE_BY_LOCK;
+		current->state=state;
+
+	}
+	return 0;
 }
 
 int mutex_mode(mutex_t mutex,int mode)

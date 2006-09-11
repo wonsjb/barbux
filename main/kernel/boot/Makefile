@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.2 2004/07/15 16:06:01 rmp91 Exp $
+# $Id: Makefile,v 1.3 2006/09/11 18:06:22 barbux Exp $
 
 TOPDIR=..
 BOOT=boot
@@ -16,11 +16,12 @@ ${BOOT}: ${BOOT}.o
 	${DD} if=$< of=$@ bs=512 conv=sync
 
 ${SETUP}: ${SETUP}.o
-	${DD} if=$< of=$@ bs=512 conv=sync
+	${DD} if=$< of=$@ bs=1024 conv=sync
 
 ${BOOTSTRAP}: ${BOOTSTRAP}.bin
-	${DD} if=$< of=$@ bs=512 conv=sync
+	${DD} if=$< of=$@ bs=1024 conv=sync
+	${DD} if=/dev/zero of=padding bs=1024 count=2
 
 ${BOOTSTRAP}.bin: ${BOOTSTRAP}.S.o
-	${LD} ${LD_FLAGS} --oformat binary -Ttext 0x10400 -e bootstrap $< -o $@
+	${LD} ${LD_FLAGS} --oformat binary -Ttext 0x90600 -e bootstrap $< -o $@
 

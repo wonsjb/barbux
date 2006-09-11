@@ -1,4 +1,4 @@
-/* $Id: kalloc.c,v 1.4 2006/01/14 16:03:30 rmp91 Exp $ */
+/* $Id: kalloc.c,v 1.5 2006/09/11 18:06:23 barbux Exp $ */
 
 #include <kalloc.h>
 #include <mem.h>
@@ -37,6 +37,8 @@ struct heap_desc {
 #define KALLOC_MIN_SIZE		32
 /* Pad kalloced size of a 4 bytes boundary */
 #define KALLOC_SIZE_PADDING	4
+#define KALLOC_SIZE_PADDING_MASK        0xFFFFFFFC
+#define KALLOC_SIZE_PADDING_MASK_INVERT 0x00000003
 
 void *do_kalloc (int size, int flags);
 void do_kfree (void *addr, int flags);
@@ -103,28 +105,45 @@ void *do_kalloc (int size, int flags)
 
 	size += sizeof (struct kalloc_header);
 	if (size < KALLOC_MIN_SIZE)
+	{
 		size = KALLOC_MIN_SIZE;
-	size = (((size - 1) / KALLOC_SIZE_PADDING) + 1) * KALLOC_SIZE_PADDING;
+	}
+	
+	if ( size & KALLOC_SIZE_PADDING_MASK_INVERT)
+	{
+		size = (size & KALLOC_SIZE_PADDING_MASK) + KALLOC_SIZE_PADDING;
+	}
 
 	if (flags & KALLOC_LOCK)
+	{
 		mutex_lock (heap.mutex);
-
+	}
+	
 	/* Ok now find a place */
 	if (size > heap.max_free_size)
+	{
 		kh = heap.end;
-	else {
-		for (kh = heap.start; kh->next; kh = kh->next) {
+	}
+	else 
+	{
+		for (kh = heap.start; kh->next; kh = kh->next) 
+		{
 			int sz;
 			if (kh->flags & KALLOC_HEADER_USED)
+			{
 				continue;
+			}
 
 			sz = (int) ((uint32_t) (kh->next)) - ((uint32_t) kh);
 
 			if (sz < size)
+			{
 				continue;
+			}
 
 			/* There is enough place here */
-			if (sz > size + KALLOC_MIN_SIZE) {
+			if (sz > size + KALLOC_MIN_SIZE) 
+			{
 				kh2 = (struct kalloc_header *) (((uint32_t) kh) + size);
 
 				kh2->next = kh->next;
@@ -135,15 +154,21 @@ void *do_kalloc (int size, int flags)
 				kh2->flags &= ~(KALLOC_HEADER_USED);
 			}
 			else
+			{
 				size = sz;
+			}
 
 			kh->flags |= KALLOC_HEADER_USED;
 
 			if (flags & KALLOC_ZEROFILL)
+			{
 				memset4 (kh + 1, 0, size - sizeof (struct kalloc_header));
+			}
 			
 			if (flags & KALLOC_LOCK)
+			{
 				mutex_unlock (heap.mutex);
+			}
 
 			return (void *) (kh + 1);
 		}
@@ -152,12 +177,17 @@ void *do_kalloc (int size, int flags)
 	/* We are at end because we found no gap */
 	beg_page = PG_ENTRY_TO_ADDR (kh);
 	end_page = PG_ENTRY_TO_ADDR (((uint32_t) kh) + size + sizeof (struct kalloc_header));
-	while (beg_page < end_page) {
+	while (beg_page < end_page) 
+	{
 		beg_page += PAGE_SIZE;
 		if (page_used ((pg_entry_t **) KERNEL_PG_DIR, (void *) beg_page))
+		{
 			continue;
+		}
 		if (page_alloc ((pg_entry_t **) KERNEL_PG_DIR, (void *) beg_page))
+		{
 			panic ("do_kalloc(): unable to increase heap size");
+		}
 		minfo.heap_pages++;
 	}
 
@@ -172,10 +202,14 @@ void *do_kalloc (int size, int flags)
 	heap.end = kh2;
 
 	if (flags & KALLOC_ZEROFILL)
+	{
 		memset4 (kh + 1, 0, size - sizeof (struct kalloc_header));
+	}
 		
 	if (flags & KALLOC_LOCK)
+	{
 		mutex_unlock (heap.mutex);
+	}
 
 	return (void *) (kh + 1);
 }
@@ -186,40 +220,54 @@ void do_kfree (void *addr, int flags)
 	struct kalloc_header *kh;
 	int size;
 
+	
 	kh = (struct kalloc_header *) (((uint32_t) addr) - sizeof (struct kalloc_header));
 
 	if (flags & KALLOC_LOCK)
+	{
 		mutex_lock (heap.mutex);
+	}
 
 	if (!(kh->flags & KALLOC_HEADER_USED))
+	{
 		panic ("do_kree(): memory area unused according to kalloc header");
+	}
 
 	/* Entry seems ok */
 	kh->flags &= ~(KALLOC_HEADER_USED);
 
-	size = (int) (kh->next - kh);
+	size = (int)kh->next - (int)kh;
 
-	if (kh->prev && !(kh->prev->flags & KALLOC_HEADER_USED)) {
+
+	if (kh->prev && !(kh->prev->flags & KALLOC_HEADER_USED)) 
+	{
 		/* Previous entry is empty too, merge */
-		size += (int) (kh - kh->prev);
+		size += (int) kh - (int) kh->prev;
 		kh->prev->next = kh->next;
 		if (kh->next)
+		{
 			kh->next->prev = kh->prev;
+		}
 		kh = kh->prev;
 	}
 
-	if (kh->next && !(kh->next->flags & KALLOC_HEADER_USED) && kh->next->next) {
+	if (kh->next && !(kh->next->flags & KALLOC_HEADER_USED) && kh->next->next) 
+	{
 		/* Next is empty, merge */
-		size += (int) (kh->next - kh);
+		size += (int) kh->next - (int)kh;
 		kh->next = kh->next->next;
-			kh->next->prev = kh;
+	    kh->next->prev = kh;
 	}
 
 	if (size > heap.max_free_size)
+	{
 		heap.max_free_size = size;
+	}
 
 	if (flags & KALLOC_LOCK)
+	{
 		mutex_unlock (heap.mutex);
+	}
 }
 
 #else

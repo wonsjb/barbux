@@ -1,4 +1,4 @@
-/* $Id: udp.c,v 1.3 2006/01/14 15:16:42 barbux Exp $ */
+/* $Id: udp.c,v 1.4 2006/09/11 18:06:22 barbux Exp $ */
 
 #include <ip.h>
 #include <process.h>
@@ -220,7 +220,7 @@ int kill_udp()
 static char rw_buffer[256];
 #define MIN(a,b) (a<b)?a:b
 
-int read_udp(char * dest, int nb, struct fichier * fich)
+ssize_t read_udp(char * dest, ssize_t nb, struct fichier * fich)
 {
     struct udp_socket * sock;
     struct paquet_udp * paquet;
@@ -252,7 +252,7 @@ int read_udp(char * dest, int nb, struct fichier * fich)
 
 }
 
-int write_udp(char * dest, int nb, struct fichier * fich)
+ssize_t write_udp(const char * dest, ssize_t nb, struct fichier * fich)
 {
     struct udp_socket * sock;
     struct paquet_udp * paquet;
@@ -267,7 +267,7 @@ int write_udp(char * dest, int nb, struct fichier * fich)
     paquet = (struct paquet_udp *) dest;
 
     sock = (struct udp_socket *) fich->data;
-    
+   
     get_cr3(current->context->cr3);
     port = htons(paquet->port);
     ip = paquet->ip;

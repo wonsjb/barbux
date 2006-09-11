@@ -1,4 +1,4 @@
-/* $Id: interrupt.c,v 1.4 2006/01/14 16:03:30 rmp91 Exp $ */
+/* $Id: interrupt.c,v 1.5 2006/09/11 18:06:23 barbux Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -169,6 +169,7 @@ void do_pge(void * addr,unsigned long code,struct process_context ebb)
 {
     get_system_cr3();
     printk("Erreur de protection generale, process numero %d killed\n",current->pid);
+	printk("Error code : %d (0x%x)\n",code,code);
     printk("Processus %s\n",(current->systeme==1)?"systeme":"user");
     
     printk("pile = %x \n",getpile(2));

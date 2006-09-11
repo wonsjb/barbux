@@ -1,4 +1,4 @@
-/* $Id: mem.h,v 1.7 2006/07/25 16:42:59 rmp91 Exp $ */
+/* $Id: mem.h,v 1.8 2006/09/11 18:06:23 barbux Exp $ */
 
 ///////////////
 // Gestion de la mémoire
@@ -35,6 +35,7 @@
  */
 
 #include <btypes.h>
+#include <multiboot.h>
 
 #define ADDR_PAGE_ROUNDUP(x)  (((((uint32_t) x) / PAGE_SIZE) + 1) * PAGE_SIZE)
 
@@ -99,10 +100,12 @@ extern struct mem_info minfo;
 void *memcpy(void *dest, const void *src, size_t n);
 
 /* Copy e820 MAP to a safe place */ 
-void e820_map_init (void);
+void e820_map_init (multiboot_info_t * mbi);
 /* Print ram infos on console */
 void print_mem_infos (void);
 
+/* Initialise the bss with 0 */
+void init_bss();
 
 #endif	/* __ASSEMBLY__ */
 

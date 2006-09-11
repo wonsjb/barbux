@@ -160,6 +160,7 @@ typedef struct ide_device
   char model_name[41];
   dsk_part_t part[4];
   struct ide_controller *ctrl;
+  mutex_t mutex;
 #define HARDDISK_LBA_CAPABLE 0x1
   int flags;
 
@@ -175,40 +176,6 @@ typedef struct ide_controller
 
   struct ide_device devices[IDE_MAX_DEV_PER_CTRL];
 } ide_controller_t;
-
-/* _ide.c */
-
-/** 
- * Initialize IDE controllers and devices
- *
- * @return 0 or error code
- */
-int init_hd(void);
-
-/**
- * Perform an I/O operation in polled mode. 
- *
- * @param dev The device
- *
- * @param op_type Type of operation to be performed (IDE_READ or IDE_WRITE)
- *
- * @param sector_num The sector number at which the operation starts
- *
- * @param buffer The buffer to be used for the operation (as input or output)
- *
- * @param len Length of the operation (must be equal to block size)
- *
- * @todo Use IRQ
- * @todo Implement multiple sector operations
- *
- * @result 0 or error code
- */
-int _ide_io_polled_operation(ide_device_t *dev, int op_type, 
-				  int block_start, unsigned short *buffer, struct process * owner);
-
-/* _ide_karm.c */
-int _ide_register_disk(char *name, ide_device_t *device);
-
 
 
 

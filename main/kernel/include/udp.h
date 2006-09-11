@@ -1,4 +1,4 @@
-/* $Id: udp.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: udp.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
 
 
 #ifndef __BARBUX_UDP_HEADER_FILE
@@ -57,5 +57,11 @@ int init_udp(void);
 int kill_udp(void);
 
 int open_sock_udp(struct fichier * fich,unsigned short port);
+
+// For in kernel udp support
+ssize_t read_udp(char * dest, ssize_t nb, struct fichier * fich);	
+ssize_t write_udp(const char * from, ssize_t nb, struct fichier * fich);
+int close_udp(struct fichier * fich);
+
 
 #endif

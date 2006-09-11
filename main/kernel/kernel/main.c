@@ -1,249 +1,190 @@
-/* $Id: main.c,v 1.4 2006/01/14 16:03:30 rmp91 Exp $ */
+/* $Id: main.c,v 1.5 2006/09/11 18:06:23 barbux Exp $ */
 
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
+
 #include <mem.h>
-#include <io.h>
 #include <process.h>
-#include <fat12.h>
-#include <ext2fs.h>
-#include <stdio.h>
-#include <floppy.h>
-#include <mutex.h>
-#include <vfs.h>
-#include <devfs.h>
+#include <cpuid.h>
+#include <multiboot.h>
 #include <console.h>
 #include <kalloc.h>
-#include <net.h>
-#include <hdreg.h>
-#include <bstdarg.h>
-#include <vsprintf.h>
-#include <string.h>
-#include <debug.h>
-#include <btypes.h>
-#include <cpuid.h>
 #include <paging.h>
+#include <io.h>
+#include <vfs.h>
+#include <core.h>
+#include <block.h>
+#include <char.h>
+#include <fs.h>
+#include <net.h>
+#include <stat.h>
 
 #ifdef MM_NG
 #include <mm.h>
 #endif
 
-void gestion_disque();
-void shell_lanceur();
-void color_lanceur();
-void test_divers();
-void kernel_idle();
-void early_printk (const char *fmt, ...);
+#define CHECK_FLAG(flags,bit) ((flags) & (1 << (bit)))
 
-int kernelc()
+char command_line[256];
+
+void init_start();
+void kernel_idle();
+
+int kernelc(unsigned long magic, multiboot_info_t * mbi)
 {
     current = NULL;
 
     /* Some kernel parts needs to know which features they can use */
     identify_cpu ();
 
-
-    #ifdef MM_NG
+	
+	if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
+	{
+		panic("Multiboot loader is mandatory for loading barbux");
+	}
+/*
+	if (CHECK_FLAG (mbi->flags, 2))
+	{
+		 strncpy(command_line,(char*) mbi->cmdline,255);
+	}
+	else
+	{
+		strncpy(command_line,"barbux",255);
+	}*/
+	
+#ifdef MM_NG
     mem_init ();
-
     clear ();
-
-    while (1);
-    #endif
-
-    #ifndef MM_NG
+#else
     mm_init ();
-    #endif
+#endif
+	
     kalloc_init ();
-    
+   
+	
     init_video();
     clear();
     init_console();
     printk(BARBUX_BANNER);
 
+//	printk("command line : %s\n",command_line);
+
     print_cpuinfo (cpuinfos);
 
     print_mem_infos ();
- 
-    init_interrupt(); 
-    init_scheduling();
 
-    
+	
+    init_interrupt();
+    init_scheduling();
+	
+	
     __asm__("sti");
     __asm__("int $0x20");  // les threads ne marchent bien qu'apres
 			   // un coup de scheduling
-    init_scheduling2();
-    init_clavier();
-
-  //  while(1);
-    printk("Montage de / ...\n");
-    vfs_init();
-    printk("Montage de /devfs ...\n");
-    vfs_mount("/devfs",devfs_mount);
-    printk("Montage de /hd ... \n");
-    vfs_mount("/hd", ext2_mount);
-    init_console_drivers();
-
-    init_net();
-
-    init_hd();
-//    pid_gestion_disque=kernel_thread(gestion_disque,(void*)0x60000);
-
-
-//    kernel_thread(test_divers,0x80000);
-
-    #ifndef MM_NG
-    printk ("Kernel Heap usage: %d pages\n", minfo.heap_pages);
-    #endif
-
-    kernel_thread(shell_lanceur,(void*)0x70000);
-//  printk("coucou\n"); 
-
-    kernel_idle();
+    
+	// Now, we are in a good way to go to the first true thread
+	
+    kernel_thread(init_start);
+	kernel_idle();
     
     while(1);
 
 }
 
-
 void kernel_idle()
 {
     while(1)
     {
-    // mettre un code qui repose le cpu ici
-    
-	__asm__("hlt"); // par exemple
+		// do nothing
+		__asm__("hlt");
     }
 }
 
 
-void kernel_panic()
+void init_start()
 {
-    printk("\nKernel Panic");
-    for(;;);
-}
-
-void panic(char * s)
-{
-    if (console_initialized) {
-	void *trace[8];
-    	printk("Kernel panic : %s\n",s);
-	if (current)
-	    printk ("Current process: %d\n", current->pid);
-
-	build_call_trace (trace, 4, get_ebp());
-	print_call_trace (trace, 4);
-    }
-    else
-	early_printk ("Kernel panic : %s", s);
-    for(;;);
-}
-
-static char buf[512];
-
-void early_printk (const char *fmt, ...)
-{
-    va_list args;
-
-    va_start(args, fmt);
-    vsprintf(buf, fmt, args);
-    va_end(args);
-
-    clear ();
-    early_print (buf);
-}
-
-void print_call_trace (void **trace, int count)
-{
-	int i;
-
-	printk ("Call trace:\n");
-
-	for (i = 0; i < count; i++)
-		printk ("in <0x%.8x>\n", trace[i]);
-}
-
-//static char buffer[101];
-
-void shell_lanceur()
-{
-    int i;
-    char * buf;
-    Vortex * Init;
     current->priority=100;
+	init_clavier();
 
-    printk("Montage de /floppy ...\n");
-    vfs_mount("/floppy",fat12_mount);
-	
-    printk("recherche de init...");
-    i=openf("/init",&Init, 1);
-    if(i==1) printk("OK\n");
-    else printk("ECHEC (code %d)\n",i);
-
-    buf = kalloc(Init->f12.taille);
-    
-    printk("lecture de init (%doctets)...\n",Init->f12.taille);
-    
-//    printk("hello1\n");
-    i=readf(Init,buf,Init->f12.taille);
-//    printk("hello2\n");
-    
-
-    user_process(buf,Init->f12.taille,0);
-//    printk("hello3\n");
-   
-    closef(&Init);
-
-    kfree(buf);
-    
-  
-    process_exit();
-/*    current->state=MORT; 
-    current->ttl=0;
-    __asm__("int $0x68");
-    while (1); */
-}
-
-int test_open(int param,struct process * p,int type)
-{
-    printk("open : %d\n",param);
-    return 0;
-}
-
-int fake_open(struct process * p,char * name,int type,struct vfs_rep * vfs)
-{
-    printk("fakeopen : %s\n",name);
-    return 0;
-}
-    
-
-int fake_mount(struct vfs_rep * racine)
-{
-    racine->open = fake_open;
-    return 0;
-}
-
-void test_divers()
-{
-
+    printk("Montage de / ...\n");
     vfs_init();
 
-    vfs_mount("/devfs",devfs_mount);
-    vfs_mount("/fake",fake_mount);
-    
-    devfs_register("coucou",test_open,1);
-    devfs_register("coucou2",test_open,2);
-    devfs_register("coucou3",test_open,3);
-    
-    vfs_open(current,"/devfs/coucou",0);
-    vfs_open(current,"/devfs/coucou3",0);
-    vfs_open(current,"/devfs/",0);
+/*	
+    printk("Montage de /devfs ...\n");
+    vfs_mount("/devfs",devfs_mount,NULL);
+    printk("Montage de /hd ... \n");
+    vfs_mount("/hd", ext2_mount,NULL);
+*/
 
-    vfs_open(current,"/",0);
-    
-    vfs_open(current,"/fake/prout/caca",0);
+	// Initialise everything ...
+	init_all_core_drivers();
+	init_all_fs_drivers();
+	init_all_block_drivers();
+	init_all_network_drivers();
+	init_all_char_drivers();
 
-   printk("mlop coucou\n");
+
+	// TODO: get these values from kernel parameters
+	const char * aBootFs = "vfat";
+	const char * aBootDriver = "hd";
+	const char * aBootDevice = "hda1";
+	const char * aBootLocation = "/boot";
+	const char * aInitFileName = "/boot/shell";
+	
+	printk("Trying to mount boot fs\n");
+	printk("looking for boot fs : %s\n",aBootFs);
+	struct fs_driver * fs_boot = get_fs_by_name(aBootFs);
+	if(!fs_boot) panic("boot fs not found...");
+		
+	printk("looking for boot driver : %s\n",aBootDriver);
+	struct block_driver * driver_boot = get_block_driver_by_name(aBootDriver);
+	if(!driver_boot) panic("boot driver not found");
+	
+	printk("looking for boot device : %s\n",aBootDevice);
+	struct block_dev * block_boot = driver_boot->get_device(aBootDevice,driver_boot);
+	if(!block_boot) panic("boot device not found");
+
+	int res = vfs_mount(aBootLocation, fs_boot, block_boot);
+	if(res!=0) panic("cannot mount boot fs on boot device");
+
+	printk("Looking for init binary : %s\n",aInitFileName);
+
+	struct fichier aInitFile;
+	aInitFile.owner = current;
+	
+	res = vfs_open(&aInitFile,aInitFileName,O_RDONLY);
+
+	if (res != 0) panic("could not open init binary");
+
+	
+	
+	struct stat aStat;
+	res = aInitFile.fstat(&aStat,&aInitFile);
+	if(res!=0) panic("could not get init binary size");
+
+	ssize_t initSize = aStat.st_size;
+	printk("size of %s file : %d\n", aInitFileName, initSize);
+	if(initSize<0) panic("negative file size for init binary");
+
+	// Alocation of the memory for the first process
+	char * buf = kalloc(aStat.st_size);
+	if(!buf) panic("cannot allocate memory to read init binary");
+
+	res = aInitFile.read(buf, aStat.st_size ,&aInitFile);
+	if(res!=initSize) panic("cannot read init binary");
+
+    #ifndef MM_NG
+	printk ("Kernel Heap usage: %d pages\n", minfo.heap_pages);
+    #endif
+	
+	int pid = user_process(buf,initSize,0);
     
-    while (1); 
+	printk("Created init process number %d\n",pid);
+
+	// do some clean up...
+	aInitFile.close(&aInitFile);
+	kfree(buf);
+
+    process_exit();
 }
+

@@ -1,11 +1,11 @@
-/* $Id: string.h,v 1.3 2006/01/14 15:48:55 barbux Exp $ */
+/* $Id: string.h,v 1.4 2006/09/11 18:06:23 barbux Exp $ */
 
 
 #ifndef __BARBUX_STRING_FILE
 #define __BARBUX_STRING_FILE
 #include <btypes.h>
 
-static inline int strcpy(char * a,char * b)
+static inline int strcpy(char * a,const char * b)
 {
     int i=0;
     while(b[i]!=0)
@@ -17,7 +17,7 @@ static inline int strcpy(char * a,char * b)
     return i;
 }
 
-static inline int strncpy(char * a,char * b, int n )
+static inline int strncpy(char * a,const char * b, int n )
 {
     int i=0;
     while(b[i]!=0 && i<n)
@@ -30,7 +30,7 @@ static inline int strncpy(char * a,char * b, int n )
 }
 
 
-static inline int strcmp(char * a,char * b)
+static inline int strcmp(const char * a,const char * b)
 {
     int i=0;
     while(a[i]!=0 && b[i]!=0)
@@ -45,7 +45,7 @@ static inline int strcmp(char * a,char * b)
     return 0;
 }
 
-static inline int strncmp(char * a,char * b,int n)
+static inline int strncmp(const char * a,const char * b,int n)
 {
     int i=0;
     
@@ -75,8 +75,14 @@ static inline int memcpy(void * dest, void * src, int nb)
 }
 */
 /* Defined in src/fat12.c */
-void memset(void *dest, char s, int size);
 /* Defined in src/vsprintf.c */
-int strlen(const char* a);
 
+/* defined in lib/string.c */
+int strlen(const char* a);
+void * memset(void *s, int c, size_t n);
+char *strchr(const char *s, int c);
+char *strrchr(const char *s, int c);
+char *strdup(const char *s);
+char *strndup(const char *s, size_t n);
+uint8_t * utf16_to_utf8 (uint8_t *dest, uint16_t *src, size_t size);
 #endif

@@ -1,4 +1,4 @@
-/* $Id: rbmap.c,v 1.5 2006/01/14 16:03:30 rmp91 Exp $
+/* $Id: rbmap.c,v 1.6 2006/09/11 18:06:24 barbux Exp $
  *
  * RAM BitMAP implementation
  *
@@ -46,8 +46,8 @@ void rbmap_init (void)
 
 	/* Mark first meg as used */
 	/* XXX: Must be sure that DYNAMIC OFFSET % RAM_BITMAP_PAGES_PER_ENTRY == 0 */
-	memset1 (rbmap[0], 0xff, DYNAMIC_RAM_OFFSET / RAM_BITMAP_PAGES_PER_ENTRY);
-	minfo.used_pages = DYNAMIC_RAM_OFFSET / PAGE_SIZE;
+	memset1 (rbmap[0], 0xff, (uint32_t) DYNAMIC_RAM_OFFSET / RAM_BITMAP_PAGES_PER_ENTRY);
+	minfo.used_pages = (uint32_t) DYNAMIC_RAM_OFFSET / PAGE_SIZE;
 }
 
 
@@ -209,12 +209,12 @@ void * rbmap_find_free_page (void)
 		beg = (uint32_t) minfo.map.entries[i].start;
 		end = beg + (uint32_t) minfo.map.entries[i].size;
 
-		if (end < DYNAMIC_RAM_OFFSET)
+		if (end < (uint32_t) DYNAMIC_RAM_OFFSET)
 			continue;
 
 		/* Search only in dynamic ram area */
-		if (beg < DYNAMIC_RAM_OFFSET)
-			beg = DYNAMIC_RAM_OFFSET;
+		if (beg < (uint32_t) DYNAMIC_RAM_OFFSET)
+			beg = (uint32_t) DYNAMIC_RAM_OFFSET;
 
 		/* Do not allocate more than RAM size! */
 		if (end > minfo.lowmem + minfo.highmem)
@@ -264,9 +264,10 @@ void *rbmap_alloc_any (void)
 {
 	void *phys_page = NULL;
 	
-	while (!phys_page) {
+	while (!phys_page) 
+	{
 		if (!(phys_page = rbmap_find_free_page ()))
-			panic ("page_alloc(): no more physical page available");
+			panic ("rbmap_alloc_any(): no more physical page available");
 
 		if (rbmap_alloc (phys_page))	/* Someone has allocated it before us */
 			phys_page = NULL;

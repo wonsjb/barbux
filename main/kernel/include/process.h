@@ -1,4 +1,4 @@
-/* $Id: process.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: process.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
 
 
 #ifndef PROCESS_H
@@ -9,6 +9,7 @@
 #include<mutex.h>
 #include<memzone.h>
 #include<file.h>
+#include<btypes.h>
 
 struct semaphore
 {
@@ -144,6 +145,8 @@ struct process
     void * value;
     struct Space * space;
     file fifo;
+	err_t _errno;
+	char * error_desc;
 };
 
 
@@ -167,8 +170,8 @@ struct procinfo
 #define SYSTEM_TIMEOUT 7
 #define UNINTERRUPTIBLE 8
 
-extern int * pilesys;
-extern struct tss * tss_systeme ;
+extern int pilesys[];
+extern struct tss tss_systeme[] ;
 extern struct process _init;
 extern struct process * current;
 extern struct process * init;
@@ -192,7 +195,7 @@ int go_to_sleep_value(int timeout, void ** p_value);
 
 void init_scheduling();
 void init_scheduling2();
-int kernel_thread(void(*func)(void), void * pile);
+int kernel_thread(void(*func)(void));
 int user_process(void * prog , int taille,int console);
 
 void panic(char * s);

@@ -1,16 +1,62 @@
-/* $Id: head.S,v 1.3 2004/07/17 21:51:01 rmp91 Exp $ */
+/* $Id: head.S,v 1.4 2006/09/11 18:06:23 barbux Exp $ */
+
+#define ASM 1
+#include <multiboot.h>
 
 .text
-.globl stext,idt
+.globl stext,idt,gdt_barbux_real
+
 
 stext:
+	jmp _stext
 
+multiboot_eax:
+.long 0
+multiboot_ebx:
+.long 0
+
+/* Align 32 bits boundary. */
+.align 4
+/* Multiboot header. */
+multiboot_header:
+/* magic */
+.long MULTIBOOT_HEADER_MAGIC
+/* flags */
+.long MULTIBOOT_HEADER_FLAGS
+/* checksum */
+.long -(MULTIBOOT_HEADER_MAGIC + MULTIBOOT_HEADER_FLAGS)
+
+
+
+_stext:
+
+	movl %eax, multiboot_eax
+	movl %ebx, multiboot_ebx
 
     /* Bootstrap has already setup'ed this */
     #ifndef MM_NG
 
+	call configure_pic
+
+    call empty_8042
+
+    movb    $0xD1,%al                     # command write
+    outb    %al,$0x64
+    call    empty_8042
+
+    movb    $0xDF,%al                     # A20 on
+    outb    %al,$0x60
+    call    empty_8042
+
     cld
     cli
+
+	call reload_gdt		# reload gdt so that we can overwrite the old one
+
+	.byte 0xea    # change cs
+    .long newcs		
+    .word 0x10
+newcs:
 
     mov $0x18,%eax   	# Mise en place des segments donnee et pile
     mov %ax,%ds		#
@@ -18,19 +64,19 @@ stext:
     mov %ax,%fs		#
     mov %ax,%gs		#
     mov %ax,%ss		#
-    
-    mov $0x50000,%eax   # Mise en place de la pile kernel en 0x50000
+
+
+    mov $stack_end,%eax   # Mise en place de la pile kernel
     mov %eax,%esp	#
     mov %eax,%ebp	#
+	
+	call init_bss	# initialize the bss
     
     xorl %eax,%eax      # test de la porte A20
 1:  incl %eax		#
     movl %eax,0x000000	#
     cmpl %eax,0x100000	#
     je 1b 		#
-
-#    call testmemoire	# sense compter la memoire disponible
-
 
     call setupaging 	# mise en place de la pagination 
 
@@ -45,18 +91,12 @@ stext:
    
     call gere_idt	# mise en place d une idt
     lidt idt_descr	#
-    
-    
-#    movl $divide_zero,%eax
-#    pushl %eax
-#    xorl %eax,%eax
-#    pushl %eax
-#//    call add_idt
-#    popl %eax
-#    popl %eax
-    
-    
-    
+  
+   
+	movl (multiboot_ebx),%eax
+	pushl %eax
+	movl (multiboot_eax),%eax
+	pushl %eax
     call kernelc    	# appel du kernel propement dit
     call kernel_panic	# si on quitte le kernel on cause une Kernel Panic
     
@@ -66,9 +106,11 @@ fin:			# boucle infinie si on sort du kernel panic
 
 #ifndef MM_NG
 setupaging:
-    
+	movl (multiboot_ebx),%eax
+	pushl %eax
     call Pagination    # mise en place de la pagination
-    movl $0x1000,%eax  
+	popl %eax
+    movl $barbux_pg_dir_addr,%eax  
     movl %eax,%cr3
     movl %cr0,%eax
     orl $0x80000000,%eax
@@ -77,30 +119,82 @@ setupaging:
     ret
 #endif
 
-#pag_comme_linux:
-#    movl $1024*2,%ecx  
-#    xorl %eax,%eax
-#    movl $0x1000, %edi
-#    cld
-#    rep
-#    stosl
-#    movl $0x2000 + 7 , 0x1000
-#    movl $0x2000 +7 ,0x1000+3072
-#    movl $0x2000 + 4092, %edi
-#    movl $0x3ff007,%eax
-#    std
-#1:
-#    stosl
-#    subl $0x1000,%eax
-#    jge 1b
-#    cld
-#    movl $0x1000,%eax
-#    movl %eax,%cr3
-#    movl %cr0,%eax
-#    orl $0x80000000,%eax
-#    movl %eax,%cr0
-#    ret
+configure_pic:
 
+    xor %eax, %eax    #; Paranoia
+    xor %ebx, %ebx
+    xor %ecx, %ecx
+    xor %edx, %edx
+    xor %esi, %esi
+    xor %edi, %edi
+
+    cli
+
+    // reprogrammation des interruption
+    mov     $0x11,%al               #;  initialization sequence
+    out     %al,$0x20               #;  send it to 8259A-1
+    call    delay
+    out     %al,$0xA0                #; and to 8259A-2
+    call    delay
+    mov     $0x20,%al                #; start of hardware int's (0x20)
+    out     %al,$0x21
+    call    delay
+    mov     $0x28,%al                #; start of hardware int's 2 (0x28)
+    out     %al,$0xA1
+    call    delay
+    mov     $0x04,%al                #; 8259-1 is master
+    out     %al,$0x21
+    call    delay
+    mov     $0x02,%al                #; 8259-2 is slave
+    out     %al,$0xA1
+    call    delay
+    mov     $0x01,%al                #; 8086 mode for both
+    out     %al,$0x21
+    call    delay
+    out     %al,$0xA1
+    call    delay
+
+    mov $0xff,%al            #; Interdit toute interruption
+    out %al,$0xa1
+    call delay
+
+    mov $0xff,%al
+    out %al,$0x21
+
+    call delay
+
+	ret
+
+empty_8042:
+    push    %ecx
+    movl    $100000,%ecx
+
+empty_8042_loop:
+    dec     %ecx
+    jz      empty_8042_end_loop
+
+    call    delay
+
+    inb     $0x64,%al                     # 8042 status port
+    testb   $1,%al                        # output buffer?
+    jz      no_output
+
+    call    delay
+    inb     $0x60,%al                     # read it
+    jmp     empty_8042_loop
+
+no_output: 
+    testb   $2,%al                        # is input buffer full?
+    jnz     empty_8042_loop               # yes - loop
+    
+empty_8042_end_loop:
+    pop    %ecx
+    ret 
+
+
+delay:
+	out %al,$0x80
+	ret
 
 gere_idt:
     lea ignore_int,%edx
@@ -139,7 +233,7 @@ ignore_int:
     mov %ax,%ds
     mov %ax,%es
     mov %ax,%fs
-    mov $0x1000,%eax
+    mov $barbux_pg_dir_addr,%eax
     mov %eax,%cr3
     pushl $int_msg
     call printk
@@ -171,38 +265,23 @@ idt:
 
 .align 2
 
+reload_gdt:
+	lgdt gdt_barbux
+	ret
 
-#testtimer:
-#    push %ds                # save ds,es and put kernel data space
-#    push %es                # into them. %fs is used by _system_call
-#    push %fs
-#    pushl %edx              # we save %eax,%ecx,%edx as gcc doesnt
-#    pushl %ecx              # save those across function calls. %ebx
-#    pushl %ebx              # is saved as we use that in ret_sys_call
-#    pushl %eax
-#    movl $0x10,%eax
-#    mov %ax,%ds
-#    mov %ax,%es
-#    movl $0x17,%eax
-#    mov %ax,%fs
-#    incl jiffies
-#    movb $0x20,%al          # EOI to interrupt controller #1
-#    outb %al,$0x20
-#    movl 0x20(%esp),%eax
-#    andl $3,%eax            # %eax is CPL (0 or 3, 0=supervisor)
-#    pushl %eax
-#    call switch_task        # do_timer(long CPL) does everything from
-#    addl $4,%esp            # task switching to accounting ...
-#    jmp ret_from_sys_call
-#
-#
-#ret_from_sys_call:
-#
-#    popl %eax
-#    popl %ebx
-#    popl %ecx
-#    popl %edx
-#    pop %fs
-#    pop %es
-#    pop %ds
-#    iret
+gdt_barbux:
+.word 0x0400
+.long gdt_barbux_real
+
+.align 512
+gdt_barbux_real:
+.word 0,0,0,0
+.word 0,0,0,0
+.word 0xffff,0,0x9a00,0x00cf    # 0x10 kernel 4GB code at 0x00000000
+.word 0xffff,0,0x9200,0x00cf    # 0x18 kernel 4GB data at 0x00000000
+.word 0xffff,0,0xfa00,0x00cf    # 0x23 user   4GB code at 0x00000000
+.word 0xffff,0,0xf200,0x00cf    # 0x2b user   4GB data at 0x00000000
+.word 0x0067,0,0x8901,0x0010    # 0x30 TSS Systeme
+.word 0,0,0
+tss_barbux:
+

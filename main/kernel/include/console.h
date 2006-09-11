@@ -1,4 +1,4 @@
-/* $Id: console.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: console.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
 
 
 #ifndef __BARBUX_CONSOLE_HEADER_FILE
@@ -7,6 +7,8 @@
 #define BUFFER_SIZE 10
 
 #include<file.h>
+#include <btypes.h>
+struct fichier;
 
 typedef struct console
 {
@@ -50,8 +52,8 @@ int text(int i,char* a);
 void init_clavier();
 int set_console_xy(int i,int x,int y);
 
-int user_console_read(char * buffer,int nb,struct fichier * fich);
-int user_console_write(char * buffer,int nb,struct fichier * fich);
+ssize_t user_console_read(char * buffer,ssize_t nb,struct fichier * fich);
+ssize_t user_console_write(const char * buffer,ssize_t nb,struct fichier * fich);
 int user_console_ioctl(int call,void * param,struct fichier * fich);
 int user_console_close(struct fichier * fich);
 
@@ -66,5 +68,6 @@ extern int console_initialized;
 void early_clear ();
 /* Basic print string @ (0,0). Do not interpret \ chars */
 void early_print (const char *str);
+void early_printk (const char *fmt, ...);
 
 #endif
