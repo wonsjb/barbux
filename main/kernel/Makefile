@@ -1,15 +1,11 @@
-# $Id: Makefile,v 1.4 2006/09/11 18:06:22 barbux Exp $
+# $Id: Makefile,v 1.5 2006/09/12 11:49:51 rmp91 Exp $
 
 TOPDIR=.
 TARGET=vmbarbux
-BOOT=boot/boot
-SETUP=boot/setup
-BOOTSTRAP=boot/bootstrap
-PADDING=boot/padding
 KERNEL=system
 KERNEL_ELF=${KERNEL}.elf
 KERNEL_MAP=${KERNEL}.map
-CLEANOBJS=${TARGET} ${KERNEL} ${KERNEL_ELF} ${KERNEL_MAP}
+CLEANOBJS=${TARGET} ${KERNEL_ELF} ${KERNEL_MAP}
 
 KERN_MODULES=kernel drivers fs mm
 KERN_LIBS=lib
@@ -29,12 +25,8 @@ include ${TOPDIR}/../mk/flags.mk
 all: ${TARGET}
 
 # removed the bootstrap
-${TARGET}: ${KERNEL}
-	cat ${BOOT} ${SETUP} ${PADDING} ${KERNEL} > ${TARGET}
-#	cat ${BOOT} ${SETUP} ${BOOTSTRAP} ${PADDING} ${KERNEL} > ${TARGET}
-
-${KERNEL}: ${KERNEL_ELF}
-	${OBJCOPY} -O binary -R .note -R .comment -R .stab -R .stabstr $< $@
+${TARGET}: ${KERNEL_ELF}
+	strip -s ${KERNEL_ELF} -o ${TARGET}
 
 ${KERNEL_ELF}: modules
 	${LD} ${LDFLAGS} ${KERN_OBJECTS} -M -o $@ > ${KERNEL_MAP}

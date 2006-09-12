@@ -26,8 +26,8 @@ SECTIONS {
 	
 	
     /* Start address of barbux */
-    . = 0x10400;
-    virtual_start = 0x00010400;
+    . = 0x100000;
+    virtual_start = 0x000100000;
 	begin_of_barbux = . ;
     text_begin = . ;
 	/* Actual code */

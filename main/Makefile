@@ -1,19 +1,22 @@
-# $Id: Makefile,v 1.19 2006/09/11 18:06:21 barbux Exp $
+# $Id: Makefile,v 1.20 2006/09/12 11:49:50 rmp91 Exp $
 
 SUBDIRS=lib app kernel
 
 .PHONY: all subdirs ${SUBDIRS} barbux bochs
 
-all: bochs
+all: barbux.img
 
 subdirs: ${SUBDIRS}
 
 ${SUBDIRS}:
 	${MAKE} -C $@
 
+barbux.img: barbux
+	cp -f tmp/d7 barbux.img
+
 barbux: subdirs
 	cp -f utils/d7 tmp/d7
-	mcopy -i tmp/d7 kernel/vmbarbux ::kernel 
+	mcopy -i tmp/d7 kernel/vmbarbux ::vmbarbux
 	mcopy -i tmp/d7 app/shell/shellbin ::shell
 	mcopy -i tmp/d7 app/shell/loginbin ::login
 	mcopy -i tmp/d7 app/shell/passwd ::passwd
@@ -44,12 +47,12 @@ barbux: subdirs
 	mcopy -i tmp/d7 app/e2infobin ::e2info
 	mcopy -i tmp/d7 app/fdiskbin ::fdisk
 
-bochs: barbux
-	cp tmp/d7 ~/.bochs/kernelimage.fd0
+bochs: barbux.img
+	cp barbux.img ~/.bochs/kernelimage.fd0
 	kernel/boot/strap
 	bochs -q 	
 
-CLEANOBJS+=tmp/d7
+CLEANOBJS+=tmp/d7 barbux.img
 RM=rm
 
 include mk/clean.mk
