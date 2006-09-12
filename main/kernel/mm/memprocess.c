@@ -1,9 +1,10 @@
-/* $Id: memprocess.c,v 1.4 2006/09/11 18:06:24 barbux Exp $ */
+/* $Id: memprocess.c,v 1.5 2006/09/12 23:27:22 rmp91 Exp $ */
 
 #include <memprocess.h>
 #include <process.h>
 #include <mem.h>
 #include <memzone.h>
+#include <rbmap.h>
 #include <paging.h>
 
 int create_mem_process(MemProc * memProc, struct process * proc)
@@ -58,7 +59,7 @@ int create_mem_process(MemProc * memProc, struct process * proc)
 	memProc->Out.StackEntry = (void *)(e - 0x1);
 
 	// On mappe le premier méga du kernel
-	for(i=0; i < 1024/4; i++)
+	for(i=0; i < KERNEL_ID_PAGES; i++)
 	{
 #ifndef MM_NG
 		page_map ((pg_entry_t **) cr3, (void *) (i * PAGE_SIZE), (void *) (i * PAGE_SIZE));
