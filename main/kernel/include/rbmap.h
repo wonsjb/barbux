@@ -1,4 +1,4 @@
-/* $Id: rbmap.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: rbmap.h,v 1.4 2006/09/12 21:38:22 rmp91 Exp $ */
 
 /* RAM BitMAP */
 
@@ -19,9 +19,9 @@ typedef uint8_t rbmap_t;
 /* Static entry 0 */
 extern char ram_bitmap_entry0_addr[];
 extern char dynam_ram_offset_addr[];
-#define RAM_BITMAP_ENTRY_0		ram_bitmap_entry0_addr
+#define RAM_BITMAP_ENTRY_0		((unsigned long) ram_bitmap_entry0_addr)
 /* Offset of dynamic ram, after the first meg for the moment */
-#define DYNAMIC_RAM_OFFSET		dynam_ram_offset_addr
+#define DYNAMIC_RAM_OFFSET		((unsigned long) dynam_ram_offset_addr)
 
 /* Initialize the rbmap */
 void rbmap_init (void);
