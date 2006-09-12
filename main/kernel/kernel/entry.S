@@ -1,4 +1,4 @@
-/* $Id: entry.S,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: entry.S,v 1.4 2006/09/12 21:22:05 rmp91 Exp $ */
 
 /* Fichier d entree dans le kernel
  * C est par ici que le system repasse en mode systeme
@@ -76,10 +76,12 @@ savecr2:
     movw %ax, %gs ;\
     popl %eax
 
-#define ENTRY_FAULT(func) \
+#define ENTRY_PRELUDE(func) \
 .globl func;\
 func: \
-    cli;\
+    cli;
+
+#define ENTRY_FAULT(func) \
     movl %eax,saveax;\
     movl (%esp),%eax;\
     movl %eax,savebx;\
@@ -112,10 +114,17 @@ func: \
     popl %eax;\
     jmp switch_task_4;
 
+#define ENTRY_FAULT_ERROR(fault) \
+	ENTRY_PRELUDE(fault) \
+	ENTRY_FAULT(fault)
+
+#define ENTRY_FAULT_ZERO(fault) \
+	ENTRY_PRELUDE(fault) \
+	pushl $0; \
+	ENTRY_FAULT(fault)
+
 #define ENTRY_HARD(fonc_asm,fonc_c) \
-.globl fonc_asm ;\
-fonc_asm: \
-    cli;\
+    ENTRY_PRELUDE(fonc_asm) \
     PUSHALL2;\
     KERSEG;\
     call fonc_c ;\
@@ -338,10 +347,10 @@ system_call:
     movl $-10,%eax
     jmp 2b
 
-ENTRY_FAULT(seg_fault);
-ENTRY_FAULT(invalid_opcode);
-ENTRY_FAULT(pge);
-ENTRY_FAULT(divide_zero);
+ENTRY_FAULT_ERROR(seg_fault);
+ENTRY_FAULT_ZERO(invalid_opcode);
+ENTRY_FAULT_ERROR(pge);
+ENTRY_FAULT_ZERO(divide_zero);
 
 system_calls:
 

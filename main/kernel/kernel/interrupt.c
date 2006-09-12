@@ -1,4 +1,4 @@
-/* $Id: interrupt.c,v 1.5 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: interrupt.c,v 1.6 2006/09/12 21:22:05 rmp91 Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -119,12 +119,13 @@ void divide_zero();
     do_divide_zero();
 }
 */
-void do_divide_zero()
+void do_divide_zero(void * addr,unsigned long code,struct process_context ebb)
 {
     //__asm__("iret");
     get_system_cr3();
 //    panic("Division par zero");
     printk("Division par zero process numero %d killed\n",current->pid);
+    affiche_process(&ebb);
     
     current->state=MORT;
     current->ttl=0;
