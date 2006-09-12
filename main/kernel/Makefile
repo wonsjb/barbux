@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.5 2006/09/12 11:49:51 rmp91 Exp $
+# $Id: Makefile,v 1.6 2006/09/12 21:21:40 barbux Exp $
 
 TOPDIR=.
 TARGET=vmbarbux
@@ -26,7 +26,9 @@ all: ${TARGET}
 
 # removed the bootstrap
 ${TARGET}: ${KERNEL_ELF}
-	strip -s ${KERNEL_ELF} -o ${TARGET}
+	cp ${KERNEL_ELF} ${TARGET}
+
+#strip -s ${KERNEL_ELF} -o ${TARGET}
 
 ${KERNEL_ELF}: modules
 	${LD} ${LDFLAGS} ${KERN_OBJECTS} -M -o $@ > ${KERNEL_MAP}

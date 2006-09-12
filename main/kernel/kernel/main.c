@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.5 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: main.c,v 1.6 2006/09/12 21:21:40 barbux Exp $ */
 
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
@@ -126,8 +126,8 @@ void init_start()
 
 	// TODO: get these values from kernel parameters
 	const char * aBootFs = "vfat";
-	const char * aBootDriver = "hd";
-	const char * aBootDevice = "hda1";
+	const char * aBootDriver = "floppy";
+	const char * aBootDevice = "floppy";
 	const char * aBootLocation = "/boot";
 	const char * aInitFileName = "/boot/shell";
 	
