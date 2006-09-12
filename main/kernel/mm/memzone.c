@@ -1,4 +1,4 @@
-/* $Id: memzone.c,v 1.4 2006/09/12 21:38:22 rmp91 Exp $ */
+/* $Id: memzone.c,v 1.5 2006/09/12 22:32:24 rmp91 Exp $ */
 
 ////////////////
 // MemZone.c
@@ -101,9 +101,15 @@ struct Space * mm_create_space(int max_section)
       s->cr3place = max_free;
       max_free++;
     }
+/*    
   s->cr3 = s->cr3place*0x2000 + DYNAMIC_RAM_OFFSET;
+*/  
   #ifndef MM_NG
+/*  
   if (page_alloc2 ((pg_entry_t **) KERNEL_PG_DIR, (void *) s->cr3, (void **) &(s->phys_cr3)))
+	panic ("mm_create_space(): unable to alloc process page directory");
+*/
+  if (!(s->cr3 = (unsigned long) page_alloc_any ((pg_entry_t **) KERNEL_PG_DIR, (void **) &s->phys_cr3)))
 	panic ("mm_create_space(): unable to alloc process page directory");
   #endif
   return s;
