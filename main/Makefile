@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.20 2006/09/12 11:49:50 rmp91 Exp $
+# $Id: Makefile,v 1.21 2006/09/12 20:08:45 rmp91 Exp $
 
 SUBDIRS=lib app kernel
 
@@ -17,6 +17,7 @@ barbux.img: barbux
 barbux: subdirs
 	cp -f utils/d7 tmp/d7
 	mcopy -i tmp/d7 kernel/vmbarbux ::vmbarbux
+	mcopy -i tmp/d7 utils/grub.conf ::boot/grub/menu.lst
 	mcopy -i tmp/d7 app/shell/shellbin ::shell
 	mcopy -i tmp/d7 app/shell/loginbin ::login
 	mcopy -i tmp/d7 app/shell/passwd ::passwd
