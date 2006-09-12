@@ -107,8 +107,8 @@ SECTIONS {
     
     end_of_barbux = . ;
 
-	/* Offset of dynamic ram, after the first meg for the moment */
-	. = 0x100000;
+	/* Offset of dynamic ram, after the second meg for the moment */
+	. = 0x200000;
 	dynam_ram_offset_addr = .;
 
 
