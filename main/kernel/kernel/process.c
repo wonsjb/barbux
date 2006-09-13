@@ -1,4 +1,4 @@
-/* $Id: process.c,v 1.4 2006/09/13 19:26:48 barbux Exp $ */
+/* $Id: process.c,v 1.5 2006/09/13 22:30:49 barbux Exp $ */
 
 #include <io.h>
 #include <process.h>
@@ -511,7 +511,7 @@ int user_process(void * prog , int taille,int console)
     printk("pid:%d %d\n",pid,pid);
     //    outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timer
     sti();
-    printk("pid:%d %d %d %d %d %d \n",pid,pid,pid,pid,pid,pid);
+    printk("pid:%d %d %d %d %d %x \n",pid,pid,pid,pid,pid,pid);
 
     return pid;
 }

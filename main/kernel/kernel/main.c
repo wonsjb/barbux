@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.7 2006/09/13 19:26:48 barbux Exp $ */
+/* $Id: main.c,v 1.8 2006/09/13 22:30:49 barbux Exp $ */
 
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
@@ -129,7 +129,7 @@ void init_start()
     const char * aBootDriver = "floppy";
     const char * aBootDevice = "floppy";
     const char * aBootLocation = "/floppy";
-    const char * aInitFileName = "/floppy/init";
+    const char * aInitFileName = "/floppy/shell";
 
     printk("Trying to mount boot fs\n");
     printk("looking for boot fs : %s\n",aBootFs);
