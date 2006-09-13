@@ -15,6 +15,7 @@ int main()
  
   yyin = fopen(INITFILE,"r");
   
+  printf("File opened\n");
   yyparse();
 
   
