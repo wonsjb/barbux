@@ -38,3 +38,80 @@ void *memcpy(void *dest, const void *src, size_t n)
     }
     return dest;
 }
+
+void *memmove(void *dest, const void *src, size_t n)
+{
+    char * d = dest;
+    const char * s = src;
+    if(d < s)
+    {
+        for(int i = 0; i < n; i++)
+        {
+            d[i] = s[i];
+        }
+    }
+    else if(d > s && n > 0)
+    {
+        for(int i = n - 1; i >= 0; i--)
+        {
+            d[i] = s[i];
+        }
+    }
+    return dest;
+}
+
+void *memset(void *s, int c, size_t n)
+{
+    char * str = s;
+    char f = (char)c;
+    for(int i = 0; i < n; i++, str++)
+    {
+        *str = c;
+    }
+    return s;
+}
+
+char *strcat(char *dest, const char *src)
+{
+    char * ret = dest;
+    while(*dest != '\0')
+    {
+        dest++;
+    }
+    while(*src != '\0')
+    {
+        *dest = *src;
+        dest++;
+        src++;
+    }
+    *dest = '\0';
+    return ret;
+}
+
+char *strchr(const char *s, int c)
+{
+    while(*s != '\0')
+    {
+        if(*s == (char)c)
+        {
+            return (char *)s;
+        }
+        s++;
+    }
+    return NULL;
+}
+
+int strcmp(const char *s1, const char *s2)
+{
+    while(*s1 == *s2)
+    {
+        if(s1 == '\0')
+        {
+            return 0;
+        }
+        s1++;
+        s2++;
+    }
+    if(s1 < s2) return -1;
+    else return 1;
+}

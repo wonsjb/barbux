@@ -10,11 +10,22 @@ int memcmp(const void *s1, const void *s2, size_t n);
 // Done - FF
 void *memcpy(void *dest, const void *src, size_t n);
 
+// Done - FF
 void *memmove(void *dest, const void *src, size_t n);
+
+// Done - FF
 void *memset(void *s, int c, size_t n);
+
+// Done - FF
 char *strcat(char *dest, const char *src);
+
+// Done - FF
 char *strchr(const char *s, int c);
+
+// Done - FF
 int strcmp(const char *s1, const char *s2);
+
+
 char *strcpy(char *dest, const char *src);
 size_t strcspn(const char *s, const char *reject);
 size_t strlen(const char *s);
