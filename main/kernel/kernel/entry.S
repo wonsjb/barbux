@@ -1,4 +1,4 @@
-/* $Id: entry.S,v 1.5 2006/09/13 22:30:49 barbux Exp $ */
+/* $Id: entry.S,v 1.6 2006/09/13 22:43:05 barbux Exp $ */
 
 /* Fichier d entree dans le kernel
  * C est par ici que le system repasse en mode systeme
@@ -145,7 +145,7 @@ switch_task:                            // This is the timer entry
 
     movl $0,self_sleep                  // Indicate to the sheduler we come from the timer
 
-    jmp switch_task_3                   // Goto nest part
+    jmp switch_task_3                   // Goto next part
 
 switch_task_2:                          // This the self sleep entry
     cli
