@@ -1,9 +1,15 @@
 #ifndef __STRING_BARBUX_LIBC_HEADER_
 #define __STRING_BARBUX_LIBC_HEADER_
 
+// Done - FF
 void *memchr(const void *s, int c, size_t n);
+
+// Done - FF
 int memcmp(const void *s1, const void *s2, size_t n);
+
+// Done - FF
 void *memcpy(void *dest, const void *src, size_t n);
+
 void *memmove(void *dest, const void *src, size_t n);
 void *memset(void *s, int c, size_t n);
 char *strcat(char *dest, const char *src);
