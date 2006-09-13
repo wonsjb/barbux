@@ -24,6 +24,10 @@ int wctomb(char *s, wchar_t wc);
 char *mktemp(char *template);
 int putenv(char *string);
 void qsort(void *base, size_t nmemb, size_t size, int(*compar)(const void *, const void *));
+void *calloc(size_t nmemb, size_t size);
+void *malloc(size_t size);
+void free(void *ptr);
+void *realloc(void *ptr, size_t size);
 
 
 #endif
