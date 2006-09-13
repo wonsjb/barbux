@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.21 2006/09/12 20:08:45 rmp91 Exp $
+# $Id: Makefile,v 1.22 2006/09/13 19:26:48 barbux Exp $
 
 SUBDIRS=lib app kernel
 
@@ -50,8 +50,7 @@ barbux: subdirs
 
 bochs: barbux.img
 	cp barbux.img ~/.bochs/kernelimage.fd0
-	kernel/boot/strap
-	bochs -q 	
+	bochs -q
 
 CLEANOBJS+=tmp/d7 barbux.img
 RM=rm

@@ -1,4 +1,4 @@
-/* $Id: floppy.c,v 1.5 2006/09/12 21:21:40 barbux Exp $ */
+/* $Id: floppy.c,v 1.6 2006/09/13 19:26:48 barbux Exp $ */
 
 #include <floppy.h>
 #include <io.h>
@@ -434,7 +434,7 @@ ssize_t floppy_write(const char * dest, ssize_t nb,struct fichier * fich)
 
 #define MIN(a,b) ((a<b)?a:b)
 
-static ssize_t floppy_read_block(struct block_dev* device, void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size)
+static ssize_t floppy_access_block(struct block_dev* device, void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size, int read)
 {
     off_t a_block_offset;
     off_t a_byte_offset;
@@ -455,7 +455,7 @@ static ssize_t floppy_read_block(struct block_dev* device, void * buffer, off_t 
         mutex_lock(a_device->mutex);
         res=fdc_rw(    a_block_offset,
                     a_buffer,
-                    1,  // 1 means read
+                    read,
                     a_byte_offset,
                     MIN((device->bloc_size - a_byte_offset),byte_size),
                     current,
@@ -482,7 +482,7 @@ static ssize_t floppy_read_block(struct block_dev* device, void * buffer, off_t 
         mutex_lock(a_device->mutex);
         res=fdc_rw( a_block_offset,
                     a_buffer,
-                    1,  // 1 means read
+                    read,
                     0,
                     device->bloc_size,
                     current,
@@ -502,7 +502,7 @@ static ssize_t floppy_read_block(struct block_dev* device, void * buffer, off_t 
         mutex_lock(a_device->mutex);
         res=fdc_rw( a_block_offset,
                     a_buffer,
-                    1,  // 1 means read
+                    read,
                     0,
                     a_last_byte_size,
                     current,
@@ -515,92 +515,18 @@ static ssize_t floppy_read_block(struct block_dev* device, void * buffer, off_t 
         read_byte += a_last_byte_size;
     }
     return read_byte;
+}
 
+
+static ssize_t floppy_read_block(struct block_dev* device, void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size)
+{
+    return floppy_access_block(device,buffer,block_offset,byte_offset,byte_size,1);
 }
 
 static ssize_t floppy_write_block(struct block_dev* device, const void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size)
 {
-    off_t a_block_offset;
-    off_t a_byte_offset;
-    ssize_t a_block_number;
-    ssize_t a_last_byte_size;
-    compute_block_offset(block_offset,byte_offset,byte_size,device,&a_block_offset,&a_byte_offset,&a_block_number,&a_last_byte_size);
-
-    char * a_buffer = (char*) buffer;
-
-    size_t write_byte = 0;
-
-    struct floppydev * a_device = (struct floppydev *) device->data;
-
-    int res;
-
-    if(a_byte_offset!=0)
-    {
-        mutex_lock(a_device->mutex);
-        res=fdc_rw(    a_block_offset,
-                    a_buffer,
-                    0,  // 0 means write
-                    a_byte_offset,
-                    MIN((device->bloc_size - a_byte_offset),byte_size),
-                    current,
-                    a_device);
-        mutex_unlock(a_device->mutex);
-        if (!res)
-        {
-            return 0;
-        }
-        if (! (byte_size > (device->bloc_size - a_byte_offset)))
-        {
-            return byte_size;
-        }
-        write_byte += (device->bloc_size - a_byte_offset);
-        a_buffer += (device->bloc_size - a_byte_offset);
-        ++ a_block_offset;
-    }
-
-    int i;
-
-    for(i=0; i<a_block_number; ++i)
-    {
-        mutex_lock(a_device->mutex);
-        res=fdc_rw( a_block_offset,
-                    a_buffer,
-                    0,  // 0 means write
-                    0,
-                    device->bloc_size,
-                    current,
-                    a_device);
-        mutex_unlock(a_device->mutex);
-        if (!res)
-        {
-            return write_byte;
-        }
-        write_byte += device->bloc_size;
-        a_buffer += a_byte_offset;
-        ++ a_block_offset;
-    }
-
-    if(a_last_byte_size!=0)
-    {
-        mutex_lock(a_device->mutex);
-        res=fdc_rw( a_block_offset,
-                    a_buffer,
-                    0,  // 0 means write
-                    0,
-                    a_last_byte_size,
-                    current,
-                    a_device);
-        mutex_unlock(a_device->mutex);
-        if (!res)
-        {
-            return write_byte;
-        }
-        write_byte += a_last_byte_size;
-    }
-    return write_byte;
-
+    return floppy_access_block(device,(void*) buffer,block_offset,byte_offset,byte_size,0);
 }
-
 
 int floppy_close(struct fichier * fich)
 {

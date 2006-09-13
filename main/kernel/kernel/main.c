@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.6 2006/09/12 21:21:40 barbux Exp $ */
+/* $Id: main.c,v 1.7 2006/09/13 19:26:48 barbux Exp $ */
 
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
@@ -37,56 +37,56 @@ int kernelc(unsigned long magic, multiboot_info_t * mbi)
     /* Some kernel parts needs to know which features they can use */
     identify_cpu ();
 
-	
-	if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
-	{
-		panic("Multiboot loader is mandatory for loading barbux");
-	}
-/*
-	if (CHECK_FLAG (mbi->flags, 2))
-	{
-		 strncpy(command_line,(char*) mbi->cmdline,255);
-	}
-	else
-	{
-		strncpy(command_line,"barbux",255);
-	}*/
-	
+
+    if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
+    {
+        panic("Multiboot loader is mandatory for loading barbux");
+    }
+    /*
+       if (CHECK_FLAG (mbi->flags, 2))
+       {
+       strncpy(command_line,(char*) mbi->cmdline,255);
+       }
+       else
+       {
+       strncpy(command_line,"barbux",255);
+       }*/
+
 #ifdef MM_NG
     mem_init ();
     clear ();
 #else
     mm_init ();
 #endif
-	
+
     kalloc_init ();
-   
-	
+
+
     init_video();
     clear();
     init_console();
     printk(BARBUX_BANNER);
 
-//	printk("command line : %s\n",command_line);
+    //	printk("command line : %s\n",command_line);
 
     print_cpuinfo (cpuinfos);
 
     print_mem_infos ();
 
-	
+
     init_interrupt();
     init_scheduling();
-	
-	
+
+
     __asm__("sti");
     __asm__("int $0x20");  // les threads ne marchent bien qu'apres
-			   // un coup de scheduling
-    
-	// Now, we are in a good way to go to the first true thread
-	
+    // un coup de scheduling
+
+    // Now, we are in a good way to go to the first true thread
+
     kernel_thread(init_start);
-	kernel_idle();
-    
+    kernel_idle();
+
     while(1);
 
 }
@@ -95,8 +95,8 @@ void kernel_idle()
 {
     while(1)
     {
-		// do nothing
-		__asm__("hlt");
+        // do nothing
+        __asm__("hlt");
     }
 }
 
@@ -104,86 +104,86 @@ void kernel_idle()
 void init_start()
 {
     current->priority=100;
-	init_clavier();
+    init_clavier();
 
     printk("Montage de / ...\n");
     vfs_init();
 
-/*	
-    printk("Montage de /devfs ...\n");
-    vfs_mount("/devfs",devfs_mount,NULL);
-    printk("Montage de /hd ... \n");
-    vfs_mount("/hd", ext2_mount,NULL);
-*/
+    /*	
+        printk("Montage de /devfs ...\n");
+        vfs_mount("/devfs",devfs_mount,NULL);
+        printk("Montage de /hd ... \n");
+        vfs_mount("/hd", ext2_mount,NULL);
+        */
 
-	// Initialise everything ...
-	init_all_core_drivers();
-	init_all_fs_drivers();
-	init_all_block_drivers();
-	init_all_network_drivers();
-	init_all_char_drivers();
+    // Initialise everything ...
+    init_all_core_drivers();
+    init_all_fs_drivers();
+    init_all_block_drivers();
+    init_all_network_drivers();
+    init_all_char_drivers();
 
 
-	// TODO: get these values from kernel parameters
-	const char * aBootFs = "vfat";
-	const char * aBootDriver = "floppy";
-	const char * aBootDevice = "floppy";
-	const char * aBootLocation = "/boot";
-	const char * aInitFileName = "/boot/shell";
-	
-	printk("Trying to mount boot fs\n");
-	printk("looking for boot fs : %s\n",aBootFs);
-	struct fs_driver * fs_boot = get_fs_by_name(aBootFs);
-	if(!fs_boot) panic("boot fs not found...");
-		
-	printk("looking for boot driver : %s\n",aBootDriver);
-	struct block_driver * driver_boot = get_block_driver_by_name(aBootDriver);
-	if(!driver_boot) panic("boot driver not found");
-	
-	printk("looking for boot device : %s\n",aBootDevice);
-	struct block_dev * block_boot = driver_boot->get_device(aBootDevice,driver_boot);
-	if(!block_boot) panic("boot device not found");
+    // TODO: get these values from kernel parameters
+    const char * aBootFs = "vfat";
+    const char * aBootDriver = "floppy";
+    const char * aBootDevice = "floppy";
+    const char * aBootLocation = "/floppy";
+    const char * aInitFileName = "/floppy/init";
 
-	int res = vfs_mount(aBootLocation, fs_boot, block_boot);
-	if(res!=0) panic("cannot mount boot fs on boot device");
+    printk("Trying to mount boot fs\n");
+    printk("looking for boot fs : %s\n",aBootFs);
+    struct fs_driver * fs_boot = get_fs_by_name(aBootFs);
+    if(!fs_boot) panic("boot fs not found...");
 
-	printk("Looking for init binary : %s\n",aInitFileName);
+    printk("looking for boot driver : %s\n",aBootDriver);
+    struct block_driver * driver_boot = get_block_driver_by_name(aBootDriver);
+    if(!driver_boot) panic("boot driver not found");
 
-	struct fichier aInitFile;
-	aInitFile.owner = current;
-	
-	res = vfs_open(&aInitFile,aInitFileName,O_RDONLY);
+    printk("looking for boot device : %s\n",aBootDevice);
+    struct block_dev * block_boot = driver_boot->get_device(aBootDevice,driver_boot);
+    if(!block_boot) panic("boot device not found");
 
-	if (res != 0) panic("could not open init binary");
+    int res = vfs_mount(aBootLocation, fs_boot, block_boot);
+    if(res!=0) panic("cannot mount boot fs on boot device");
 
-	
-	
-	struct stat aStat;
-	res = aInitFile.fstat(&aStat,&aInitFile);
-	if(res!=0) panic("could not get init binary size");
+    printk("Looking for init binary : %s\n",aInitFileName);
 
-	ssize_t initSize = aStat.st_size;
-	printk("size of %s file : %d\n", aInitFileName, initSize);
-	if(initSize<0) panic("negative file size for init binary");
+    struct fichier aInitFile;
+    aInitFile.owner = current;
 
-	// Alocation of the memory for the first process
-	char * buf = kalloc(aStat.st_size);
-	if(!buf) panic("cannot allocate memory to read init binary");
+    res = vfs_open(&aInitFile,aInitFileName,O_RDONLY);
 
-	res = aInitFile.read(buf, aStat.st_size ,&aInitFile);
-	if(res!=initSize) panic("cannot read init binary");
+    if (res != 0) panic("could not open init binary");
 
-    #ifndef MM_NG
-	printk ("Kernel Heap usage: %d pages\n", minfo.heap_pages);
-    #endif
-	
-	int pid = user_process(buf,initSize,0);
-    
-	printk("Created init process number %d\n",pid);
 
-	// do some clean up...
-	aInitFile.close(&aInitFile);
-	kfree(buf);
+
+    struct stat aStat;
+    res = aInitFile.fstat(&aStat,&aInitFile);
+    if(res!=0) panic("could not get init binary size");
+
+    ssize_t initSize = aStat.st_size;
+    printk("size of %s file : %d\n", aInitFileName, initSize);
+    if(initSize<0) panic("negative file size for init binary");
+
+    // Alocation of the memory for the first process
+    char * buf = kalloc(aStat.st_size);
+    if(!buf) panic("cannot allocate memory to read init binary");
+
+    res = aInitFile.read(buf, aStat.st_size ,&aInitFile);
+    if(res!=initSize) panic("cannot read init binary");
+
+#ifndef MM_NG
+    printk ("Kernel Heap usage: %d pages\n", minfo.heap_pages);
+#endif
+
+    int pid = user_process(buf,initSize,0);
+
+    printk("Created init process number %d\n",pid);
+
+    // do some clean up...
+    aInitFile.close(&aInitFile);
+    kfree(buf);
 
     process_exit();
 }
