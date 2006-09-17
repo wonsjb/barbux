@@ -1,4 +1,4 @@
-/* $Id: fichier.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: fichier.h,v 1.4 2006/09/17 20:54:07 barbux Exp $ */
 
 
 #ifndef FICHIER_H
@@ -23,7 +23,7 @@ struct fichier
     ssize_t (*read)(char * dest,ssize_t nb,struct fichier * fich);
     int (*close)(struct fichier * fich);
     int (*ioctl)(int call, void * param,struct fichier * fich);
-	int (*fstat)(struct stat *buf,struct fichier * fich);
+    int (*fstat)(struct stat *buf,struct fichier * fich);
 //    int (*seek)(int seek,struct fichier * fich);
     void * data;
     int param;
@@ -33,6 +33,7 @@ struct fichier
     int timeout;
     struct process * owner;
     int nb;
+    ssize_t size;
 };
 
 struct process;

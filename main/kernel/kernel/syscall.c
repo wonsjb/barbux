@@ -1,4 +1,4 @@
-/* $Id: syscall.c,v 1.5 2006/09/13 22:30:49 barbux Exp $ */
+/* $Id: syscall.c,v 1.6 2006/09/17 20:54:08 barbux Exp $ */
 
 #include <process.h>
 #include <erreur.h>
@@ -23,11 +23,11 @@ static char buffer_name[256];
 //#define STRACE
 
 #ifdef STRACE
-#define SYSENTRY printk("Entree dans %s\n",__FUNCTION__);
-#define SYSEND printk("Sortie de %s\n",__FUNCTION__);
+#define SYSENTRY printk("Entry in %s\n",__FUNCTION__);
+#define SYSEND printk("Leaving %s\n",__FUNCTION__);
 #else
-#define SYSENTRY ;
-#define SYSEND ;
+#define SYSENTRY
+#define SYSEND
 #endif
 
 
@@ -64,41 +64,14 @@ int do_usleep(unsigned long time)
 
 int do_putchar(char ch)
 {
-    get_system_cr3();
-    SYSENTRY;
-
-    panic("utilisation de putchar\n");
-    putchar(current->console,ch);
-    SYSEND;
-    get_user_cr3();
+    // This call is obsolete
     return 0;
 }
 
 char do_getchar(int block)
 {
-    char a;
-    get_system_cr3();
-    SYSENTRY;
-
-    panic("utilisation de getchar\n");
-    a=getchar_clavier(current->console);
-
-    if (a == -1 && block)
-    {
-        process_en_attente = 1;
-        current->state=STOPPED;
-        current->ttl = 0;
-        //wait_for_clavier(current);
-        SYSEND;
-        get_user_cr3();
-        return 2; // on rexecute le getchar quand le buffer n'est plus vide
-    }
-
-    SYSEND;
-    get_user_cr3();
-
-    return a;
-
+    // This call is obsolete
+    return 0;
 
 }
 
@@ -152,7 +125,7 @@ int do_exec(const char * file,int console,int block)
     {
         go_to_sleep(0);
     }
-    //printk("...fini\n");
+    //printk("...end\n");
     get_user_cr3();
     return i;
 
@@ -281,7 +254,7 @@ int do_socket(int type, unsigned short port)
 
 int do_open(char * file, int type)
 {
-    int i;
+    int i,j;
 
     strncpy(buffer_name,file,250);
     get_system_cr3();
@@ -300,15 +273,17 @@ int do_open(char * file, int type)
     current->fichier[i]->nb = i;
     current->fichier[i]->owner = current;
 
-    i=vfs_open(current->fichier[i],buffer_name,type);
+    j=vfs_open(current->fichier[i],buffer_name,type);
 
-    if(i<0)
+    if(j<0)
     {
         // If an error occurs, free what has to be freed
         kfree(current->fichier[i]);
+        current->fichier[i] = NULL;
+        // In case of error, return the error number
+        i=j;
     }
 
-    //  printk("fin ... %d\n",i);
     SYSEND;
     get_user_cr3();
     return i;
@@ -327,7 +302,7 @@ int do_read(int fd, char * dest,int nb)
 
     get_system_cr3();
     SYSENTRY;
-    //    printk("entree dans read %d,%x,%d \n",fd,dest,nb);
+    //printk("Entry in read %d,%x,%d \n",fd,dest,nb);
     if(current->fichier[fd] == NULL)
     {
         get_user_cr3();
@@ -339,30 +314,8 @@ int do_read(int fd, char * dest,int nb)
         return -3;
     }
     i=current->fichier[fd]->read(dest,nb,current->fichier[fd]);
-    if(i==-4 && current->fichier[fd]->block==0)
-    {
-        get_user_cr3();
-        return i;
-    }
-    if(i==-4 && current->fichier[fd]->block==1)
-    {
-        //    printk("disk occupe ...\n");
-        current->ttl=0;
-        process_en_attente=1;
-        current->state=RUNNING;
-        get_user_cr3();
-        return 14;
-    }
-    if(i==-2)
-    {
-        current->ttl=0;
-        process_en_attente=1;
-        current->state=STOPPED;
-        get_user_cr3();
-        return 26;
-    }
 
-    //    printk("Fin open: %d\n", i);
+    //printk("End of read: %d\n", i);
 
     get_user_cr3();
     return i;
@@ -392,36 +345,8 @@ int do_write(int fd, char * src,int nb)
 
     i=current->fichier[fd]->write(src,nb,current->fichier[fd]);
 
-    if(i==-4 && current->fichier[fd]->block==0)
-    {
-        get_user_cr3();
-        return i;
-    }
-    if(i==-4 && current->fichier[fd]->block==1)
-    {
-        current->ttl=0;
-        process_en_attente=1;
-        current->state=RUNNING;
-        get_user_cr3();
-        return 15;
-    }
-    if(i==-2)
-    {
-        current->ttl=0;
-        process_en_attente=1;
-        current->state=STOPPED;
-        get_user_cr3();
-        return 26;
-    }
-
-
-
-
 
     get_user_cr3();
-
-
-
     return i;
 }
 
@@ -434,32 +359,18 @@ int do_seek(int fd,int deplac, int mode)
     if(mode == 1)
     {
         current->fichier[fd]->pos = deplac;
-    } else if(mode == 2)
+    }
+    else if(mode == 2)
     {
         current->fichier[fd]->pos+=deplac;
-    } else if(mode == 3)
+    }
+    else if(mode == 3)
     {
-        /*        printk("Fonctionnalite non disponible\n");
-                  printk("Fonctionnalite reellement mais alors totalement non disponible\n");
-                  printk("Fonctionnalite reellement mais alors totalement non disponible\n");
-        //      printk("Fonctionnalite reellement mais alors totalement non disponible\n");
-        */
+        current->fichier[fd]->pos = current->fichier[fd]->size - deplac;
     }
     get_user_cr3();
     return i;
 }
-/*
-   int do_seek(int fd,int deplac)
-   {
-   int i;
-   get_system_cr3();
-   if(fd<0 || fd > (NB_FICHIER-1)) return -2;
-   if(current->fichier[fd] == NULL) return -2;
-   current->fichier[fd]->pos+=deplac;
-   get_user_cr3();
-   return i;
-   }
-   */
 
 int do_close(int fd)
 {
@@ -497,15 +408,24 @@ void * do_page_alloc(void * dest)
 {
     void * addr = NULL;
     get_system_cr3();
+
     SYSENTRY;
+
 #ifndef MM_NG
-    if (page_alloc ((pg_entry_t **) mm_get_cr3 (current->space), dest))
+    if (page_alloc((pg_entry_t **) mm_get_cr3 (current->space), dest) != 0)
+    {
         addr = (void *) 2;    /* Compat with kpage_alloc() */
-    else {
+    }
+    else
+    {
         addr = dest;
-        page_add_flags ((pg_entry_t **) mm_get_cr3 (current->space), dest, PG_TABLE_US);
+        page_add_flags((pg_entry_t **) mm_get_cr3 (current->space), dest, PG_TABLE_US);
     }
 #endif
+
+   // printk("do_page_alloc(0x%x) returned : 0x%x\n",dest,addr);
+    SYSEND;
+
     get_user_cr3();
     return addr;
 }
@@ -515,7 +435,7 @@ void do_page_free(void * dest)
     get_system_cr3();
     SYSENTRY;
 #ifndef MM_NG
-    page_free ((pg_entry_t **) mm_get_cr3(current->space), dest);
+    page_free((pg_entry_t **) mm_get_cr3(current->space), dest);
 #endif
     get_user_cr3();
 }
@@ -523,7 +443,7 @@ void do_page_free(void * dest)
 void * do_page_partage(int clef,void * dest)
 {
     get_system_cr3();
-    printk("Non implémenté pour le moment... Désolé");
+    printk("do_page_partage not implemented");
     get_user_cr3();
     return NULL;
 }
@@ -609,14 +529,7 @@ int do_fcntl(int fd,int cmd)
 
 int do_file()
 {
-    /*    int i;
-          get_system_cr3();
-    //    printk("fin d'appel systeme disque\n");
-    disque_a.used=0;
-    i=disque_a.retour;
-    get_user_cr3();
-    return i;
-    */ return 0;
+    return 0;
 }
 
 int do_get_free_sem()
@@ -683,15 +596,6 @@ int do_get_processes(struct procinfo * pi)
 
 int do_wait_child()
 {
-    /*    int i;
-          get_system_cr3();
-          disque_a.used=0;
-          i=disque_a.retour;
-          current->state=STOPPED;
-          current->ttl=0;
-          process_en_attente=1;
-          get_user_cr3();
-          return 26;*/
     return 0;
 }
 
@@ -808,7 +712,8 @@ int do_ioctl(int fd,int call,void * param)
     return i;
 }
 
-int do_keymap(char * min, char * maj, char * altg) {
+int do_keymap(char * min, char * maj, char * altg)
+{
     int i;
 
     i = load_keymap(min, maj, altg);

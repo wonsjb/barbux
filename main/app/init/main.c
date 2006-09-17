@@ -11,13 +11,12 @@ extern FILE * yyin;
 int main()
 {
 
-  printf("Barbux Init program\n");
- 
-  yyin = fopen(INITFILE,"r");
-  
-  printf("File opened\n");
-  yyparse();
+    printf("Barbux Init program\n");
 
-  
-  return 0;
+    yyin = fopen(INITFILE,"r");
+
+    yyparse();
+
+
+    return 0;
 }

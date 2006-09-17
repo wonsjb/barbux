@@ -1,4 +1,4 @@
-/* $Id: entry.S,v 1.6 2006/09/13 22:43:05 barbux Exp $ */
+/* $Id: entry.S,v 1.7 2006/09/17 20:54:08 barbux Exp $ */
 
 /* Fichier d entree dans le kernel
  * C est par ici que le system repasse en mode systeme
@@ -16,6 +16,9 @@ savecx:
 savecr3:
 .long 0
 savecr2:
+.long 0
+print:
+.string "\nstack : %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x\n"
 .long 0
 
 #define PUSHALL push %ds ;\
@@ -132,12 +135,28 @@ func: \
     sti;\
     iret;
 
+thebigtest:
+    pushl %eax
+    movl do_debug_stack, %eax
+    cmpl $0, %eax
+    jne thewrite
+    popl %eax
+    ret
+
+thewrite:
+    popl %eax
+    popl %eax
+    pushl $print
+    call printk_r
+fin:
+    jmp fin
+
+
 switch_task:                            // This is the timer entry
     cli
     incl jiffies                        // Increment jiffies
 
     pushl %eax                          // Save %eax on the stack
-    pushl %ebx                          // Save %ebx on ths stack
     movl %cr3,%eax                      // Save the current cr3
     movl %eax,savecr3                   // in the savecr3 variable
     movl $barbux_pg_dir_addr,%eax       // Switch to system cr3
@@ -151,7 +170,6 @@ switch_task_2:                          // This the self sleep entry
     cli
 
     pushl %eax
-    pushl %ebx
     movl %cr3,%eax
     movl %eax,savecr3
     movl $barbux_pg_dir_addr,%eax
@@ -164,7 +182,6 @@ switch_task_2:                          // This the self sleep entry
 switch_task_4:                          // Called after a fault management
                                         // The current processus will be probably be cleaned by the scheduler
     pushl %eax
-    pushl %ebx
     movl %cr3,%eax
     movl %eax,savecr3
     movl $barbux_pg_dir_addr,%eax
@@ -179,11 +196,10 @@ switch_task_3:
     movl current, %eax
     cmpl $0,%eax                        // test if current exist (not null)
     je suite
-    movl (%eax),%ebx                    // test current->kernel
-    cmpl $0,%ebx                        // 1 for kernel, 0 for user
+    movl (%eax),%eax                    // test current->kernel
+    cmpl $0,%eax                        // 1 for kernel, 0 for user
     je suite                            // go to suite when user process
 
-    popl %ebx                           // Restore %ebx
     popl %eax                           // restore %eax
 
     movl %eax,saveax                    // Save %eax
@@ -220,19 +236,16 @@ switch_task_3:
 
     movl current, %eax
     movl (%eax),%ebx                    // test current->kernel
-    cmpl $1,%ebx
-    je suite11                          // jump to suite11 for kernel threads
-
-
-    jmp suite12                         // else process user jump to suite12
+    cmpl $0,%ebx
+    je suite12                          // jump to suite12 for user process
 
 suite11:                                // Here we are jumping to a kernel thread
 
     POPALL                              // pop all register but %eip %cs %esp %ss
                                         // the stack should look like :
-                                        // - Error code                    <- %esp
-                                        // - %eip before interrupt          4(%esp)
-                                        // - %cs before interrupt           8(%esp)
+                                        // - %eip before interrupt         <- %esp
+                                        // - %cs before interrupt           4(%esp)
+                                        // - eflags before interrupt        8(%esp)
                                         // - former %esp                   12(%esp)
                                         // - former %ss                    16(%esp)
                                         // upper bound of system stack
@@ -255,9 +268,9 @@ suite11:                                // Here we are jumping to a kernel threa
     movl savebx,%ebx
                                         // At this point, the systeme stack is empty
                                         // the former stack looks like :
-                                        // - Error code                    <- %esp
-                                        // - %eip before interrupt          4(%esp)
-                                        // - %cs before interrupt           8(%esp)
+                                        // - %eip before interrupt         <- %esp
+                                        // - %cs before interrupt           4(%esp)
+                                        // - %eflags before interrupt       8(%esp)
                                         // ... lots of data for the thread ...
 
     sti                                 // re enable interuptions
@@ -265,8 +278,7 @@ suite11:                                // Here we are jumping to a kernel threa
 
 
 suite:                                  // Here we are for process users
-    popl %ebx                           // restore %eax ans %ebx
-    popl %eax
+    popl %eax                           // restore %eax
 
     PUSHALL                             // Push all register but %eip %cs %esp %ss
                                         // the cr3 pushed is the content of savecr3
@@ -277,8 +289,8 @@ suite:                                  // Here we are for process users
 
 
     movl current, %eax
-    movl (%eax),%ebx                    // Check for current->kernel
-    cmpl $1,%ebx
+    movl (%eax),%eax                    // Check for current->kernel
+    cmpl $1,%eax
     je suite11                          // go to suite11 for kernel threads
 
 suite12:
@@ -361,6 +373,7 @@ system_call:
 
     cmp $1,reschedule
     je switch_task_4
+
     sti
     iret
 

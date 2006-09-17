@@ -405,7 +405,6 @@ static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, c
         fich->cur_cluster_num = 0;
         fich->cur_cluster = fich->file_cluster;
     }
-
     while (len)
     {
         while (logical_cluster > fich->cur_cluster_num)
@@ -450,7 +449,10 @@ static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, c
 
             /* Check the end.  */
             if (next_cluster >= data->cluster_eof_mark)
+            {
+                printk("here ?\n");
                 return ret;
+            }
 
             if (next_cluster < 2 || next_cluster >= data->num_clusters)
             {
@@ -699,9 +701,8 @@ fail:
 
 static int fat_fstat(struct stat *buf, struct fichier * fich)
 {
-    struct fat_file* a_fat_file = (struct fat_file*) fich->data;
     struct stat a_stat;
-    a_stat.st_size=a_fat_file->file_size;
+    a_stat.st_size=fich->size;
 
     get_cr3(fich->owner->context->cr3);
     memcpy(buf, &a_stat, sizeof(struct stat));
@@ -752,7 +753,8 @@ static int fat_open (struct fichier * fich,const char * name,int type,struct vfs
     fich->read = fat_read;
     fich->close = fat_close;
     fich->fstat = fat_fstat;
-
+    fich->size = aFile->file_size;
+    fich->pos = 0;
     return ERR_NONE;
 
 fail2:
@@ -765,6 +767,10 @@ fail:
 
 static ssize_t fat_read (char * dest,ssize_t nb,struct fichier * fich)
 {
+    if (nb > fich->size)
+    {
+        nb = fich->size;
+    }
     int res = fat_read_data ((struct fat_file*) fich->data, fich->pos, nb, dest);
     return res;
 }

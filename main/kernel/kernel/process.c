@@ -1,4 +1,4 @@
-/* $Id: process.c,v 1.5 2006/09/13 22:30:49 barbux Exp $ */
+/* $Id: process.c,v 1.6 2006/09/17 20:54:08 barbux Exp $ */
 
 #include <io.h>
 #include <process.h>
@@ -436,6 +436,8 @@ int kernel_thread(void(*func)(void))
     return p->pid;
 }
 
+int do_debug_stack=0;
+
 int user_process(void * prog , int taille,int console)
 {
     struct process * p;
@@ -509,9 +511,11 @@ int user_process(void * prog , int taille,int console)
     current->nb_fils++;
 
     printk("pid:%d %d\n",pid,pid);
-    //    outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timer
+    //    outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timeri
+    do_debug_stack=1;
+    int popo = pid;
     sti();
-    printk("pid:%d %d %d %d %d %x \n",pid,pid,pid,pid,pid,pid);
+    printk("ceci est un message %x %d %d %d \n",&popo,pid,popo,pid);
 
     return pid;
 }
