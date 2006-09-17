@@ -1,4 +1,4 @@
-/* $Id: interrupt.c,v 1.6 2006/09/12 21:22:05 rmp91 Exp $ */
+/* $Id: interrupt.c,v 1.7 2006/09/17 22:46:51 barbux Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -8,33 +8,33 @@
 #include <paging.h>
 
 #define _set_gate(gate_addr,type,dpl,addr) \
-__asm__ __volatile__ ("movw %%dx,%%ax\n\t" \
-    "movw %2,%%dx\n\t" \
-    "movl %%eax,%0\n\t" \
-    "movl %%edx,%1" \
-    :"=m" (*((long *) (gate_addr))), \
-     "=m" (*(1+(long *) (gate_addr))) \
-    :"i" ((short) (0x8000+(dpl<<13)+(type<<8))), \
-     "d" ((char *) (addr)),"a" (0x10 << 16) \
-    :"ebx","ecx")
+    __asm__ __volatile__ ("movw %%dx,%%ax\n\t" \
+                          "movw %2,%%dx\n\t" \
+                          "movl %%eax,%0\n\t" \
+                          "movl %%edx,%1" \
+                          :"=m" (*((long *) (gate_addr))), \
+                          "=m" (*(1+(long *) (gate_addr))) \
+                          :"i" ((short) (0x8000+(dpl<<13)+(type<<8))), \
+                          "d" ((char *) (addr)),"a" (0x10 << 16) \
+                          :"ebx","ecx")
 
 #define set_intr_gate(n,addr) \
-        _set_gate(&idt[n],14,0,addr)
+    _set_gate(&idt[n],14,0,addr)
 
 #define set_trap_gate(n,addr) \
-        _set_gate(&idt[n],15,0,addr)
+    _set_gate(&idt[n],15,0,addr)
 
 #define set_system_gate(n,addr) \
-        _set_gate(&idt[n],15,3,addr)
+    _set_gate(&idt[n],15,3,addr)
 
 #define set_call_gate(a,addr) \
-        _set_gate(a,12,3,addr)
-    
+    _set_gate(a,12,3,addr)
+
 typedef struct desc_struct {
-            unsigned long a,b;
+    unsigned long a,b;
 } desc_table[256];
 
-    
+
 extern desc_table idt;
 
 struct task_gate
@@ -85,7 +85,7 @@ struct locate_idt
 
 void * getpile(int sexe)
 {
-	void * aPile = &sexe ;
+    void * aPile = &sexe ;
     return aPile;
 }
 
@@ -101,7 +101,7 @@ void init_interrupt_gate(struct interrupt_gate * gate)
     gate->type2=0x6;
     gate->type3=0;
 }
-    
+
 void init_trap_gate(struct interrupt_gate * gate)
 {
     gate->type=0x0;
@@ -115,24 +115,24 @@ void init_trap_gate(struct interrupt_gate * gate)
 
 void divide_zero();
 /*void divide_zero()
-{
-    do_divide_zero();
-}
-*/
+  {
+  do_divide_zero();
+  }
+  */
 void do_divide_zero(void * addr,unsigned long code,struct process_context ebb)
 {
     //__asm__("iret");
     get_system_cr3();
-//    panic("Division par zero");
+    //    panic("Division par zero");
     printk("Division par zero process numero %d killed\n",current->pid);
     affiche_process(&ebb);
-    
+
     current->state=MORT;
     current->ttl=0;
-	    
+
     reschedule = 1;
     return;
-//    __asm__("iret");
+    //    __asm__("iret");
 }
 
 
@@ -170,18 +170,18 @@ void do_pge(void * addr,unsigned long code,struct process_context ebb)
 {
     get_system_cr3();
     printk("Erreur de protection generale, process numero %d killed\n",current->pid);
-	printk("Error code : %d (0x%x)\n",code,code);
+    printk("Error code : %d (0x%x)\n",code,code);
     printk("Processus %s\n",(current->systeme==1)?"systeme":"user");
-    
+
     printk("pile = %x \n",getpile(2));
     current->state=MORT;
     current->ttl=0;
 
     affiche_process(&ebb);
     if((ebb.cs & 3)==0) kernel_panic();
-    
+
     reschedule = 1;
-//    panic("Erreur de protection generale");
+    //    panic("Erreur de protection generale");
     return;
 }
 
@@ -268,7 +268,7 @@ void appel_test()
     __asm__ ("mov 0x666,%%ecx":);
     get_system_cr3();
     outb(0x20,0x20);
-    video[0]='B'; 
+    video[0]='B';
     //printk("coucou");
     get_user_cr3();
     __asm__("iret");
@@ -279,11 +279,11 @@ void clavier(void);
 void init_interrupt()
 {
     printk("Initialisation des interruptions\n");
-    
+
     add_idt(0,&divide_zero);
     add_idt(1,&debug_exception);
     add_idt(2,&NMI_Interrupt);
-    add_idt(3,&Breakpoint_Exception); 
+    add_idt(3,&Breakpoint_Exception);
     add_idt(4,&Overflow_Exception);
     add_idt(5,&Range_Exceeded);
     add_idt(6,&invalid_opcode);
@@ -291,8 +291,8 @@ void init_interrupt()
     add_idt(8,&double_fault);
     add_idt(9,&Segment_Overrun);
     add_idt(10,&Invalid_TSS);
-    add_idt(11,&Segment_Not_Present); 
-    add_idt(12,&Stack_Fault); 
+    add_idt(11,&Segment_Not_Present);
+    add_idt(12,&Stack_Fault);
     add_idt(13, &pge);
     add_idt(14, &seg_fault);
     add_idt(16,&Floating_Point_Error);

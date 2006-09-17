@@ -1,4 +1,4 @@
-/* $Id: head.S,v 1.4 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: head.S,v 1.5 2006/09/17 22:46:51 barbux Exp $ */
 
 #define ASM 1
 #include <multiboot.h>
@@ -8,7 +8,7 @@
 
 
 stext:
-	jmp _stext
+    jmp _stext
 
 multiboot_eax:
 .long 0
@@ -30,13 +30,13 @@ multiboot_header:
 
 _stext:
 
-	movl %eax, multiboot_eax
-	movl %ebx, multiboot_ebx
+    movl %eax, multiboot_eax
+    movl %ebx, multiboot_ebx
 
     /* Bootstrap has already setup'ed this */
     #ifndef MM_NG
 
-	call configure_pic
+    call configure_pic
 
     call empty_8042
 
@@ -51,34 +51,34 @@ _stext:
     cld
     cli
 
-	call reload_gdt		# reload gdt so that we can overwrite the old one
+    call reload_gdt        # reload gdt so that we can overwrite the old one
 
-	.byte 0xea    # change cs
-    .long newcs		
+    .byte 0xea    # change cs
+    .long newcs
     .word 0x10
 newcs:
 
-    mov $0x18,%eax   	# Mise en place des segments donnee et pile
-    mov %ax,%ds		#
-    mov %ax,%es		#
-    mov %ax,%fs		#
-    mov %ax,%gs		#
-    mov %ax,%ss		#
+    mov $0x18,%eax       # Mise en place des segments donnee et pile
+    mov %ax,%ds        #
+    mov %ax,%es        #
+    mov %ax,%fs        #
+    mov %ax,%gs        #
+    mov %ax,%ss        #
 
 
     mov $stack_end,%eax   # Mise en place de la pile kernel
-    mov %eax,%esp	#
-    mov %eax,%ebp	#
-	
-	call init_bss	# initialize the bss
-    
-    xorl %eax,%eax      # test de la porte A20
-1:  incl %eax		#
-    movl %eax,0x000000	#
-    cmpl %eax,0x100000	#
-    je 1b 		#
+    mov %eax,%esp    #
+    mov %eax,%ebp    #
 
-    call setupaging 	# mise en place de la pagination 
+    call init_bss    # initialize the bss
+
+    xorl %eax,%eax      # test de la porte A20
+1:  incl %eax        #
+    movl %eax,0x000000    #
+    cmpl %eax,0x100000    #
+    je 1b         #
+
+    call setupaging     # mise en place de la pagination
 
     #else
 
@@ -88,34 +88,34 @@ newcs:
     movl %eax, %ebp
 
     #endif
-   
-    call gere_idt	# mise en place d une idt
-    lidt idt_descr	#
-  
-   
-	movl (multiboot_ebx),%eax
-	pushl %eax
-	movl (multiboot_eax),%eax
-	pushl %eax
-    call kernelc    	# appel du kernel propement dit
-    call kernel_panic	# si on quitte le kernel on cause une Kernel Panic
-    
-fin:			# boucle infinie si on sort du kernel panic
-    jmp fin		#
+
+    call gere_idt    # mise en place d une idt
+    lidt idt_descr    #
+
+
+    movl (multiboot_ebx),%eax
+    pushl %eax
+    movl (multiboot_eax),%eax
+    pushl %eax
+    call kernelc        # appel du kernel propement dit
+    call kernel_panic    # si on quitte le kernel on cause une Kernel Panic
+
+fin:            # boucle infinie si on sort du kernel panic
+    jmp fin        #
 
 
 #ifndef MM_NG
 setupaging:
-	movl (multiboot_ebx),%eax
-	pushl %eax
+    movl (multiboot_ebx),%eax
+    pushl %eax
     call Pagination    # mise en place de la pagination
-	popl %eax
-    movl $barbux_pg_dir_addr,%eax  
+    popl %eax
+    movl $barbux_pg_dir_addr,%eax
     movl %eax,%cr3
     movl %cr0,%eax
     orl $0x80000000,%eax
     movl %eax,%cr0
-    
+
     ret
 #endif
 
@@ -163,7 +163,7 @@ configure_pic:
 
     call delay
 
-	ret
+    ret
 
 empty_8042:
     push    %ecx
@@ -183,18 +183,18 @@ empty_8042_loop:
     inb     $0x60,%al                     # read it
     jmp     empty_8042_loop
 
-no_output: 
+no_output:
     testb   $2,%al                        # is input buffer full?
     jnz     empty_8042_loop               # yes - loop
-    
+
 empty_8042_end_loop:
     pop    %ecx
-    ret 
+    ret
 
 
 delay:
-	out %al,$0x80
-	ret
+    out %al,$0x80
+    ret
 
 gere_idt:
     lea ignore_int,%edx
@@ -211,11 +211,11 @@ rp_sidt:
     dec %ecx
     jne rp_sidt
     ret
-	
+
 int_msg:
     .asciz "Unknown interrupt\n"
     .word 0
-	
+
 
 .align 2
 ignore_int:
@@ -250,7 +250,7 @@ mlop: jmp mlop
 
 
 // The interrupt descriptor table has room for 256 idt's
- 
+
 .align 4
 .word 0
 idt_descr:
@@ -266,8 +266,8 @@ idt:
 .align 2
 
 reload_gdt:
-	lgdt gdt_barbux
-	ret
+    lgdt gdt_barbux
+    ret
 
 gdt_barbux:
 .word 0x0400

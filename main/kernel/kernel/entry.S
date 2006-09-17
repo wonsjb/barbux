@@ -1,4 +1,4 @@
-/* $Id: entry.S,v 1.7 2006/09/17 20:54:08 barbux Exp $ */
+/* $Id: entry.S,v 1.8 2006/09/17 22:46:51 barbux Exp $ */
 
 /* Fichier d entree dans le kernel
  * C est par ici que le system repasse en mode systeme
@@ -132,7 +132,6 @@ func: \
     KERSEG;\
     call fonc_c ;\
     POPALL;\
-    sti;\
     iret;
 
 thebigtest:
@@ -273,7 +272,6 @@ suite11:                                // Here we are jumping to a kernel threa
                                         // - %eflags before interrupt       8(%esp)
                                         // ... lots of data for the thread ...
 
-    sti                                 // re enable interuptions
     iret                                // return to the kernel thread
 
 
@@ -306,7 +304,6 @@ suite12:
                                         // function and remove the state called SYSTEM and
                                         // this resystem variable
 
-    sti                                 // if not just re enable interrupts and give
     iret                                // control back to user process
 
 fin_switch_task:
@@ -374,7 +371,6 @@ system_call:
     cmp $1,reschedule
     je switch_task_4
 
-    sti
     iret
 
 1:
