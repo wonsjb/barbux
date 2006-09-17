@@ -1,4 +1,4 @@
-/* $Id: syscall.c,v 1.6 2006/09/17 20:54:08 barbux Exp $ */
+/* $Id: syscall.c,v 1.7 2006/09/17 22:36:57 barbux Exp $ */
 
 #include <process.h>
 #include <erreur.h>
@@ -20,7 +20,7 @@
 int process_en_attente;
 
 static char buffer_name[256];
-//#define STRACE
+#define STRACE
 
 #ifdef STRACE
 #define SYSENTRY printk("Entry in %s\n",__FUNCTION__);
@@ -423,7 +423,7 @@ void * do_page_alloc(void * dest)
     }
 #endif
 
-   // printk("do_page_alloc(0x%x) returned : 0x%x\n",dest,addr);
+    printk("do_page_alloc(0x%x) returned : 0x%x\n",dest,addr);
     SYSEND;
 
     get_user_cr3();

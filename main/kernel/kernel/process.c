@@ -1,4 +1,4 @@
-/* $Id: process.c,v 1.6 2006/09/17 20:54:08 barbux Exp $ */
+/* $Id: process.c,v 1.7 2006/09/17 22:36:57 barbux Exp $ */
 
 #include <io.h>
 #include <process.h>
@@ -229,7 +229,7 @@ int free_process(struct process * p)
     return 0;
 }
 extern int __debug;
-void schedule(struct process_context * old)
+void schedule(struct process_context * current_context)
 {
     struct process * p;
     if(current!=NULL)
@@ -239,6 +239,7 @@ void schedule(struct process_context * old)
     }
 
 
+    // current can be null if the current process just exited
     if (current == NULL || current->ttl<=0)
     {
         if(current!=NULL)
@@ -261,6 +262,8 @@ void schedule(struct process_context * old)
                     break;
                 }
             }
+
+            // This code is probably obsolete ...
             if(p->state == MORT)
             {
                 struct process * p2=p->suiv;
@@ -268,6 +271,7 @@ void schedule(struct process_context * old)
                 p=p2;
                 continue;
             }
+
             if(p->state == SYSTEM_SLEEP && p->tts!=0 && p->tts<=jiffies)
             {
                 p->state = SYSTEM_TIMEOUT;
@@ -286,11 +290,13 @@ void schedule(struct process_context * old)
 
         p->ttl=p->priority;
 
-        if(current!=NULL) memcpy((char*)current->context,(char*)old,sizeof(struct process_context));
-        memcpy((char*)old,(char*)p->context,sizeof(struct process_context));
-
-
-        current=p;
+        // have we actually changed ?
+        if (current != p || current == init)
+        {
+            if(current!=NULL) memcpy((char*)current->context,(char*)current_context,sizeof(struct process_context));
+            memcpy((char*)current_context,(char*)p->context,sizeof(struct process_context));
+            current=p;
+        }
 
         //if(p->pid==101)    affiche_process(p->context);
         //    if(current->pid != p->pid && (current->pid == 1 || p->pid == 1))
@@ -298,7 +304,7 @@ void schedule(struct process_context * old)
     }
 }
 
-void do_switch_task(struct process_context ebx)
+void do_switch_task(struct process_context current_context)
 {
     //    if(__debug == 1) text(0,"+");
     if (current == NULL) goto suite;//{printk("process null\n"); goto suite;}
@@ -306,7 +312,7 @@ void do_switch_task(struct process_context ebx)
     //  if(__debug == 1) printk("process %x %d %d %d\n",current,current->pid,current->state, UNINTERRUPTIBLE);
     if (current->state==UNINTERRUPTIBLE) goto fin;  // process systeme non interruptible
     //    if(__debug == 1) text(0,"1");
-    if (ebx.cs == 0x10 && !current->kernel && current->state!=SYSTEM_SLEEP) goto fin; // en appel systeme
+    if (current_context.cs == 0x10 && !current->kernel && current->state!=SYSTEM_SLEEP) goto fin; // en appel systeme
     //    if(__debug == 1) text(0,"2");
     if (current->kernel && current->state==STOPPED && self_sleep == 0) goto fin; // un process systeme va bientot se coucher, on le laisse faire
     //    if(__debug == 1) text(0,"3");
@@ -316,7 +322,7 @@ void do_switch_task(struct process_context ebx)
 suite:
 
     scheduling=1;
-    schedule(&ebx);
+    schedule(&current_context);
     scheduling=0;
 
     //    printk("%x %x \n",inb_p(0x21),inb_p(0xa1));

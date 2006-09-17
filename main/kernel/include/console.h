@@ -1,4 +1,4 @@
-/* $Id: console.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: console.h,v 1.4 2006/09/17 22:36:56 barbux Exp $ */
 
 
 #ifndef __BARBUX_CONSOLE_HEADER_FILE
@@ -44,6 +44,7 @@ void printxy(char c,int x,int y,char color);
 int putchar_clavier(char car,int i);
 
 int printk(const char *fmt, ...);
+int printk_r(const char *fmt, ...);
 void init_video();
 void clear(void);
 void init_console();
