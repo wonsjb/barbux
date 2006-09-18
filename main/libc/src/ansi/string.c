@@ -115,3 +115,53 @@ int strcmp(const char *s1, const char *s2)
     if(s1 < s2) return -1;
     else return 1;
 }
+
+char *strcpy(char *dest, const char *src)
+{
+    char * copydest = dest;
+    while(*src != '\0')
+    {
+        *dest = *src;
+        dest++;
+        src++;
+    }
+    return copydest;
+}
+
+size_t strcspn(const char *s, const char *reject)
+{
+    const char * begin = s;
+    while(s != '\0' && strchr(reject, *s) == NULL)
+    {
+        s++;
+    }
+    return (s - begin);
+}
+
+size_t strlen(const char *s)
+{
+    const char * begin = s;
+    while(*s != '\0')
+    {
+        s++;
+    }
+    return(s - begin);
+}
+
+char *strncat(char *dest, const char *src, size_t n)
+{
+    char * ret = dest;
+    while(*dest != '\0')
+    {
+        dest++;
+    }
+    const char * beginsrc = src;
+    while(*src != '\0' && (src - beginsrc < n))
+    {
+        *dest = *src;
+        dest++;
+        src++;
+    }
+    *dest = '\0';
+    return ret;
+}
