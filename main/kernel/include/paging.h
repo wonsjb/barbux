@@ -1,31 +1,104 @@
-/* $Id: paging.h,v 1.4 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: paging.h,v 1.5 2006/09/21 15:44:38 rmp91 Exp $ */
+
+/* 
+ * paging.h
+ *
+ * i396 low level paging management
+ */
 
 #ifndef _PAGING_H_
 #define _PAGING_H_
 
-#ifdef MM_NG
+#ifdef BVM
+#include <btypes.h>
 
-/* How many pages to map when bootstrapping kernel? */
-#define BOOTSTRAP_PAGES		1024
-#define BOOTSTRAP_TABLE		0x2000
+/* Page size */
+#define PAGE_SHIFT		12
+#define PAGE_SIZE		(1 << PAGE_SHIFT)
+#define PAGE_MASK		(PAGE_SIZE - 1)
 
-#define KERNEL_PG_DIR		barbux_pg_dir_addr
-#define KERNEL_OFFSET		0xc0000000
+/* Page directory/table sizes */
+#define L1_SHIFT		PAGE_SHIFT
+#define L1_BITS			10
+#define L1_SIZE			(1 << L1_SHIFT)
+#define L1_MASK			(((1 << (L1_SHIFT + L1_BITS)) - 1) & ~PAGE_MASK)
 
-/* Macros for splitting page address */
-#define PAGE_OFFSET(p)		(((pg_entry_t) p) & 0xfff)
-#define PAGE_TABLE(p)		((((pg_entry_t) p) >> 12) & 0x3ff)
-#define PAGE_DIR(p)		((((pg_entry_t) p) >> 22) & 0x3ff)
-#define PAGE_ADDR(dir,table)	((dir << 22) | (table << 12))
-#define PG_ENTRY_TO_ADDR(p)	(((pg_entry_t) p) & 0xfffff000)
-#define PG_DIR_ENTRIES		(PAGE_SIZE / sizeof (pg_entry_t))
-#define PG_TABLE_ENTRIES	(PAGE_SIZE / sizeof (pg_entry_t))
-
-#define PG_MAP_CACHE_DIR	1000
-#define PG_MAP_CACHE_ADDR	((void *) PAGE_ADDR(PG_MAP_CACHE_DIR, 0))
+#define L2_SHIFT		(L1_SHIFT + L1_BITS)
+#define L2_BITS			10
+#define L2_SIZE			(1 << L2_SHIFT)
+#define L2_MASK			(~(L1_MASK | PAGE_MASK))
 
 /* Flags in Page Directory entries */
+#define	PG_DIR_PRESENT		(1)
+#define PG_DIR_RW		(1 << 1)	/* Read/Write */
+#define PG_DIR_US		(1 << 2)	/* User/Supervisor */
+#define PG_DIR_PWT		(1 << 3)	/* Write trough */
+#define PG_DIR_PCD		(1 << 4)	/* Cache disabled */
+#define PG_DIR_ACCESSED		(1 << 5)
+/* Bit 6 (dirty) is unused in page directory */
+#define PG_DIR_SIZE		(1 << 7)	/* Page size (4KB or 4MB) */
+#define PG_DIR_ADDR		0xfffff000	/* Address bits */
+/* Bit 8 (global) is ignored in page directory */
+#define PG_DIR_AVL1			(1 << 9)
+#define PG_DIR_AVL2			(1 << 10)
+#define PG_DIR_AVL3			(1 << 11)
 
+/* Flags in Page Table entries */
+#define	PG_TABLE_PRESENT	(1)
+#define PG_TABLE_RW		(1 << 1)	/* Read/Write */
+#define PG_TABLE_US		(1 << 2)	/* User/Supervisor */
+#define PG_TABLE_PWT		(1 << 3)	/* Write trough */
+#define PG_TABLE_PCD		(1 << 4)	/* Cache disabled */
+#define PG_TABLE_ACCESSED	(1 << 5)
+#define PG_TABLE_DIRTY		(1 << 6)	/* Page modified */
+#define PG_TABLE_PAT		(1 << 7)	/* Page table attribute index (Pentium III and above) */
+#define PG_TABLE_GLOBAL		(1 << 8)	/* Global page (Pentium Pro and above) */
+#define PG_TABLE_AVL1		(1 << 9)
+#define PG_TABLE_AVL2		(1 << 10)
+#define PG_TABLE_AVL3		(1 << 11)
+
+
+/* Flags for Page Directory entries with PSE (4 MB) */
+#define	PG_PSE_PRESENT		(1)
+#define PG_PSE_RW		(1 << 1)	/* Read/Write */
+#define PG_PSE_US		(1 << 2)	/* User/Supervisor */
+#define PG_PSE_PWT		(1 << 3)	/* Write trough */
+#define PG_PSE_PCD		(1 << 4)	/* Cache disabled */
+#define PG_PSE_ACCESSED		(1 << 5)
+#define PG_PSE_DIRTY		(1 << 6)
+#define PG_PSE_SIZE		(1 << 7)	/* Page size (4KB or 4MB) */
+#define PG_PSE_GLOBAL		(1 << 8)	/* Global page (Pentium Pro and above) */
+#define PG_PSE_AVL1		(1 << 9)
+#define PG_PSE_AVL2		(1 << 10)
+#define PG_PSE_AVL3		(1 << 11)
+#define PG_PSE_PAT		(1 << 12)	/* Page table attribute index (Pentium III and above) */
+
+
+/*
+ * Kernel space defintiions
+ */
+
+/* 
+ * Visually, virtual address space looks like this:
+ *
+ * +------------------+-----------+--------+--------+------+-----------+----------+----------+
+ * |    User space    | Bootstrap | Kernel | proc0  | page | bootstrap | Physical | Dynamic  |
+ * | 0x0 - 0xbfffffff |   code    | image  | struct | dir  |  tables   | mapping  | mappings |
+ * +------------------+-----------+--------+--------+------+-----------+----------+----------+
+ *                    ^           ^        ^                           ^
+ *                    |           |        |                           |
+ *               0xc0000000     stext    proc0                    first_avail
+ *
+ * A few notes:
+ * - Physical mapping maps the physical address space linearly starting from phys 0
+ *  and up to a maximum size of ... TO DEFINE (512MB ?)
+ * - Dynmaic mappings are all the mappings handled by BVM, including kalloc()
+ */
+
+#define KERNEL_OFFSET		0xc0000000
+#define NBT_TABLES		2		/* 8MB should be enough to get pmap online */
+
+/* Flags in Page Directory entries */
 #define	PG_DIR_PRESENT		(1)
 #define PG_DIR_RW		(1 << 1)	/* Read/Write */
 #define PG_DIR_US		(1 << 2)	/* User/Supervisor */
@@ -67,18 +140,7 @@
 /* Bits 9-11 are available for OS use */
 #define PG_PSE_PAT		(1 << 12)	/* Page table attribute index (Pentium III and above) */
 
-
-#ifndef __ASSEMBLY__
-
-typedef uint32_t pg_entry_t;
-
-extern pg_entry_t **kern_pg_dir;
-
-void paging_init (void);
-
-#endif	/* __ASSEMBLY__ */
-
-#else	/* ! MM_NG */
+#else	/* !BVM */
 
 #ifndef __ASSEMBLY__
 extern char barbux_pg_dir_addr[];
@@ -224,7 +286,7 @@ void flush_pge_tlb (void);
 
 #endif	/* __ASSEMBLY__ */
 
-#endif	/* MM_NG */
+#endif	/* BVM */
 
 #endif	/* _PAGING_H_ */
 
