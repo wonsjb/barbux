@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.6 2006/09/12 21:21:40 barbux Exp $
+# $Id: Makefile,v 1.7 2006/09/21 14:34:02 rmp91 Exp $
 
 TOPDIR=.
 TARGET=vmbarbux
@@ -7,7 +7,19 @@ KERNEL_ELF=${KERNEL}.elf
 KERNEL_MAP=${KERNEL}.map
 CLEANOBJS=${TARGET} ${KERNEL_ELF} ${KERNEL_MAP}
 
-KERN_MODULES=kernel drivers fs mm
+# Use the new MMU code?
+BVM=no
+
+KERN_MODULES=kernel drivers fs
+
+ifeq ($(BVM),yes)
+	KERN_MODULES+=bvm
+	LD_SCRIPT=barbux_bvm.lds
+else
+	KERN_MODULES+=mm
+	LD_SCRIPT=barbux.lds
+endif
+
 KERN_LIBS=lib
 MODULES=${KERN_LIBS} ${KERN_MODULES}
 #KERN_OBJECTS=boot/setup.o
@@ -15,8 +27,6 @@ KERN_OBJECTS=$(foreach module,${KERN_MODULES},${module}/${module}.o)
 KERN_OBJECTS+=$(foreach lib,${KERN_LIBS},${lib}/${lib}.a)
 
 LDFLAGS+=-T barbux.lds
-#LDFLAGS+=-Ttext 0x00010400
-#LDFLAGS+=-Ttext 0xc0010600
 
 include ${TOPDIR}/../mk/flags.mk
 

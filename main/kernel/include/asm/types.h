@@ -1,4 +1,4 @@
-/* $Id: types.h,v 1.2 2006/09/11 18:06:23 barbux Exp $
+/* $Id: types.h,v 1.3 2006/09/21 14:34:03 rmp91 Exp $
  *
  * Machine dependent types definitions for i386
  *
@@ -30,6 +30,9 @@ typedef int blkcnt_t;
 typedef int time_t;
 
 typedef int err_t;
+
+typedef uint32_t paddr_t;	/* physical address */
+typedef uint32_t vaddr_t;	/* virtual address */
 
 /* Byte-orders.  */
 #define swap_bytes16(x)	\
