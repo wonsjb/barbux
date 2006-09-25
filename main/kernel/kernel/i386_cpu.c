@@ -1,4 +1,4 @@
-/* $Id: i386_cpu.c,v 1.1 2006/09/25 14:05:52 rmp91 Exp $ */
+/* $Id: i386_cpu.c,v 1.2 2006/09/25 14:16:03 rmp91 Exp $ */
 
 /*
  * i386_cpu.c
@@ -278,7 +278,7 @@ static void cpuid_generic (struct cpu *cpu, uint32_t *regs)
 
 void cpu_print (struct cpu *cpu)
 {
-	printk ("CPU: ");
+	printk ("cpu%d: ", cpu->id);
 	if (cpu->infos.vendor_name)
 		printk (cpu->infos.vendor_name);
 	else
@@ -291,21 +291,21 @@ void cpu_print (struct cpu *cpu)
 		uint32_t val;
 		const char **feat_table;
 
-		printk ("CPU: Family %d, Model %d, Stepping %d\n", cpu->infos.family,
-			cpu->infos.model, cpu->infos.stepping);
-		printk ("CPU: Ext cpuid support: %d\n", cpu->infos.max_ext_cpuid);
+		printk ("cpu%d: Family %d, Model %d, Stepping %d\n", cpu->id, 
+			cpu->infos.family, cpu->infos.model, cpu->infos.stepping);
+		printk ("cpu%d: Ext cpuid support: %d\n", cpu->id, cpu->infos.max_ext_cpuid);
 
 		feat_table = features;
-		printk ("CPU: Features: ");
-		for (count = 15, i = 0, val = cpu->infos.features; i < 32; i++, val >>= 1) {
+		printk ("cpu%d: Features: ", cpu->id);
+		for (count = 16, i = 0, val = cpu->infos.features; i < 32; i++, val >>= 1) {
 			if (!(val & 0x1))
 				continue;
 			if (feat_table[i]) {
 				count += strlen (feat_table[i]);
 
 				if (count >= 80) {
-					printk ("\nCPU: Features: ");
-					count = 15 + strlen (feat_table[i]);
+					printk ("\nCPU%d: Features: ", cpu->id);
+					count = 16 + strlen (feat_table[i]);
 				}
 				printk (feat_table[i]);
 
@@ -344,8 +344,8 @@ void cpu_print (struct cpu *cpu)
 					count += strlen (feat_table[i]);
 
 					if (count >= 80) {
-						printk ("\nCPU: Features: ");
-						count = 15 + strlen (feat_table[i]);
+						printk ("\ncpu%d: Features: ", cpu->id);
+						count = 16 + strlen (feat_table[i]);
 					}
 					printk (feat_table[i]);
 
@@ -363,8 +363,8 @@ void cpu_print (struct cpu *cpu)
 		if (cpu->infos.vendor == CPU_VENDOR_INTEL 
 		    && CPU_HAS_FEATURE (cpu->infos, CPUID_FEAT_HTT)
 		    && cpu->infos.ht_count > 0)
-			printk ("CPU: Intel Hyper Threading Technology: %d logical CPUs\n", 
-				cpu->infos.ht_count);
+			printk ("cpu%d: Intel Hyper Threading Technology: %d logical CPUs\n", 
+				cpu->id, cpu->infos.ht_count);
 	}
 }
 
