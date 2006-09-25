@@ -37,8 +37,12 @@ size_t strlen(const char *s);
 // Done - FF
 char *strncat(char *dest, const char *src, size_t n);
 
+// Done - FF
 int strncmp(const char *s1, const char *s2, size_t n);
+
+// Done - FF
 char *strncpy(char *dest, const char *src, size_t n);
+
 char *strpbrk(const char *s, const char *accept);
 char *strrchr(const char *s, int c);
 size_t strspn(const char *s, const char *accept);

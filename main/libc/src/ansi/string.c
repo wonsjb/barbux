@@ -105,7 +105,7 @@ int strcmp(const char *s1, const char *s2)
 {
     while(*s1 == *s2)
     {
-        if(s1 == '\0')
+        if(*s1 == '\0')
         {
             return 0;
         }
@@ -125,13 +125,14 @@ char *strcpy(char *dest, const char *src)
         dest++;
         src++;
     }
+    *dest = '\0';
     return copydest;
 }
 
 size_t strcspn(const char *s, const char *reject)
 {
     const char * begin = s;
-    while(s != '\0' && strchr(reject, *s) == NULL)
+    while(*s != '\0' && strchr(reject, *s) == NULL)
     {
         s++;
     }
@@ -165,3 +166,43 @@ char *strncat(char *dest, const char *src, size_t n)
     *dest = '\0';
     return ret;
 }
+
+int strncmp(const char *s1, const char *s2, size_t n)
+{
+    if(n < 1)
+    {
+        return 0;
+    }
+    else
+    {
+        const char * begin = s1;
+        while(*s1 == *s2)
+        {
+            if(*s1 == '\0' || ((s1 - begin) >= n - 1))
+            {
+                return 0;
+            }
+            s1++;
+            s2++;
+        }
+        if(s1 < s2) return -1;
+        else return 1; 
+    }   
+}
+
+char *strncpy(char *dest, const char *src, size_t n)
+{
+    char * copydest = dest;
+    while(*src != '\0' && ((dest - copydest) < n))
+    {
+        *dest = *src;
+        dest++;
+        src++;
+    }
+    if((dest - copydest) < n)
+    {
+        *dest = '\0';
+    }
+    return copydest;
+}
+
