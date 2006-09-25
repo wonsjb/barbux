@@ -1,7 +1,15 @@
-/* $Id: cpuid.h,v 1.1 2004/07/10 23:22:42 rmp91 Exp $ */
+/* $Id: cpuid.h,v 1.2 2006/09/25 14:05:52 rmp91 Exp $ */
+
+/*
+ * cpuid.h
+ *
+ * i386/amd64 CPUs identification
+ */
 
 #ifndef __CPUID_H__
 #define __CPUID_H__
+
+#include <btypes.h>
 
 typedef enum {
 	CPU_VENDOR_UNKNOWN = 0,
@@ -123,9 +131,6 @@ extern struct cpuinfo cpuinfos;
 /* Assembly routines */
 void do_cpuid (uint32_t fn, uint32_t *regs);
 int cpuid_probe (void);
-
-void identify_cpu (void);
-void print_cpuinfo (struct cpuinfo c);
 
 #endif	/* __CPUID_H__ */
 

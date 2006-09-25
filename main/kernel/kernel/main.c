@@ -1,11 +1,12 @@
-/* $Id: main.c,v 1.9 2006/09/17 20:54:08 barbux Exp $ */
+/* $Id: main.c,v 1.10 2006/09/25 14:05:52 rmp91 Exp $ */
 
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
 
+#include <string.h>
 #include <mem.h>
 #include <process.h>
-#include <cpuid.h>
+#include <cpu.h>
 #include <multiboot.h>
 #include <console.h>
 #include <kalloc.h>
@@ -19,10 +20,6 @@
 #include <net.h>
 #include <stat.h>
 
-#ifdef MM_NG
-#include <mm.h>
-#endif
-
 #define CHECK_FLAG(flags,bit) ((flags) & (1 << (bit)))
 
 char command_line[256];
@@ -30,13 +27,16 @@ char command_line[256];
 void init_start();
 void kernel_idle();
 
+/* cpu0 struct is needed before malloc() is ready */
+static struct cpu cpu0;
+
 int kernelc(unsigned long magic, multiboot_info_t * mbi)
 {
     current = NULL;
 
-    /* Some kernel parts needs to know which features they can use */
-    identify_cpu ();
-
+    /* First, get bootstrap cpu online */
+    memset (&cpu0, 0, sizeof(struct cpu));
+    cpu0_init(&cpu0);
 
     if (magic != MULTIBOOT_BOOTLOADER_MAGIC)
     {
@@ -52,15 +52,8 @@ int kernelc(unsigned long magic, multiboot_info_t * mbi)
        strncpy(command_line,"barbux",255);
        }*/
 
-#ifdef MM_NG
-    mem_init ();
-    clear ();
-#else
     mm_init ();
-#endif
-
     kalloc_init ();
-
 
     init_video();
     clear();
@@ -69,10 +62,8 @@ int kernelc(unsigned long magic, multiboot_info_t * mbi)
 
     //	printk("command line : %s\n",command_line);
 
-    print_cpuinfo (cpuinfos);
-
-    print_mem_infos ();
-
+    cpu_print(&cpu0);
+    print_mem_infos();
 
     init_interrupt();
     init_scheduling();

@@ -1,4 +1,4 @@
-/* $Id: mem.c,v 1.5 2006/09/11 18:06:24 barbux Exp $ */
+/* $Id: mem.c,v 1.6 2006/09/25 14:05:52 rmp91 Exp $ */
 
 //////////////////
 // Gestion de la mémoire
@@ -29,7 +29,7 @@ void e820_map_init (multiboot_info_t * mbi)
 	minfo.map.n_entries = 0;
 
 	int i=0;
-	for ( mmap = (memory_map_t *) mbi->mmap_addr;
+	for (mmap = (memory_map_t *) mbi->mmap_addr;
 			(unsigned long) mmap < mbi->mmap_addr + mbi->mmap_length;
 			mmap = (memory_map_t *) ((unsigned long) mmap + mmap->size + sizeof (mmap->size)))
 	{
@@ -76,8 +76,6 @@ const char *e820_str (uint32_t type)
 
 void print_mem_infos (void)
 {
-	printk ("mm: Using NEWMM code by RMP.\n");
-
 	if (minfo.map.n_entries > 0) {
 		int i;
 
@@ -90,7 +88,7 @@ void print_mem_infos (void)
 			);
 	}
 	else
-		printk ("No e820 map, comply to your BIOS constructor\n");
+		printk ("No e820 map, complain to your BIOS constructor\n");
 
 	printk ("Memory infos (from multiboot): low %d kB, high %d kB, total %d kB\n",
 		(int) minfo.lowmem, (int) minfo.highmem,
