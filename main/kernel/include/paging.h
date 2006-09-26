@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.5 2006/09/21 15:44:38 rmp91 Exp $ */
+/* $Id: paging.h,v 1.6 2006/09/26 01:35:40 rmp91 Exp $ */
 
 /* 
  * paging.h
@@ -10,7 +10,6 @@
 #define _PAGING_H_
 
 #ifdef BVM
-#include <btypes.h>
 
 /* Page size */
 #define PAGE_SHIFT		12
@@ -87,16 +86,17 @@
  * +------------------+-----------+--------+--------+------+-----------+----------+----------+
  *                    ^           ^        ^                           ^
  *                    |           |        |                           |
- *               0xc0000000     stext    proc0                    first_avail
- *
+ *               0xc0100000     stext    proc0                    first_avail
+ * 
  * A few notes:
- * - Physical mapping maps the physical address space linearly starting from phys 0
- *  and up to a maximum size of ... TO DEFINE (512MB ?)
+ * - Physical mapping maps the physical address space linearly starting from phys 0 (at 0xc0000000)
+ *  and up to a maximum size of ... TO DEFINE (128MB ?)
  * - Dynmaic mappings are all the mappings handled by BVM, including kalloc()
  */
 
 #define KERNEL_OFFSET		0xc0000000
 #define NBT_TABLES		2		/* 8MB should be enough to get pmap online */
+#define NBT_STACK_PAGE		1		/* 4k stack should be enough to start paging */
 
 /* Flags in Page Directory entries */
 #define	PG_DIR_PRESENT		(1)

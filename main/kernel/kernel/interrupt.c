@@ -1,9 +1,11 @@
-/* $Id: interrupt.c,v 1.7 2006/09/17 22:46:51 barbux Exp $ */
+/* $Id: interrupt.c,v 1.8 2006/09/26 01:35:41 rmp91 Exp $ */
 
 #include <process.h>
 #include <io.h>
 #include <console.h>
+#ifndef BVM
 #include <mem.h>
+#endif
 #include <btypes.h>
 #include <paging.h>
 
@@ -154,7 +156,6 @@ void do_seg_fault(void * addr,unsigned long code,struct process_context ebb)
     current->ttl=0;
     affiche_process(&ebb);
     printk ("Addresse pointee: 0x%x\n", addr);
-    printk ("Table: %d, Page: %d, Offset: %x\n", PAGE_DIR (addr), PAGE_TABLE (addr), PAGE_OFFSET (addr));
     printk ("Code d'erreur: 0x%x\n", code);
     printk("Causé par %s\n",((code & 1)==1)?"une violation de protection":"une page non presente");
     printk("Acces fautif : %s\n",((code & 2)==2)?"ecriture":"lecture");

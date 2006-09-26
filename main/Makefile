@@ -1,4 +1,6 @@
-# $Id: Makefile,v 1.22 2006/09/13 19:26:48 barbux Exp $
+# $Id: Makefile,v 1.23 2006/09/26 01:35:37 rmp91 Exp $
+
+include mk/bvm.mk
 
 SUBDIRS=lib app kernel
 
@@ -16,6 +18,9 @@ barbux.img: barbux
 
 barbux: subdirs
 	cp -f utils/d7 tmp/d7
+ifeq (${BVM},yes)
+	mcopy -i tmp/d7 kernel/babo ::babo
+endif	
 	mcopy -i tmp/d7 kernel/vmbarbux ::vmbarbux
 	mcopy -i tmp/d7 utils/grub.conf ::boot/grub/menu.lst
 	mcopy -i tmp/d7 app/shell/shellbin ::shell

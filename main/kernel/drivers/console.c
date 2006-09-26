@@ -1,4 +1,4 @@
-/* $Id: console.c,v 1.4 2006/09/17 20:54:07 barbux Exp $ */
+/* $Id: console.c,v 1.5 2006/09/26 01:35:40 rmp91 Exp $ */
 
 #include <bstdarg.h>
 #include <process.h>
@@ -20,6 +20,13 @@ static int super_cons;
 int tty_open(int param,struct process * p,int type);
 
 int console_initialized = 0;
+
+#ifdef BVM
+/* Until kalloc() is working, we rely on static allocation */
+static console initial_console;
+static char initial_console_video[2000];
+static char initial_console_color[2000];
+#endif
 
 int set_owner(int i,int pid)
 {
@@ -135,25 +142,31 @@ int set_current_console(int i)
 void init_console()
 {
     mutex_init(&mutex_printk,UNLOCKED);
-    Console = (console*)kalloc(sizeof(console));
-    Console->x=1;
-    Console->y=1;
-    Console->video=(char*)kalloc(2000);
-    Console->couleur=(char*)kalloc(2000);
-    Console->prev=Console;
-    Console->suiv=Console;
-    Console->numero=0;
-    derniere_console_utilisee=Console;
+#ifdef BVM
+    Console = (console*) &initial_console;
+    Console->couleur = (char*) initial_console_color;
+    Console->video = (char*) initial_console_video;
+#else
+    Console = (console*) kalloc(sizeof(console));
+    Console->couleur = (char*) kalloc(2000);
+    Console->video = (char*) kalloc(2000);
+#endif
+    Console->x = 1;
+    Console->y = 1;
+    Console->prev = Console;
+    Console->suiv = Console;
+    Console->numero = 0;
+    derniere_console_utilisee = Console;
     set_current_console(0);
     Console->current_couleur = 0x07;
-    Console->wait=0;
+    Console->wait = 0;
     clear_console(0);
-    Console->touche_in_buffer=0;
-    Console->pos_lire=0;
-    Console->pos_ecrire=0;
-    Console->pending=NULL;
+    Console->touche_in_buffer = 0;
+    Console->pos_lire = 0;
+    Console->pos_ecrire = 0;
+    Console->pending = NULL;
     Console->echo = 0;
-    Console->scroll=1;
+    Console->scroll = 1;
     Console->clavier = creer_file(ALL_READ | WRITE_NO_BLOC,10);
 
     console_initialized = 1;

@@ -1,7 +1,7 @@
 OUTPUT_FORMAT("elf32-i386", "elf32-i386", "elf32-i386")
 OUTPUT_ARCH(i386)
 
-ENTRY(stext)
+ENTRY(_start)
 SECTIONS {
 
 	/* Barbux pg dir */
@@ -27,9 +27,10 @@ SECTIONS {
 	
     /* Start address of barbux */
     . = 0x100000;
-    virtual_start = 0x000100000;
-	begin_of_barbux = . ;
+    virtual_start = . ;
+    begin_of_barbux = . ;
     text_begin = . ;
+    stext = . ;
 	/* Actual code */
     .text : {
         *(.text)

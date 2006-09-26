@@ -1,10 +1,12 @@
-/* $Id: main.c,v 1.10 2006/09/25 14:05:52 rmp91 Exp $ */
+/* $Id: main.c,v 1.11 2006/09/26 01:35:41 rmp91 Exp $ */
 
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
 
 #include <string.h>
+#ifndef BVM
 #include <mem.h>
+#endif
 #include <process.h>
 #include <cpu.h>
 #include <multiboot.h>
@@ -52,7 +54,9 @@ int kernelc(unsigned long magic, multiboot_info_t * mbi)
        strncpy(command_line,"barbux",255);
        }*/
 
+#ifndef BVM
     mm_init ();
+#endif   
     kalloc_init ();
 
     init_video();
@@ -63,7 +67,11 @@ int kernelc(unsigned long magic, multiboot_info_t * mbi)
     //	printk("command line : %s\n",command_line);
 
     cpu_print(&cpu0);
+#ifndef BVM
     print_mem_infos();
+#else
+    for(;;);
+#endif
 
     init_interrupt();
     init_scheduling();
@@ -164,7 +172,7 @@ void init_start()
     res = aInitFile.read(buf, aStat.st_size ,&aInitFile);
     if(res!=initSize) panic("cannot read init binary");
 
-#ifndef MM_NG
+#ifndef BVM 
     printk ("Kernel Heap usage: %d pages\n", minfo.heap_pages);
 #endif
 

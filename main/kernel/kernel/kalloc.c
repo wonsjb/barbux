@@ -1,7 +1,6 @@
-/* $Id: kalloc.c,v 1.5 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: kalloc.c,v 1.6 2006/09/26 01:35:41 rmp91 Exp $ */
 
 #include <kalloc.h>
-#include <mem.h>
 #include <mutex.h>
 #include <fichier.h>
 #include <console.h>
@@ -10,7 +9,9 @@
 #include <process.h>
 #include <stdio.h>
 
-#ifndef MM_NG
+#ifndef BVM
+
+#include <mem.h>
 
 struct kalloc_header {
 	struct kalloc_header *prev;
@@ -278,5 +279,5 @@ void *kalloc_mutex (int size) {return NULL;}
 void kfree (void *p) {}
 void kfree_mutex (void *p) {}
 
-#endif	/* !MM_NG */
+#endif	/* !BVM */
 

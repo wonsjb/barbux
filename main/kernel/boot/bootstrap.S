@@ -1,124 +1,76 @@
-# $Id: bootstrap.S,v 1.3 2006/09/11 18:06:22 barbux Exp $
+# $Id: bootstrap.S,v 1.4 2006/09/26 01:35:40 rmp91 Exp $
 #
-# Kernel bootstrapping code
+# Paging bootstrapping code for BVM
 #
 
-#ifdef MM_NG
+#define ASM 1
+#include <multiboot.h>
 #include <paging.h>
 
-.code32
 .text
+.globl _start, pg_dir, pg0
 
-.globl bootstrap
+_start:
+    jmp babo
 
-bootstrap:
+multiboot_eax:
+.long 0
+multiboot_ebx:
+.long 0
 
-	cld
-	cli
-
-
-	# Reload registers
-	movl $0x18,%eax
-	movw %ax,%ds
-	movw %ax,%es
-	movw %ax,%fs
-	movw %ax,%gs
-	movw %ax,%ss
-	
-	# Set stack
-	movl $0x50000,%eax
-	movl %eax,%esp
-	movl %eax,%ebp
-	
-	# Create a temporary page table
-	pushl $BOOTSTRAP_PAGES
-	pushl $0x5
-	pushl $0x0
-	movl $BOOTSTRAP_TABLE, %esi
-	pushl %esi
-	call pg_table_linear_fill
-	addl $0x10, %esp
-
-	movl $BOOTSTRAP_PAGES, %eax
-	pushl %eax
-	shll $12, %eax
-	pushl $0x5
-	pushl %eax
-	movl %esi, %ebx
-	addl $4096, %esi
-	pushl %esi
-	call pg_table_linear_fill
-	addl $0x10, %esp
-	movl %ebx, %esi
-	
-	movl $KERNEL_PG_DIR, %edi
-	movl %edi, %edx
-	movl $KERNEL_OFFSET, %eax
-	shrl $20, %eax		# Shift to directory offset
-	addl %eax, %edi
-
-	movl %esi, %eax
-	orl $5, %eax
-	stosl
-
-	movl %eax, %ebx
-	addl $4096, %eax
-	stosl
-
-	movl %ebx, %eax
-	movl %edx, %edi
-	stosl
-
-	# Load page directory address
-	movl %edx, %cr3
-
-	movl %cr0, %eax
-	orl $0x80000000, %eax	# PG bit
-	movl %eax, %cr0
-
-
-	jmp (KERNEL_OFFSET + 0x10400)
-
-/* FIXME: This is the same code as lib/memset.S */
-	
+/* Align 32 bits boundary. */
 .align 4
+/* Multiboot header. */
+multiboot_header:
+/* magic */
+.long MULTIBOOT_HEADER_MAGIC
+/* flags */
+.long MULTIBOOT_HEADER_FLAGS
+/* checksum */
+.long -(MULTIBOOT_HEADER_MAGIC + MULTIBOOT_HEADER_FLAGS)
 
-pg_table_linear_fill:
-	pushl %ebp
-	movl %esp, %ebp
-
-	pushl %ecx
-	pushl %edi
-	pushl %ebx
-	
-	movl 0x10(%ebp), %eax
-	andl $0xfff, %eax	# Only first 12 bits counts
-
-	movl 0xc(%ebp), %ebx
-	andl $0xfffff000, %ebx	# Mask 20 high bits
-
-	orl %ebx, %eax
-
-	movl 0x14(%ebp), %ecx	# Count
-
-	movl 0x8(%ebp), %edi
-
+babo:
+	cli
 	cld
 
-1:	
-	stosl
-	addl $4096, %eax
-	loop 1b
+	# save multiboot params
+	movl %eax, multiboot_eax
+	movl %ebx, multiboot_ebx
 
-
-	popl %ebx
-	popl %edi
-	popl %ecx
+	# Set stack
+	movl $bootstrap_stack, %eax
+	subl $4,%eax
+	movl %eax,%esp
+	xorl %ebp,%ebp
 	
-	popl %ebp
+	movl $pg_dir,%eax
+	pushl %eax
+	movl multiboot_ebx,%eax
+	pushl %eax
+	movl multiboot_eax,%eax
+	pushl %eax
+	call bootstrap
+	movl %eax, %esi
+	
+	# Pages tables are ready, activate paging
+	movl $pg_dir,%eax
+	movl %eax,%cr3
+	movl %cr0,%eax
+	orl $0x80000000,%eax
+	movl %eax,%cr0
+	jmp trampoline
+	
+trampoline:
+	# To the kernel!
+	movl multiboot_eax,%eax
+	movl multiboot_ebx,%ebx
+	jmp *%esi
 
-	ret
-
-
-#endif	/* MM_NG */
+.org 0x1000
+pg_dir:
+.space 4096
+pg0:
+.space (NBT_TABLES * 4096)
+.space (NBT_STACK_PAGES * 4096)
+bootstrap_stack:
 

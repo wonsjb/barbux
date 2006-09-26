@@ -1,4 +1,4 @@
-/* $Id: syscall.c,v 1.7 2006/09/17 22:36:57 barbux Exp $ */
+/* $Id: syscall.c,v 1.8 2006/09/26 01:35:41 rmp91 Exp $ */
 
 #include <process.h>
 #include <erreur.h>
@@ -7,7 +7,9 @@
 #include <fichier.h>
 #include <fat12.h>
 #include <floppy.h>
+#ifndef BVM
 #include <mem.h>
+#endif
 #include <string.h>
 #include <memzone.h>
 #include <socket.h>
@@ -411,7 +413,7 @@ void * do_page_alloc(void * dest)
 
     SYSENTRY;
 
-#ifndef MM_NG
+#ifndef BVM
     if (page_alloc((pg_entry_t **) mm_get_cr3 (current->space), dest) != 0)
     {
         addr = (void *) 2;    /* Compat with kpage_alloc() */
@@ -434,7 +436,7 @@ void do_page_free(void * dest)
 {
     get_system_cr3();
     SYSENTRY;
-#ifndef MM_NG
+#ifndef BVM
     page_free((pg_entry_t **) mm_get_cr3(current->space), dest);
 #endif
     get_user_cr3();
@@ -543,7 +545,11 @@ int do_get_used_mem()
 {
     int Used;
     get_system_cr3();
+#ifndef BVM
     Used = (int) minfo.used_pages;
+#else
+    Used = 0;
+#endif
     get_user_cr3();
     return Used;
 }

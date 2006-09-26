@@ -1,20 +1,12 @@
-/* $Id: head.S,v 1.5 2006/09/17 22:46:51 barbux Exp $ */
+/* $Id: head.S,v 1.6 2006/09/26 01:35:41 rmp91 Exp $ */
 
 #define ASM 1
 #include <multiboot.h>
 
 .text
-.globl stext,idt,gdt_barbux_real
+.globl _start,idt,gdt_barbux_real
 
-
-stext:
-    jmp _stext
-
-multiboot_eax:
-.long 0
-multiboot_ebx:
-.long 0
-
+#ifndef BVM
 /* Align 32 bits boundary. */
 .align 4
 /* Multiboot header. */
@@ -25,16 +17,25 @@ multiboot_header:
 .long MULTIBOOT_HEADER_FLAGS
 /* checksum */
 .long -(MULTIBOOT_HEADER_MAGIC + MULTIBOOT_HEADER_FLAGS)
+#endif
 
-
-
-_stext:
+_start:
 
     movl %eax, multiboot_eax
     movl %ebx, multiboot_ebx
 
-    /* Bootstrap has already setup'ed this */
-    #ifndef MM_NG
+#ifdef BVM
+    call kernelc
+    call panic
+
+    # just to evade errors...
+.align 4
+idt:
+    .fill 256,8,0           # idt is uninitialized
+    .align 4
+    .word 0
+
+#else
 
     call configure_pic
 
@@ -80,15 +81,6 @@ newcs:
 
     call setupaging     # mise en place de la pagination
 
-    #else
-
-    /* Just reload stack */
-    movl $0xc0050000, %eax
-    movl %eax, %esp
-    movl %eax, %ebp
-
-    #endif
-
     call gere_idt    # mise en place d une idt
     lidt idt_descr    #
 
@@ -104,7 +96,6 @@ fin:            # boucle infinie si on sort du kernel panic
     jmp fin        #
 
 
-#ifndef MM_NG
 setupaging:
     movl (multiboot_ebx),%eax
     pushl %eax
@@ -117,7 +108,6 @@ setupaging:
     movl %eax,%cr0
 
     ret
-#endif
 
 configure_pic:
 
@@ -284,4 +274,11 @@ gdt_barbux_real:
 .word 0x0067,0,0x8901,0x0010    # 0x30 TSS Systeme
 .word 0,0,0
 tss_barbux:
+
+#endif
+
+multiboot_eax:
+.long 0
+multiboot_ebx:
+.long 0
 

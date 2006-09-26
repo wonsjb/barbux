@@ -1,4 +1,4 @@
-/* $Id: pmap.h,v 1.1 2006/09/21 14:34:02 rmp91 Exp $ */
+/* $Id: pmap.h,v 1.2 2006/09/26 01:35:40 rmp91 Exp $ */
 
 /*
  * pmap.h
@@ -31,7 +31,7 @@ struct pmap {
 };
 
 /* Kernel pmap access */
-extern struct kernel_pmap_store;
+extern struct pmap kernel_pmap_store;
 #define pmap_kernel() (&kernel_pmap_store)
 
 /* pmap arch-dependent functions (see bvm/pmap.h for arch-indep) */
