@@ -1,4 +1,4 @@
-/* $Id: head.S,v 1.6 2006/09/26 01:35:41 rmp91 Exp $ */
+/* $Id: head.S,v 1.7 2006/10/01 16:31:46 barbux Exp $ */
 
 #define ASM 1
 #include <multiboot.h>
@@ -37,7 +37,7 @@ idt:
 
 #else
 
-    call configure_pic
+    call pic_init
 
     call empty_8042
 

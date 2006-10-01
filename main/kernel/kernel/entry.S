@@ -1,4 +1,4 @@
-/* $Id: entry.S,v 1.8 2006/09/17 22:46:51 barbux Exp $ */
+/* $Id: entry.S,v 1.9 2006/10/01 16:31:46 barbux Exp $ */
 
 /* Fichier d entree dans le kernel
  * C est par ici que le system repasse en mode systeme
@@ -79,12 +79,17 @@ print:
     movw %ax, %gs ;\
     popl %eax
 
-#define ENTRY_PRELUDE(func) \
-.globl func;\
-func: \
+#define ENTRY_PRELUDE_HARD(number) \
+.globl hard_entry_##number ;\
+hard_entry_##number : \
     cli;
 
-#define ENTRY_FAULT(func) \
+#define ENTRY_PRELUDE_SOFT(number) \
+.globl soft_entry_##number ;\
+soft_entry_##number: \
+    cli;
+
+#define ENTRY_FAULT(number) \
     movl %eax,saveax;\
     movl (%esp),%eax;\
     movl %eax,savebx;\
@@ -112,27 +117,32 @@ func: \
     PUSHALL2;\
     pushl savebx;\
     pushl savecr2;\
-    call do_##func;\
+    pushl $##number; \
+    call irq_soft_dispatcher;\
+    popl %eax;\
     popl %eax;\
     popl %eax;\
     jmp switch_task_4;
 
-#define ENTRY_FAULT_ERROR(fault) \
-    ENTRY_PRELUDE(fault) \
-    ENTRY_FAULT(fault)
+#define ENTRY_FAULT_ERROR(number) \
+    ENTRY_PRELUDE_SOFT(number) \
+    ENTRY_FAULT(number)
 
-#define ENTRY_FAULT_ZERO(fault) \
-    ENTRY_PRELUDE(fault) \
+#define ENTRY_FAULT_ZERO(number) \
+    ENTRY_PRELUDE_SOFT(number) \
     pushl $0; \
-    ENTRY_FAULT(fault)
+    ENTRY_FAULT(number)
 
-#define ENTRY_HARD(fonc_asm,fonc_c) \
-    ENTRY_PRELUDE(fonc_asm) \
+#define ENTRY_HARD(number) \
+    ENTRY_PRELUDE_HARD(number) \
     PUSHALL2;\
     KERSEG;\
-    call fonc_c ;\
+    pushl $##number; \
+    call irq_hard_dispatcher ;\
+    popl %eax;\
     POPALL;\
     iret;
+
 
 thebigtest:
     pushl %eax
@@ -295,34 +305,48 @@ suite12:
 
     POPALL                              // Here we are for a user process
 
-    cmpl $1,resystem                    // check if the sheduler woke up a process
-    je system_call                      // waiting for a blocking system_call
-                                        // but this is crap, and not really used
-                                        // only P/V systems calls actually used this old
-                                        // way to do blocking system calls
-                                        // TODO : I should migrate them to the new go_to_sleep()
-                                        // function and remove the state called SYSTEM and
-                                        // this resystem variable
-
     iret                                // control back to user process
 
 fin_switch_task:
 
 
-ENTRY_HARD(floppy_interrupt,irq6);
-
-ENTRY_HARD(hd_interrupt,do_hd);
-
-ENTRY_HARD(network_interrupt,do_network);
-
-ENTRY_HARD(clavier, do_clavier);
-
+ENTRY_HARD(0);
+ENTRY_HARD(1);
+ENTRY_HARD(2);
+ENTRY_HARD(3);
+ENTRY_HARD(4);
+ENTRY_HARD(5);
+ENTRY_HARD(6);
+ENTRY_HARD(7);
+ENTRY_HARD(8);
+ENTRY_HARD(9);
+ENTRY_HARD(10);
+ENTRY_HARD(11);
+ENTRY_HARD(12);
+ENTRY_HARD(13);
+ENTRY_HARD(14);
+ENTRY_HARD(15);
+ENTRY_HARD(16);
+ENTRY_HARD(17);
+ENTRY_HARD(18);
+ENTRY_HARD(19);
+ENTRY_HARD(20);
+ENTRY_HARD(21);
+ENTRY_HARD(22);
+ENTRY_HARD(23);
+ENTRY_HARD(24);
+ENTRY_HARD(25);
+ENTRY_HARD(26);
+ENTRY_HARD(27);
+ENTRY_HARD(28);
+ENTRY_HARD(29);
+ENTRY_HARD(30);
+ENTRY_HARD(31);
 
 system_call:
     cli
 
-    movl $0 , process_en_attente
-    movl $0 , resystem
+    movl $0 , reschedule
 
     push %ds
     push %es
@@ -342,13 +366,13 @@ system_call:
     KERSEG
 
     shl $2,%eax
-    addl $system_calls,%eax
-    cmpl $system_calls,%eax     # ici on verifie que l appel systeme demande est valide
-    jl 1f
-    cmpl $fin_system_calls,%eax
-    jge 1f
+    addl $system_calls,%eax         //
+    cmpl $system_calls,%eax         // check if the system call is valid
+    jl 1f                           //
+    cmpl $fin_system_calls,%eax     //
+    jge 1f                          //
     movl (%eax),%eax
-    call *%eax   # facon interessante de gerer les interruptions
+    call *%eax                      // Actually call the interrupt handler
 
 2:
 
@@ -365,11 +389,8 @@ system_call:
     pop %es
     pop %ds
 
-    cmpl $1, process_en_attente
-    je switch_task_4
-
-    cmp $1,reschedule
-    je switch_task_4
+    cmp $1,reschedule    // If the system call caused the process to exit,
+    je switch_task_4     // go to switch_task_4
 
     iret
 
@@ -377,10 +398,38 @@ system_call:
     movl $-10,%eax
     jmp 2b
 
-ENTRY_FAULT_ERROR(seg_fault);
-ENTRY_FAULT_ZERO(invalid_opcode);
-ENTRY_FAULT_ERROR(pge);
-ENTRY_FAULT_ZERO(divide_zero);
+ENTRY_FAULT_ZERO(0); // divide error
+ENTRY_FAULT_ZERO(1); // debug -- not used
+ENTRY_FAULT_ZERO(2); // NMI
+ENTRY_FAULT_ZERO(3); // breakpoint
+ENTRY_FAULT_ZERO(4); // overflow
+ENTRY_FAULT_ZERO(5); // bound range exceeded
+ENTRY_FAULT_ZERO(6); // invalid opcode
+ENTRY_FAULT_ZERO(7); // device not available
+ENTRY_FAULT_ERROR(8); // double fault
+ENTRY_FAULT_ZERO(9); // coprocessor segment overrun -- deprecated
+ENTRY_FAULT_ERROR(10); // invalid TSS
+ENTRY_FAULT_ERROR(11); // segment not present
+ENTRY_FAULT_ERROR(12); // stack fault
+ENTRY_FAULT_ERROR(13); // general protection error
+ENTRY_FAULT_ERROR(14); // page fault
+ENTRY_FAULT_ZERO(15); // unused
+ENTRY_FAULT_ZERO(16); // x86 FPU floating point error
+ENTRY_FAULT_ERROR(17); // alignment check
+ENTRY_FAULT_ZERO(18); // machine ckeck
+ENTRY_FAULT_ZERO(19); // SIMD floating point exception
+ENTRY_FAULT_ZERO(20); // unused
+ENTRY_FAULT_ZERO(21); // unused
+ENTRY_FAULT_ZERO(22); // unused
+ENTRY_FAULT_ZERO(23); // unused
+ENTRY_FAULT_ZERO(24); // unused
+ENTRY_FAULT_ZERO(25); // unused
+ENTRY_FAULT_ZERO(26); // unused
+ENTRY_FAULT_ZERO(27); // unused
+ENTRY_FAULT_ZERO(28); // unused
+ENTRY_FAULT_ZERO(29); // unused
+ENTRY_FAULT_ZERO(30); // unused
+ENTRY_FAULT_ZERO(31); // unused
 
 system_calls:
 

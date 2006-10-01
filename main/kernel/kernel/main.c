@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.11 2006/09/26 01:35:41 rmp91 Exp $ */
+/* $Id: main.c,v 1.12 2006/10/01 16:31:46 barbux Exp $ */
 
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
@@ -21,6 +21,7 @@
 #include <fs.h>
 #include <net.h>
 #include <stat.h>
+#include <panic.h>
 
 #define CHECK_FLAG(flags,bit) ((flags) & (1 << (bit)))
 
@@ -75,7 +76,6 @@ int kernelc(unsigned long magic, multiboot_info_t * mbi)
 
     init_interrupt();
     init_scheduling();
-
 
     __asm__("sti");
     __asm__("int $0x20");  // les threads ne marchent bien qu'apres

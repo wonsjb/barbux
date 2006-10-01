@@ -1,4 +1,4 @@
-/* $Id: rbmap.c,v 1.6 2006/09/11 18:06:24 barbux Exp $
+/* $Id: rbmap.c,v 1.7 2006/10/01 16:31:46 barbux Exp $
  *
  * RAM BitMAP implementation
  *
@@ -9,6 +9,7 @@
 #include <rbmap.h>
 #include <process.h>
 #include <stdio.h>
+#include <panic.h>
 
 #ifndef MM_NG
 

@@ -1,4 +1,4 @@
-/* $Id: process.h,v 1.3 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: process.h,v 1.4 2006/10/01 16:31:46 barbux Exp $ */
 
 
 #ifndef PROCESS_H
@@ -163,7 +163,6 @@ struct procinfo
 #define RUNNING 0
 #define STOPPED 1
 #define SLEEPING 2
-#define SYSTEM 3
 #define MORT 4
 #define SYSTEM_SLEEP 5
 #define SYSTEM_WAKE 6
@@ -198,8 +197,6 @@ void init_scheduling2();
 int kernel_thread(void(*func)(void));
 int user_process(void * prog , int taille,int console);
 
-void panic(char * s);
-void kernel_panic();
 void affiche_process(struct process_context *p);
 
 int free_process(struct process * p);

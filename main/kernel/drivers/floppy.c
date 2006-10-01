@@ -1,4 +1,4 @@
-/* $Id: floppy.c,v 1.6 2006/09/13 19:26:48 barbux Exp $ */
+/* $Id: floppy.c,v 1.7 2006/10/01 16:31:46 barbux Exp $ */
 
 #include <floppy.h>
 #include <io.h>
@@ -11,6 +11,7 @@
 #include <kalloc.h>
 #include <block.h>
 #include <fichier.h>
+#include <interrupt.h>
 /* globals */
 //static IrqSave oldirq6;
 //static IrqSave oldint1c;
@@ -31,7 +32,7 @@ static long tbaddr;    /* physical address of track buffer located below 1M */
 /* prototypes */
 void sendbyte(int byte);
 int getbyte();
-void irq6(void);
+void floppy_interrupt(unsigned int interrupt, struct process_context * context);
 int waitfdc(int sensei);
 int fdc_rw(int block,char *blockbuff,int read,int offset,int size,struct process * p,struct floppydev * device);
 
@@ -53,7 +54,6 @@ static int floppy_close_block(struct block_dev* device)
 
 /* helper functions */
 
-void floppy_interrupt(void);
 
 /* init driver */
 static int init_floppy(struct block_driver* driver)
@@ -64,9 +64,8 @@ static int init_floppy(struct block_driver* driver)
     tbaddr = alloc_dma_buffer(512);
     mutex_init(&(device1.mutex),UNLOCKED);
 
-    add_idt(0x26,floppy_interrupt);
-    outb(inb_p(0x21)&~0x40,0x21);
-    printk("IRQ6 handler installed\n");
+    register_hard_interrupt(6,floppy_interrupt);
+    printk("Floppy irq handler installed\n");
 
     reset(&device1);
 
@@ -178,13 +177,13 @@ struct floppydev * get_floppy_by_irq(int irq)
 }
 
 /* This is the IRQ6 handler */
-void irq6(void)
+void floppy_interrupt(unsigned int interrupt, struct process_context * context)
 {
     struct floppydev * device;
     /* signal operation finished */
     done = 1;
     //   text(0,"IRQ6!!!!...");
-    device=get_floppy_by_irq(6);
+    device=get_floppy_by_irq(interrupt);
     wake_up(device->to_wake);
     //   printk("wake up!!! %x\n",device->to_wake);
     /* EOI the PIC */
@@ -453,7 +452,7 @@ static ssize_t floppy_access_block(struct block_dev* device, void * buffer, off_
     if(a_byte_offset!=0)
     {
         mutex_lock(a_device->mutex);
-        res=fdc_rw(    a_block_offset,
+        res=fdc_rw( a_block_offset,
                     a_buffer,
                     read,
                     a_byte_offset,
@@ -553,7 +552,7 @@ static int floppy_devfs_open_block(struct fichier * fich, int type, struct block
  * since reads and writes differ only by a few lines, this handles both.  This
  * function is called by read_block() and write_block()
  */
-int fdc_rw(    int block,
+int fdc_rw( int block,
             char *blockbuff,
             int read,
             int offset,

@@ -1,4 +1,4 @@
-/* $Id: kalloc.c,v 1.6 2006/09/26 01:35:41 rmp91 Exp $ */
+/* $Id: kalloc.c,v 1.7 2006/10/01 16:31:46 barbux Exp $ */
 
 #include <kalloc.h>
 #include <mutex.h>
@@ -8,6 +8,7 @@
 #include <paging.h>
 #include <process.h>
 #include <stdio.h>
+#include <panic.h>
 
 #ifndef BVM
 

@@ -1,4 +1,4 @@
-/* $Id: memprocess.c,v 1.5 2006/09/12 23:27:22 rmp91 Exp $ */
+/* $Id: memprocess.c,v 1.6 2006/10/01 16:31:46 barbux Exp $ */
 
 #include <memprocess.h>
 #include <process.h>
@@ -6,6 +6,7 @@
 #include <memzone.h>
 #include <rbmap.h>
 #include <paging.h>
+#include <panic.h>
 
 int create_mem_process(MemProc * memProc, struct process * proc)
 {

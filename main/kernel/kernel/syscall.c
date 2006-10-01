@@ -1,4 +1,4 @@
-/* $Id: syscall.c,v 1.8 2006/09/26 01:35:41 rmp91 Exp $ */
+/* $Id: syscall.c,v 1.9 2006/10/01 16:31:46 barbux Exp $ */
 
 #include <process.h>
 #include <erreur.h>
@@ -19,7 +19,6 @@
 #include <kalloc.h>
 
 #define SYSTEM 3
-int process_en_attente;
 
 static char buffer_name[256];
 #define STRACE
@@ -318,7 +317,7 @@ int do_read(int fd, char * dest,int nb)
     i=current->fichier[fd]->read(dest,nb,current->fichier[fd]);
 
     //printk("End of read: %d\n", i);
-
+    SYSEND;
     get_user_cr3();
     return i;
 }
@@ -336,17 +335,20 @@ int do_write(int fd, char * src,int nb)
 
     if(current->fichier[fd] == NULL)
     {
+        SYSEND;
         get_user_cr3();
         return -2;
     }
     if(current->fichier[fd]->write == NULL)
     {
+        SYSEND;
         get_user_cr3();
         return -3;
     }
 
     i=current->fichier[fd]->write(src,nb,current->fichier[fd]);
 
+    SYSEND;
 
     get_user_cr3();
     return i;
@@ -427,6 +429,7 @@ void * do_page_alloc(void * dest)
 
     printk("do_page_alloc(0x%x) returned : 0x%x\n",dest,addr);
     SYSEND;
+    reschedule = 0;
 
     get_user_cr3();
     return addr;
@@ -473,12 +476,9 @@ int do_P(struct semaphore * s)
     }
     else
     {
-        process_en_attente = 1;
         get_system_cr3();
-        current->state = STOPPED;
-        current->ttl = 0;
-        current->semaphore = s->sid;
-        return 23;
+        go_to_sleep(0);
+        return 0;
     }
 }
 
@@ -491,7 +491,7 @@ int do_V(struct semaphore * s)
         buf=buf->suiv;
         while(buf!=current)
         {
-            if (buf->state==STOPPED && buf->semaphore==s->sid )
+            if (buf->state==SLEEPING && buf->semaphore==s->sid )
             {
                 buf->state=SYSTEM;
                 buf->semaphore=0;

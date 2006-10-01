@@ -1,4 +1,4 @@
-/* $Id: interrupt.c,v 1.8 2006/09/26 01:35:41 rmp91 Exp $ */
+/* $Id: interrupt.c,v 1.9 2006/10/01 16:31:46 barbux Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -8,6 +8,9 @@
 #endif
 #include <btypes.h>
 #include <paging.h>
+#include <interrupt.h>
+#include <panic.h>
+#include <pic.h>
 
 #define _set_gate(gate_addr,type,dpl,addr) \
     __asm__ __volatile__ ("movw %%dx,%%ax\n\t" \
@@ -36,6 +39,148 @@ typedef struct desc_struct {
     unsigned long a,b;
 } desc_table[256];
 
+void soft_entry_0();
+void soft_entry_1();
+void soft_entry_2();
+void soft_entry_3();
+void soft_entry_4();
+void soft_entry_5();
+void soft_entry_6();
+void soft_entry_7();
+void soft_entry_8();
+void soft_entry_9();
+void soft_entry_10();
+void soft_entry_11();
+void soft_entry_12();
+void soft_entry_13();
+void soft_entry_14();
+void soft_entry_15();
+void soft_entry_16();
+void soft_entry_17();
+void soft_entry_18();
+void soft_entry_19();
+void soft_entry_20();
+void soft_entry_21();
+void soft_entry_22();
+void soft_entry_23();
+void soft_entry_24();
+void soft_entry_25();
+void soft_entry_26();
+void soft_entry_27();
+void soft_entry_28();
+void soft_entry_29();
+void soft_entry_30();
+void soft_entry_31();
+
+void hard_entry_0();
+void hard_entry_1();
+void hard_entry_2();
+void hard_entry_3();
+void hard_entry_4();
+void hard_entry_5();
+void hard_entry_6();
+void hard_entry_7();
+void hard_entry_8();
+void hard_entry_9();
+void hard_entry_10();
+void hard_entry_11();
+void hard_entry_12();
+void hard_entry_13();
+void hard_entry_14();
+void hard_entry_15();
+void hard_entry_16();
+void hard_entry_17();
+void hard_entry_18();
+void hard_entry_19();
+void hard_entry_20();
+void hard_entry_21();
+void hard_entry_22();
+void hard_entry_23();
+void hard_entry_24();
+void hard_entry_25();
+void hard_entry_26();
+void hard_entry_27();
+void hard_entry_28();
+void hard_entry_29();
+void hard_entry_30();
+void hard_entry_31();
+
+
+
+void (*soft_entries[32])()=
+{
+    soft_entry_0,
+    soft_entry_1,
+    soft_entry_2,
+    soft_entry_3,
+    soft_entry_4,
+    soft_entry_5,
+    soft_entry_6,
+    soft_entry_7,
+    soft_entry_8,
+    soft_entry_9,
+    soft_entry_10,
+    soft_entry_11,
+    soft_entry_12,
+    soft_entry_13,
+    soft_entry_14,
+    soft_entry_15,
+    soft_entry_16,
+    soft_entry_17,
+    soft_entry_18,
+    soft_entry_19,
+    soft_entry_20,
+    soft_entry_21,
+    soft_entry_22,
+    soft_entry_23,
+    soft_entry_24,
+    soft_entry_25,
+    soft_entry_26,
+    soft_entry_27,
+    soft_entry_28,
+    soft_entry_29,
+    soft_entry_30,
+    soft_entry_31
+};
+
+void (*hard_entries[32])()=
+{
+    hard_entry_0,
+    hard_entry_1,
+    hard_entry_2,
+    hard_entry_3,
+    hard_entry_4,
+    hard_entry_5,
+    hard_entry_6,
+    hard_entry_7,
+    hard_entry_8,
+    hard_entry_9,
+    hard_entry_10,
+    hard_entry_11,
+    hard_entry_12,
+    hard_entry_13,
+    hard_entry_14,
+    hard_entry_15,
+    hard_entry_16,
+    hard_entry_17,
+    hard_entry_18,
+    hard_entry_19,
+    hard_entry_20,
+    hard_entry_21,
+    hard_entry_22,
+    hard_entry_23,
+    hard_entry_24,
+    hard_entry_25,
+    hard_entry_26,
+    hard_entry_27,
+    hard_entry_28,
+    hard_entry_29,
+    hard_entry_30,
+    hard_entry_31
+};
+
+void (*c_soft_entries[32])(void * addr,unsigned long code,struct process_context * ebb);
+void (*c_hard_entries[32])(unsigned int interrupt, struct process_context * ebb);
 
 extern desc_table idt;
 
@@ -113,192 +258,217 @@ void init_trap_gate(struct interrupt_gate * gate)
 
 
 
-//struct interrupt_gate idt[4];
 
-void divide_zero();
-/*void divide_zero()
-  {
-  do_divide_zero();
-  }
-  */
-void do_divide_zero(void * addr,unsigned long code,struct process_context ebb)
+void do_divide_zero(void * addr,unsigned long code,struct process_context * context)
 {
-    //__asm__("iret");
     get_system_cr3();
-    //    panic("Division par zero");
-    printk("Division par zero process numero %d killed\n",current->pid);
-    affiche_process(&ebb);
+    printk("Divide by zero process number %d killed\n",current->pid);
+    affiche_process(context);
 
     current->state=MORT;
     current->ttl=0;
 
     reschedule = 1;
     return;
-    //    __asm__("iret");
 }
 
 
-void double_fault()
+void do_double_fault(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("Double faute");
 }
 
-void seg_fault();
-
-void do_seg_fault(void * addr,unsigned long code,struct process_context ebb)
+void do_page_fault(void * addr,unsigned long code,struct process_context *context)
 {
     get_system_cr3();
-    printk("Erreur de segmentation,process numero %d killed\n",current->pid);
-    printk("Processus %s\n",(current->systeme==1)?"systeme":"user");
-    printk("pile = %x \n",getpile(2));
+    printk("Page fault, process number %d killed\n",current->pid);
+    printk("Process %s\n",(current->systeme==1)?"system":"user");
+    printk("stack = %x \n",getpile(2));
     current->state=MORT;
     current->ttl=0;
-    affiche_process(&ebb);
-    printk ("Addresse pointee: 0x%x\n", addr);
-    printk ("Code d'erreur: 0x%x\n", code);
-    printk("Causé par %s\n",((code & 1)==1)?"une violation de protection":"une page non presente");
-    printk("Acces fautif : %s\n",((code & 2)==2)?"ecriture":"lecture");
-    printk("Acces en mode %s\n",((code & 4)==4)?"user":"superviseur");
-    printk("Faute %scausée par le bit reserved\n",((code & 8)==8)?"":"non ");
-    printk("Scheduler : o%s\n",(scheduling==1)?"n":"ff");
+    affiche_process(context);
+    printk ("Access address : 0x%x\n", addr);
+    printk ("Error code: 0x%x\n", code);
+    printk("Caused by %s\n",((code & 1)==1)?"a protection violation":"not present page");
+    printk("Acces was : %s\n",((code & 2)==2)?"write":"read");
+    printk("Acces in %s mode\n",((code & 4)==4)?"user":"superviser");
+    printk("Fault %scaused by reserved bit\n",((code & 8)==8)?"":"not ");
+    printk("Scheduler : %s\n",(scheduling==1)?"on":"off");
     if ((code & 4)==0) kernel_panic();
     reschedule = 1;
     return;
 }
 
-void do_pge(void * addr,unsigned long code,struct process_context ebb)
+void do_pge(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
-    printk("Erreur de protection generale, process numero %d killed\n",current->pid);
+    printk("Protection general error, process number %d killed\n",current->pid);
     printk("Error code : %d (0x%x)\n",code,code);
-    printk("Processus %s\n",(current->systeme==1)?"systeme":"user");
+    printk("Processus %s\n",(current->systeme==1)?"system":"user");
 
-    printk("pile = %x \n",getpile(2));
+    printk("stack = %x \n",getpile(2));
     current->state=MORT;
     current->ttl=0;
 
-    affiche_process(&ebb);
-    if((ebb.cs & 3)==0) kernel_panic();
+    affiche_process(context);
+    if((context->cs & 3)==0) kernel_panic();
 
     reschedule = 1;
-    //    panic("Erreur de protection generale");
     return;
 }
 
-void debug_exception()
+void do_debug_exception(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("Debug Exception");
 }
 
-void NMI_Interrupt()
+void do_NMI_interrupt(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("NMI Interrupt");
 }
 
-void Breakpoint_Exception()
+void do_breakpoint_exception(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("Breakpoint Exception");
 }
 
-void Overflow_Exception()
+void do_overflow_exception(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("Overflow Exception");
 }
 
-void Range_Exceeded()
+void do_range_exceeded(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("Range Exceeded");
 }
 
-void do_invalid_opcode(struct process_context ebb)
+void do_invalid_opcode(void * addr,unsigned long code,struct process_context *ebb)
 {
     char * a;
     get_system_cr3();
-    affiche_process(&ebb);
-    a=(char*) ebb.eip;
+    printk("Invalid opcode\n");
+    affiche_process(ebb);
+    a=(char*) ebb->eip;
     printk("%x %x %x %x %x %x %x %x %x %x\n",a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8],a[9]);
-    panic("Invalid Opcode");
+    current->state=MORT;
+    current->ttl=0;
+
+    reschedule = 1;
+    return;
 }
 
-void Device_Not_Available()
+void do_device_not_available(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("Device Not Available");
 }
 
-void Segment_Overrun()
+void do_segment_overrun(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("Segment Overrun");
 }
 
-void Invalid_TSS()
+void do_invalid_TSS(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("Invalid TSS");
 }
 
-void Segment_Not_Present()
+void do_segment_not_present(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("Segment Not Present");
 }
 
-void Stack_Fault()
+void do_stack_fault(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("Stack Fault");
 }
 
-void Floating_Point_Error()
+void do_floating_point_error(void * addr,unsigned long code,struct process_context * context)
 {
     get_system_cr3();
     panic("Floating-Point Error");
 }
 
-static char * video = (char) 0xb8000;
-
-void appel_test()
-{
-    __asm__ ("mov 0x666,%%ecx":);
-    get_system_cr3();
-    outb(0x20,0x20);
-    video[0]='B';
-    //printk("coucou");
-    get_user_cr3();
-    __asm__("iret");
-}
-
-void clavier(void);
-
 void init_interrupt()
 {
     printk("Initialisation des interruptions\n");
 
-    add_idt(0,&divide_zero);
-    add_idt(1,&debug_exception);
-    add_idt(2,&NMI_Interrupt);
-    add_idt(3,&Breakpoint_Exception);
-    add_idt(4,&Overflow_Exception);
-    add_idt(5,&Range_Exceeded);
-    add_idt(6,&invalid_opcode);
-    add_idt(7,&Device_Not_Available);
-    add_idt(8,&double_fault);
-    add_idt(9,&Segment_Overrun);
-    add_idt(10,&Invalid_TSS);
-    add_idt(11,&Segment_Not_Present);
-    add_idt(12,&Stack_Fault);
-    add_idt(13, &pge);
-    add_idt(14, &seg_fault);
-    add_idt(16,&Floating_Point_Error);
+    int i;
+    for(i=0; i<32; ++i)
+    {
+        c_soft_entries[i]=NULL;
+        c_hard_entries[i]=NULL;
+    }
+    register_soft_interrupt(0,do_divide_zero);
+    register_soft_interrupt(1,do_debug_exception);
+    register_soft_interrupt(2,do_NMI_interrupt);
+    register_soft_interrupt(3,do_breakpoint_exception);
+    register_soft_interrupt(4,do_overflow_exception);
+    register_soft_interrupt(5,do_range_exceeded);
+    register_soft_interrupt(6,do_invalid_opcode);
+    register_soft_interrupt(7,do_device_not_available);
+    register_soft_interrupt(8,do_double_fault);
+    register_soft_interrupt(9,do_segment_overrun);
+    register_soft_interrupt(10,do_invalid_TSS);
+    register_soft_interrupt(11,do_segment_not_present);
+    register_soft_interrupt(12,do_stack_fault);
+    register_soft_interrupt(13,do_pge);
+    register_soft_interrupt(14,do_page_fault);
+    register_soft_interrupt(16,do_floating_point_error);
     add_idt_user(0x69,&system_call);
-    add_idt_user(0x68,&appel_test);
-    __asm__("sti");
+    sti();
 }
+
+
+void register_soft_interrupt(unsigned int number, void (*callback)(void * addr,unsigned long code,struct process_context * context))
+{
+    add_idt(number,soft_entries[number]);
+    c_soft_entries[number]=callback;
+    printk("Soft interrupt handlder %d at 0x%x (0x%x)\n",number, soft_entries[number], callback);
+}
+
+void register_hard_interrupt(unsigned int number, void (*callback)(unsigned int interrupt, struct process_context * context))
+{
+    pic_setup_interrupt(number);
+    int pic_base = pic_get_base();
+    add_idt(pic_base + number,hard_entries[number]);
+    c_hard_entries[number]=callback;
+    printk("Hard interrupt handlder %d at 0x%x (0x%x)\n",number, soft_entries[number], callback);
+}
+
+void irq_soft_dispatcher(unsigned int number, void * addr,unsigned long code,struct process_context context)
+{
+    if (c_soft_entries[number] == NULL)
+    {
+        printk("spurious soft interrupt...\n");
+    }
+    else
+    {
+        c_soft_entries[number](addr, code, &context);
+    }
+}
+
+void irq_hard_dispatcher(unsigned int number, struct process_context context)
+{
+    printk_r("interrupt %d detected\n",number);
+    if (c_hard_entries[number] == NULL)
+    {
+        printk("spurious hard interrupt...\n");
+    }
+    else
+    {
+        c_hard_entries[number](number, &context);
+    }
+}
+
 

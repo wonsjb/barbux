@@ -1,4 +1,4 @@
-/* $Id: process.c,v 1.7 2006/09/17 22:36:57 barbux Exp $ */
+/* $Id: process.c,v 1.8 2006/10/01 16:31:46 barbux Exp $ */
 
 #include <io.h>
 #include <process.h>
@@ -10,6 +10,8 @@
 #include <string.h>
 #include <console.h>
 #include <memzone.h>
+#include <panic.h>
+#include <pic.h>
 
 #define LATCH (1193180/HZ)
 
@@ -40,7 +42,6 @@ struct process * init;
 void relatch();
 
 int reschedule = 0;
-int resystem = 0;
 
 inline void get_system_cr3()
 {
@@ -68,8 +69,8 @@ void affiche_process(struct process_context *p)
 {
     printk("eax 0x%x ebx 0x%x ecx 0x%x edx 0x%x\n",p->eax,p->ebx,p->ecx,p->edx);
     printk("esi 0x%x edi 0x%x esp 0x%x eip 0x%x\n",p->esi,p->edi,p->esp,p->eip);
-    printk("ebp 0x%x cr3 0x%x cs 0x%x ss 0x%x\n",p->ebp,p->cr3,p->cs,p->ss);
-    printk("ds 0x%x es 0x%x fs 0x%x gs 0x%x\n",p->ds,p->es,p->fs,p->gs);
+    printk("ebp 0x%x cr3 0x%x cs 0x%x ss 0x%x\n",p->ebp,p->cr3,(unsigned short)p->cs,(unsigned short)p->ss);
+    printk("ds 0x%x es 0x%x fs 0x%x gs 0x%x\n",(unsigned short)p->ds,(unsigned short)p->es,(unsigned short)p->fs,(unsigned short)p->gs);
     printk ("cr3 0x%x\n", p->cr3);
 }
 
@@ -251,7 +252,7 @@ void schedule(struct process_context * current_context)
             p=init;
         }
 
-        while(p->state!=RUNNING && p->state !=SYSTEM && p->state!=SYSTEM_WAKE)
+        while(p->state!=RUNNING && p->state!=SYSTEM_WAKE)
         {
             if(p->state==SLEEPING)
             {
@@ -280,12 +281,6 @@ void schedule(struct process_context * current_context)
             }
 
             p=p->suiv;
-        }
-
-        if (p->state==SYSTEM)
-        {
-            p->state = RUNNING;
-            resystem = 1;
         }
 
         p->ttl=p->priority;
@@ -621,13 +616,13 @@ void init_scheduling()
     create_init();
     //    create_process();
     //    create_process();
-    __asm__("cli");
+    cli();
     init_timer();
 
 
     add_idt(0x20,&switch_task);
     add_idt(0x68,&switch_task_2);
-    outb(inb_p(0x21)&~0x01,0x21);
+    pic_setup_interrupt(0);
     //   __asm__("sti");
 }
 
@@ -636,7 +631,7 @@ void relatch()
     outb_p(0x36,0x43);
     outb_p(LATCH & 0xff,0x40);
     outb(LATCH >> 8,0x40);
-    __asm__("sti");
+    sti();
 }
 
 void interruptible_sleep_on(struct process * p)

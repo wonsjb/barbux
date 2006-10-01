@@ -1,4 +1,4 @@
-/* $Id: memzone.c,v 1.5 2006/09/12 22:32:24 rmp91 Exp $ */
+/* $Id: memzone.c,v 1.6 2006/10/01 16:31:46 barbux Exp $ */
 
 ////////////////
 // MemZone.c
@@ -14,6 +14,7 @@
 #include <barbux.h>
 #include <process.h>
 #include <rbmap.h>
+#include <panic.h>
 
 struct cr3stack
 {

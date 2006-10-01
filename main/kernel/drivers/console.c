@@ -1,4 +1,4 @@
-/* $Id: console.c,v 1.5 2006/09/26 01:35:40 rmp91 Exp $ */
+/* $Id: console.c,v 1.6 2006/10/01 16:31:46 barbux Exp $ */
 
 #include <bstdarg.h>
 #include <process.h>
@@ -628,7 +628,7 @@ int printk_r(const char *fmt, ...)
 {
     va_list args;
     int i;
-    static char buf[512];
+    char buf[512];
 
     va_start(args, fmt);
     i = vsprintf(buf, fmt, args);

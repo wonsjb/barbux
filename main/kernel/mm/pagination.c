@@ -1,4 +1,4 @@
-/* $Id: pagination.c,v 1.5 2006/09/17 20:54:08 barbux Exp $ */
+/* $Id: pagination.c,v 1.6 2006/10/01 16:31:46 barbux Exp $ */
 
 ////////////////
 // Pagination
@@ -14,6 +14,7 @@
 #include <barbux.h>
 #include <cpuid.h>
 #include <multiboot.h>
+#include <panic.h>
 
 #ifndef MM_NG
 

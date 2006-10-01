@@ -1,4 +1,4 @@
-/* $Id: fat12.c,v 1.4 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: fat12.c,v 1.5 2006/10/01 16:31:46 barbux Exp $ */
 
 #include <fat12.h>
 #include <stdio.h>
@@ -1089,7 +1089,6 @@ int open_fat_12(struct process * p, char * name, int param,struct vfs_rep * vfs)
     p->fichier[i]->ioctl=NULL;
     p->fichier[i]->owner = p;
 
-    //p->state=SYSTEM;
     ((Vortex*)p->fichier[i]->data)->ID=i;
 
 //    printk("fin de open ... %d\n",i);
@@ -1119,7 +1118,6 @@ int exec_fat_12(char * name,int console,int block, struct vfs_rep * vfs)
     if (i!=1)
     {
         return -1;
-//        disque_a.p->state=SYSTEM;
     }
     //printk("ouverture d'un fichier de %d",newp->Taille);
     buf = kalloc(newp->f12.taille);

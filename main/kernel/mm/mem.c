@@ -1,4 +1,4 @@
-/* $Id: mem.c,v 1.6 2006/09/25 14:05:52 rmp91 Exp $ */
+/* $Id: mem.c,v 1.7 2006/10/01 16:31:46 barbux Exp $ */
 
 //////////////////
 // Gestion de la mémoire
@@ -9,6 +9,7 @@
 #include <process.h>
 #include <console.h>
 #include <multiboot.h>
+#include <panic.h>
 
 #define CHECK_FLAG(flags,bit) ((flags) & (1 << (bit)))
 
