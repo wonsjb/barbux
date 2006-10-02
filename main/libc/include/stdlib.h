@@ -31,5 +31,8 @@ void *malloc(size_t size);
 void free(void *ptr);
 void *realloc(void *ptr, size_t size);
 
+/* Maximum length of a multibyte character in the current locale.  */
+#define MB_CUR_MAX (__ctype_get_mb_cur_max ())
+size_t __ctype_get_mb_cur_max (void);
 
 #endif

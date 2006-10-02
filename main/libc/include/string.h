@@ -1,6 +1,8 @@
 #ifndef __STRING_BARBUX_LIBC_HEADER_
 #define __STRING_BARBUX_LIBC_HEADER_
 
+#include <btypes.h>
+
 // Done - FF
 void *memchr(const void *s, int c, size_t n);
 

@@ -22,8 +22,8 @@ extern struct _IO_FILE *stderr;     /* Standard error output stream.  */
 
 
 typedef int fpos_t;
-typedef char* va_list;
 
+#include <stdarg.h>
 
 
 void clearerr(FILE *stream);
