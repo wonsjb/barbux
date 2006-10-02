@@ -1,4 +1,4 @@
-/* $Id: bstdarg.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: bstdarg.h,v 1.3 2006/10/02 23:54:19 barbux Exp $ */
 
 
 #ifndef BSTDARG_H
@@ -16,5 +16,5 @@ typedef char *va_list;
 
 #define va_arg(VAR, TYPE)                                               \
          (VAR += __va_rounded_size (TYPE),                              \
-	          *((TYPE *) (VAR - __va_rounded_size (TYPE))))
+          *((TYPE *) (VAR - __va_rounded_size (TYPE))))
 #endif
