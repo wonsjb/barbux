@@ -1,5 +1,6 @@
 #ifndef __UNISTD_BARBUX_LIBC_HEADER_
 #define __UNISTD_BARBUX_LIBC_HEADER_
+#include <btypes.h>
 
 char *cuserid(char *string);
 char *getpass( const char *prompt);

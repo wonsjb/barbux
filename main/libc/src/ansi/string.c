@@ -3,7 +3,8 @@
 void *memchr(const void *s, int c, size_t n)
 {
     const char * mem = s;
-    for(int i = 0; i < n; i++)
+    size_t i;
+    for(i = 0; i < n; i++)
     {
         if(mem[i] == c)
         {
@@ -17,7 +18,8 @@ int memcmp(const void *s1, const void *s2, size_t n)
 {
     const char * m1 = s1;
     const char * m2 = s2;
-    for(int i = 0; i < n; i++)
+    size_t i;
+    for(i = 0; i < n; i++)
     {
         if(m1[i] != m2[i])
         {
@@ -32,7 +34,8 @@ void *memcpy(void *dest, const void *src, size_t n)
 {
     char * d = dest;
     const char * s = src;
-    for(int i = 0; i < n; i++, d++, s++)
+    size_t i;
+    for(i = 0; i < n; i++, d++, s++)
     {
         *d = *s;
     }
@@ -45,14 +48,16 @@ void *memmove(void *dest, const void *src, size_t n)
     const char * s = src;
     if(d < s)
     {
-        for(int i = 0; i < n; i++)
+        size_t i;
+        for(i = 0; i < n; i++)
         {
             d[i] = s[i];
         }
     }
     else if(d > s && n > 0)
     {
-        for(int i = n - 1; i >= 0; i--)
+        ssize_t i;
+        for(i = (ssize_t)n - 1; i >= 0; i--)
         {
             d[i] = s[i];
         }
@@ -63,8 +68,8 @@ void *memmove(void *dest, const void *src, size_t n)
 void *memset(void *s, int c, size_t n)
 {
     char * str = s;
-    char f = (char)c;
-    for(int i = 0; i < n; i++, str++)
+    size_t i;
+    for(i = 0; i < n; i++, str++)
     {
         *str = c;
     }
@@ -157,7 +162,7 @@ char *strncat(char *dest, const char *src, size_t n)
         dest++;
     }
     const char * beginsrc = src;
-    while(*src != '\0' && (src - beginsrc < n))
+    while(*src != '\0' && (src - beginsrc < (ssize_t)n))
     {
         *dest = *src;
         dest++;
@@ -178,7 +183,7 @@ int strncmp(const char *s1, const char *s2, size_t n)
         const char * begin = s1;
         while(*s1 == *s2)
         {
-            if(*s1 == '\0' || ((s1 - begin) >= n - 1))
+            if(*s1 == '\0' || ((s1 - begin) >= (ssize_t)n - 1))
             {
                 return 0;
             }
@@ -193,13 +198,13 @@ int strncmp(const char *s1, const char *s2, size_t n)
 char *strncpy(char *dest, const char *src, size_t n)
 {
     char * copydest = dest;
-    while(*src != '\0' && ((dest - copydest) < n))
+    while(*src != '\0' && ((dest - copydest) < (ssize_t) n))
     {
         *dest = *src;
         dest++;
         src++;
     }
-    if((dest - copydest) < n)
+    if((dest - copydest) < (ssize_t) n)
     {
         *dest = '\0';
     }

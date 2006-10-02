@@ -1,6 +1,31 @@
 #ifndef __STDIO_BARBUX_LIBC_HEADER_
 #define __STDIO_BARBUX_LIBC_HEADER_
 
+#include <btypes.h>
+
+typedef struct _IO_FILE FILE;
+
+/* Standard streams.  */
+extern struct _IO_FILE *stdin;      /* Standard input stream.  */
+extern struct _IO_FILE *stdout;     /* Standard output stream.  */
+extern struct _IO_FILE *stderr;     /* Standard error output stream.  */
+/* C89/C99 say they're macros.  Make them happy.  */
+#define stdin stdin
+#define stdout stdout
+#define stderr stderr
+
+/* End of file character.
+ *    Some things throughout the library rely on this being -1.  */
+#ifndef EOF
+# define EOF (-1)
+#endif
+
+
+typedef int fpos_t;
+typedef char* va_list;
+
+
+
 void clearerr(FILE *stream);
 int fclose(FILE *fp);
 int feof(FILE *stream);

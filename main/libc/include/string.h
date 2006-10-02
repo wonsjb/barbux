@@ -50,5 +50,6 @@ char *strstr(const char *haystack, const char *needle);
 char *strtok(char *str, const char *delim);
 void *memccpy(void *dest, const void *src, int c, size_t n);
 char *strdup(const char *s);
+char * strerror(int errnum);
 
 #endif

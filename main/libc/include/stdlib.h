@@ -1,5 +1,7 @@
 #ifndef __STDLIB_BARBUX_LIBC_HEADER_
 #define __STDLIB_BARBUX_LIBC_HEADER_
+#include <btypes.h>
+#include <wchar.h>
 
 void abort(void);
 int abs(int j);
@@ -17,8 +19,8 @@ int mbtowc(wchar_t *pwc, const char *s, size_t n);
 int rand(void);
 void srand(unsigned int seed);
 double strtod(const char *nptr, char **endptr);
-strtol(const char *nptr, char **endptr, int base);
-strtoul(const char *nptr, char **endptr, int base);
+long int strtol(const char *nptr, char **endptr, int base);
+unsigned long int strtoul(const char *nptr, char **endptr, int base);
 size_t wcstombs(char *dest, const wchar_t *src, size_t n);
 int wctomb(char *s, wchar_t wc);
 char *mktemp(char *template);
