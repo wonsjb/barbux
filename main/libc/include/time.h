@@ -16,7 +16,23 @@ struct tm
   const char *tm_zone;    /* Timezone abbreviation.  */
 };
 
-typedef time_t clock_t;
+
+typedef time_t __clock_t;
+typedef __clock_t clock_t;
+typedef time_t suseconds_t;
+
+struct timeval
+{
+    time_t      tv_sec;     /* seconds */
+    suseconds_t tv_usec;    /* microseconds */
+};
+
+struct timezone
+{
+    int tz_minuteswest;     /* minutes west of Greenwich */
+    int tz_dsttime;         /* type of DST correction */
+};
+
 
 char *asctime(const struct tm *tm);
 clock_t clock(void);

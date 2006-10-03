@@ -1,4 +1,4 @@
-/* $Id: types.h,v 1.1 2006/10/02 21:20:15 barbux Exp $
+/* $Id: types.h,v 1.2 2006/10/03 22:52:55 barbux Exp $
  *
  * Machine dependent types definitions for i386
  *
@@ -23,25 +23,27 @@ typedef int dev_t;
 typedef int ino_t;
 typedef int mode_t;
 typedef int nlink_t;
-typedef int uid_t;
-typedef int gid_t;
+typedef int __uid_t;
+typedef __uid_t uid_t;
+typedef int __gid_t;
+typedef __gid_t gid_t;
 typedef int blksize_t;
 typedef int blkcnt_t;
 typedef int time_t;
 
 typedef int err_t;
 
-typedef uint32_t paddr_t;	/* physical address */
-typedef uint32_t vaddr_t;	/* virtual address */
+typedef uint32_t paddr_t;    /* physical address */
+typedef uint32_t vaddr_t;    /* virtual address */
 
 /* Byte-orders.  */
-#define swap_bytes16(x)	\
+#define swap_bytes16(x)    \
 ({ \
    uint16_t _x = (x); \
    (uint16_t) ((_x << 8) | (_x >> 8)); \
 })
 
-#define swap_bytes32(x)	\
+#define swap_bytes32(x)    \
 ({ \
    uint32_t _x = (x); \
    (uint32_t) ((_x << 24) \
@@ -50,7 +52,7 @@ typedef uint32_t vaddr_t;	/* virtual address */
                     | (_x >> 24)); \
 })
 
-#define swap_bytes64(x)	\
+#define swap_bytes64(x)    \
 ({ \
    uint64_t _x = (x); \
    (uint64_t) ((_x << 56) \
@@ -64,27 +66,27 @@ typedef uint32_t vaddr_t;	/* virtual address */
 })
 
 #ifdef CPU_WORDS_BIGENDIAN
-# define cpu_to_le16(x)	swap_bytes16(x)
-# define cpu_to_le32(x)	swap_bytes32(x)
-# define cpu_to_le64(x)	swap_bytes64(x)
-# define le_to_cpu16(x)	swap_bytes16(x)
-# define le_to_cpu32(x)	swap_bytes32(x)
-# define le_to_cpu64(x)	swap_bytes64(x)
-# define cpu_to_be16(x)	((uint16_t) (x))
-# define cpu_to_be32(x)	((uint32_t) (x))
-# define cpu_to_be64(x)	((uint64_t) (x))
-# define be_to_cpu16(x)	((uint16_t) (x))
-# define be_to_cpu32(x)	((uint32_t) (x))
-# define be_to_cpu64(x)	((uint64_t) (x))
+# define cpu_to_le16(x)    swap_bytes16(x)
+# define cpu_to_le32(x)    swap_bytes32(x)
+# define cpu_to_le64(x)    swap_bytes64(x)
+# define le_to_cpu16(x)    swap_bytes16(x)
+# define le_to_cpu32(x)    swap_bytes32(x)
+# define le_to_cpu64(x)    swap_bytes64(x)
+# define cpu_to_be16(x)    ((uint16_t) (x))
+# define cpu_to_be32(x)    ((uint32_t) (x))
+# define cpu_to_be64(x)    ((uint64_t) (x))
+# define be_to_cpu16(x)    ((uint16_t) (x))
+# define be_to_cpu32(x)    ((uint32_t) (x))
+# define be_to_cpu64(x)    ((uint64_t) (x))
 #else /* ! WORDS_BIGENDIAN */
-# define cpu_to_le16(x)	((uint16_t) (x))
-# define cpu_to_le32(x)	((uint32_t) (x))
-# define cpu_to_le64(x)	((uint64_t) (x))
-# define le_to_cpu16(x)	((uint16_t) (x))
-# define le_to_cpu32(x)	((uint32_t) (x))
-# define le_to_cpu64(x)	((uint64_t) (x))
-# define cpu_to_be16(x)	swap_bytes16(x)
+# define cpu_to_le16(x)    ((uint16_t) (x))
+# define cpu_to_le32(x)    ((uint32_t) (x))
+# define cpu_to_le64(x)    ((uint64_t) (x))
+# define le_to_cpu16(x)    ((uint16_t) (x))
+# define le_to_cpu32(x)    ((uint32_t) (x))
+# define le_to_cpu64(x)    ((uint64_t) (x))
+# define cpu_to_be16(x)    swap_bytes16(x)
 #endif
 
-#endif	/* _TYPES_H_ */
- 
+#endif    /* _TYPES_H_ */
+

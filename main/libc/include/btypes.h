@@ -1,4 +1,4 @@
-/* $Id: btypes.h,v 1.2 2006/10/02 23:53:58 barbux Exp $ */
+/* $Id: btypes.h,v 1.3 2006/10/03 22:52:55 barbux Exp $ */
 
 
 #ifndef BTYPES_H
@@ -39,7 +39,8 @@ typedef struct __lldiv_t
     long long rem;
 } lldiv_t;
 
-typedef int pid_t;
+typedef int __pid_t;
+typedef __pid_t pid_t;
 
 typedef int ptrdiff_t;
 typedef unsigned long long uintmax_t;

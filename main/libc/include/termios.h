@@ -1,6 +1,8 @@
 #ifndef __TERMIOS_BARBUX_LIBC_HEADER_
 #define __TERMIOS_BARBUX_LIBC_HEADER_
 
+#include <bits/termios.h>
+
 speed_t cfgetispeed(const struct termios *termios_p);
 speed_t cfgetospeed(const struct termios *termios_p);
 int cfsetispeed(struct termios *termios_p, speed_t speed);
