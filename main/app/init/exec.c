@@ -24,10 +24,12 @@ int init_exec()
 
 int end_exec()
 {
+    int ret;
     if (saved_ordre != NULL)
     {
-	//printf("execution de %s sur %d\n",saved_ordre->prog,saved_ordre->console);
-	exec(saved_ordre->prog,saved_ordre->console,0);
+//	printf("Executing %s on console %d\n",saved_ordre->prog,saved_ordre->console);
+	if ((ret = exec(saved_ordre->prog,saved_ordre->console,0)) < 0)
+		printf("init: execution of %s failed: %d\n", saved_ordre->prog, ret);
 	free(saved_ordre);
     }
     return 0;
