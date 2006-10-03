@@ -38,7 +38,7 @@ void * malloc(size_t size)
 
     if((result < 0x1000)&&(result != 2))
     {
-        printf("Here 0 : page_alloc = %d\n",result);
+        printf("malloc() failure: page_alloc() returned %d\n",result);
         return NULL;
     }
     // Bon, on a qelque chose de propre, maintenant. On peut commencer à faire tourner l'algo
