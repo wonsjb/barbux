@@ -5,19 +5,19 @@ ENTRY(_start)
 SECTIONS {
 
 	/* Barbux pg dir */
-	. = 0x1000;
+	. = 0x3000;
 	barbux_pg_dir_addr = .;
 	
 	/* Barbux pg table 0 */
-	. = 0x2000;
+	. = 0x4000;
 	barbux_pg_table0_addr = .;
 	
 	/* Barbux pg map cache */
-	. = 0x3000;
+	. = 0x5000;
 	barbux_pg_map_cache = .;
 
 	/* Barbux static bitmap entry */
-	. = 0x4000;
+	. = 0x6000;
 	ram_bitmap_entry0_addr = .;
 
 	/* TSS barbux */

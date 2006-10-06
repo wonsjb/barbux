@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.12 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: main.c,v 1.13 2006/10/06 22:52:17 rmp91 Exp $ */
 
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
@@ -22,6 +22,7 @@
 #include <net.h>
 #include <stat.h>
 #include <panic.h>
+#include <module.h>
 
 #define CHECK_FLAG(flags,bit) ((flags) & (1 << (bit)))
 
@@ -29,6 +30,7 @@ char command_line[256];
 
 void init_start();
 void kernel_idle();
+static void mb_parse_cmdline(struct multiboot_info *);
 
 /* cpu0 struct is needed before malloc() is ready */
 static struct cpu cpu0;
@@ -45,16 +47,10 @@ int kernelc(unsigned long magic, multiboot_info_t * mbi)
     {
         panic("Multiboot loader is mandatory for loading barbux");
     }
-    /*
-       if (CHECK_FLAG (mbi->flags, 2))
-       {
-       strncpy(command_line,(char*) mbi->cmdline,255);
-       }
-       else
-       {
-       strncpy(command_line,"barbux",255);
-       }*/
 
+    mb_parse_cmdline(mbi);
+
+    bmodules_init();
 #ifndef BVM
     mm_init ();
 #endif   
@@ -65,7 +61,9 @@ int kernelc(unsigned long magic, multiboot_info_t * mbi)
     init_console();
     printk(BARBUX_BANNER);
 
-    //	printk("command line : %s\n",command_line);
+    printk("Kernel command line: %s\n", command_line);
+
+    mb_load_modules(mbi);
 
     cpu_print(&cpu0);
 #ifndef BVM
@@ -185,5 +183,21 @@ void init_start()
     kfree(buf);
 
     process_exit();
+}
+
+/*
+ * mb_parse_commandline()
+ * 
+ * Parse multiboot command line
+ */
+
+static void mb_parse_cmdline(struct multiboot_info *mbi)
+{
+	memset(command_line, 0, 256);
+	if (mbi->flags & 0x4)
+		strcpy (command_line, (char *) mbi->cmdline);
+	else
+		strcpy (command_line, "");
+	/* TODO */
 }
 

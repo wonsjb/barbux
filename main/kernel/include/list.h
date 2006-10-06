@@ -1,4 +1,4 @@
-/* $Id: list.h,v 1.3 2004/07/17 21:51:00 rmp91 Exp $ */
+/* $Id: list.h,v 1.4 2006/10/06 22:52:17 rmp91 Exp $ */
 
 
 #ifndef __BARBUX_LISTE_TEMPLATE_FILE
@@ -33,8 +33,68 @@ struct list_head {
 	struct list_head *next;
 };
 
-int list_empty (struct list_head *);
-int list_add (struct list_head *, struct list_head *);
-int list_remove (struct list_head *);
+#define LIST_INIT(h)		(h)->prev = (h)->next = NULL
+#define LIST_EMPTY(h)		((h)->next == NULL)
+#define LIST_HEAD(h)		((h)->next)
+#define LIST_TAIL(h)		((h)->prev)
+
+#define LIST_INSERT_HEAD(h, e)	do {				\
+				(e)->prev = NULL;		\
+				(e)->next = (h)->next;		\
+				if (!LIST_EMPTY(h))			\
+					(h)->next->prev = e;	\
+				else				\
+					(h)->prev = e;		\
+				(h)->next = e;			\
+				} while(0)
+
+#define LIST_INSERT_TAIL(h,e)	do {				\
+				(e)->prev = (h)->prev;		\
+				(e)->next = NULL;		\
+				if (!LIST_EMPTY(h))		\
+					(h)->prev->next = e;	\
+				else				\
+					(h)->next = e;		\
+				(h)->prev = e;			\
+				} while(0)
+
+#define LIST_REMOVE(h,e)	do {					\
+				if ((e)->next)				\
+					(e)->next->prev = (e)->prev;	\
+				else					\
+					(h)->prev = (e)->prev;		\
+				if ((e)->prev)				\
+					(e)->prev->next = (e)->next;	\
+				else					\
+					(h)->next = (e)->next;		\
+				} while(0)
+
+#define LIST_FOREACH(h,e)	for((e) = (h)->next; (e); (e) = (e)->next)
+
+#define LIST_MOVE_HEAD(h, h2)	do {						\
+				if (!LIST_EMPTY(h))				\
+				{						\
+					(h)->prev->next = (h2)->next;		\
+					if (!LIST_EMPTY(h2))			\
+						(h2)->next->prev = (h)->prev;	\
+					else					\
+						(h2)->prev = (h)->prev;		\
+					(h2)->next = (h)->next;			\
+				LIST_INIT(h);					\
+				}						\
+				} while(0)
+	
+#define LIST_MOVE_TAIL(h, h2)	do {						\
+				if (!LIST_EMPTY(h))				\
+				{						\
+					(h)->next->prev = (h2)->prev;		\
+					if (!LIST_EMPTY(h2))			\
+						(h2)->prev->next = (h)->next;	\
+					else					\
+						(h2)->next = (h)->next;		\
+					(h2)->prev = (h)->prev;			\
+				LIST_INIT(h);					\
+				}						\
+				} while(0)
 
 #endif
