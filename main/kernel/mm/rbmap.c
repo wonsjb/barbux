@@ -1,4 +1,4 @@
-/* $Id: rbmap.c,v 1.7 2006/10/01 16:31:46 barbux Exp $
+/* $Id: rbmap.c,v 1.8 2006/10/08 22:22:50 rmp91 Exp $
  *
  * RAM BitMAP implementation
  *
@@ -7,11 +7,15 @@
 #include <btypes.h>
 #include <mem.h>
 #include <rbmap.h>
+#include <paging.h>
 #include <process.h>
 #include <stdio.h>
 #include <panic.h>
+#include <console.h>
 
-#ifndef MM_NG
+/* #define RBMAP_DEBUG(c) early_printk(c) */
+#define RBMAP_DEBUG(x)
+
 
 /* Check if page can be used */
 int rbmap_page_check (void *page);
@@ -36,9 +40,10 @@ static rbmap_t *rbmap[RAM_BITMAP_IDX_ENTRIES];
  */
 static void *next_page = NULL;
 
-
 void rbmap_init (void)
 {
+	RBMAP_DEBUG(("rbmap_init()\n"));
+
 	memset4 (rbmap, 0, RAM_BITMAP_IDX_ENTRIES);
 	
 	rbmap[0] = (rbmap_t *) RAM_BITMAP_ENTRY_0;
@@ -49,6 +54,10 @@ void rbmap_init (void)
 	/* XXX: Must be sure that DYNAMIC OFFSET % RAM_BITMAP_PAGES_PER_ENTRY == 0 */
 	memset1 (rbmap[0], 0xff, (uint32_t) DYNAMIC_RAM_OFFSET / RAM_BITMAP_PAGES_PER_ENTRY);
 	minfo.used_pages = (uint32_t) DYNAMIC_RAM_OFFSET / PAGE_SIZE;
+	
+	/* Prealloc next_page */
+	next_page = rbmap_find_free_page ();
+	rbmap_page_alloc (next_page);
 }
 
 
@@ -98,6 +107,8 @@ void rbmap_page_alloc (void *page)
 	int entry, offset;
 	rbmap_t *p;
 
+	RBMAP_DEBUG(("rbmap_page_alloc(0x%x)\n",  page));
+
 	rbmap_page_addr (page, &entry, &offset);
 
 	if (! rbmap[entry])
@@ -137,17 +148,25 @@ void rbmap_page_free (void *page)
 
 rbmap_t *rbmap_entry_alloc (int id)
 {
+	rbmap_t *new_entry;
+
+	RBMAP_DEBUG(("rbmap_entry_alloc(%d) (next_page 0x%x)\n", id, next_page));
+
 	if (rbmap[id])
 		panic ("rbmap_entry_alloc(): trying to realloc allocated entry!");
 
-	page_zerofill (next_page);
+	/* rbmap manage PAs, but we need a VA to access it! */
+	new_entry = (rbmap_t *) page_map_any((pg_entry_t **) KERNEL_PG_DIR, next_page);
+	if (new_entry == NULL)
+		panic("rbmap_entry_alloc(): out of virtual memory!");
+	page_zerofill (new_entry);
 
-	rbmap[id] = (rbmap_t *) next_page;
+	rbmap[id] = new_entry;
 
 	next_page = rbmap_find_free_page ();
 	rbmap_alloc (next_page);
 
-	return (rbmap_t *) next_page;
+	return new_entry;
 }
 
 void rbmap_entry_free (int id)
@@ -199,27 +218,26 @@ void * rbmap_find_free_page (void)
 {
 	int i;
 
+	RBMAP_DEBUG(("rbmap_find_free_page()\n"));
+
 	/* TODO: count avail pages to speed up when full memory */
 
 	for (i = 0; i < minfo.map.n_entries; i++) {
 		uint32_t beg, end;
+
 		if (minfo.map.entries[i].type != E820_RAM)
 			continue;	/* Not usable, pass */
 		
 		/* XXX: Casting 64 bit integers to 32 bits integer may no be safe */
 		beg = (uint32_t) minfo.map.entries[i].start;
 		end = beg + (uint32_t) minfo.map.entries[i].size;
-
+		
 		if (end < (uint32_t) DYNAMIC_RAM_OFFSET)
 			continue;
 
 		/* Search only in dynamic ram area */
 		if (beg < (uint32_t) DYNAMIC_RAM_OFFSET)
 			beg = (uint32_t) DYNAMIC_RAM_OFFSET;
-
-		/* Do not allocate more than RAM size! */
-		if (end > minfo.lowmem + minfo.highmem)
-			end = (minfo.lowmem + minfo.highmem) * 1024; /* RAM size in kB !! */
 
 		/* Round up to page size */
 		beg = ((beg / PAGE_SIZE) + 1) * PAGE_SIZE;
@@ -238,6 +256,8 @@ void * rbmap_find_free_page (void)
 
 int rbmap_alloc (void *page)
 {
+	RBMAP_DEBUG(("rbmap_alloc(0x%x)\n", page));
+
 	if (!rbmap_page_check (page))
 		return -1;
 
@@ -264,6 +284,8 @@ void rbmap_free (void *page)
 void *rbmap_alloc_any (void)
 {
 	void *phys_page = NULL;
+	
+	RBMAP_DEBUG(("rbmap_alloc_any()\n"));
 	
 	while (!phys_page) 
 	{
@@ -315,7 +337,4 @@ int rbmap_unshare (void *page)
 
 	return 0;
 }
-
-
-#endif
 

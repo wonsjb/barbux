@@ -2,28 +2,15 @@
 #include <console.h>
 #include <panic.h>
 #include <process.h>
-#include <debug.h>
 #include <bstdarg.h>
 #include <vsprintf.h>
+#include <bkdb.h>
 
 void kernel_panic()
 {
     printk("\nKernel Panic");
     while(1);
 }
-
-void print_call_trace (void **trace, int count)
-{
-    int i;
-
-    printk ("Call trace:\n");
-
-    for (i = 0; i < count; i++)
-    {
-        printk ("in <0x%.8x>\n", trace[i]);
-    }
-}
-
 
 void panic(const char * fmt,...)
 {
@@ -36,15 +23,13 @@ void panic(const char * fmt,...)
     va_end(args);
     if (console_initialized)
     {
-        void *trace[8];
         printk("Kernel panic : %s\n",buf);
         if (current)
         {
             printk ("Current process: %d\n", current->pid);
         }
 
-        build_call_trace (trace, 4, get_ebp());
-        print_call_trace (trace, 4);
+	print_call_trace(get_ebp(), printk);
     }
     else
     {
@@ -53,6 +38,10 @@ void panic(const char * fmt,...)
     while(1);
 }
 
-
+void assert (const char *file, int line, const char *func, const char *cond)
+{
+	panic("kernel diagnostic assertion false: \"%s\" at %s:%d in %s",
+		cond, file, line, func);
+}
 
 

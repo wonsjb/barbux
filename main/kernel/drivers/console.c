@@ -1,4 +1,4 @@
-/* $Id: console.c,v 1.6 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: console.c,v 1.7 2006/10/08 22:22:50 rmp91 Exp $ */
 
 #include <bstdarg.h>
 #include <process.h>
@@ -644,17 +644,24 @@ int printk_r(const char *fmt, ...)
 // This is useful for debugging the memory management or the start
 // of the kernel, when bios is no longer accessible
 static char buf[512];
+static int early_printk_called = 0;
 
-void early_printk (const char *fmt, ...)
+int early_printk (const char *fmt, ...)
 {
     va_list args;
+    int ret;
 
     va_start(args, fmt);
-    vsprintf(buf, fmt, args);
+    ret = vsprintf(buf, fmt, args);
     va_end(args);
 
-    clear ();
+    if (early_printk_called == 0) {
+    	early_console_init();
+	early_printk_called = 1;
+    }
+
     early_print (buf);
+    return ret;
 }
 
 

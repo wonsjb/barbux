@@ -1,4 +1,4 @@
-/* $Id: video.c,v 1.2 2004/07/15 16:06:01 rmp91 Exp $ */
+/* $Id: video.c,v 1.3 2006/10/08 22:22:50 rmp91 Exp $ */
 
 #include <io.h>
 #include <stdio.h>
@@ -67,13 +67,38 @@ void cursorxy(int x,int y)
     outb(a,0x3d5);
 }
 
+static char *early_vidmem;
+static int early_col;
+
+void early_console_init(void)
+{
+	clear();
+	early_vidmem = (char *) VIDEO;
+	early_col = 0;
+}
+
 void early_print (const char *str)
 {
-	char *vidmem = VIDEO;
-
 	while (*str) {
-		*vidmem++ = *str++;
-		*vidmem++ = 0x02;	/* Great NetBSD & PenCube kernel msg color */
+		if (*str == '\n')
+		{
+			while (early_col < 80)
+			{
+				*early_vidmem++ = ' ';
+				*early_vidmem++ = 0x07;
+				early_col++;
+			}
+			early_col = 0;
+			str++;
+		}
+		else 
+		{
+			*early_vidmem++ = *str++;
+			*early_vidmem++ = 0x07;
+			early_col++;
+			if (early_col == 80)
+				early_col = 0;
+		}
 	}
 }
 

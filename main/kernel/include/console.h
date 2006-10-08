@@ -1,4 +1,4 @@
-/* $Id: console.h,v 1.4 2006/09/17 22:36:56 barbux Exp $ */
+/* $Id: console.h,v 1.5 2006/10/08 22:22:50 rmp91 Exp $ */
 
 
 #ifndef __BARBUX_CONSOLE_HEADER_FILE
@@ -67,8 +67,9 @@ extern int console_initialized;
 /* Very low level funcs. Use only if no console */
 /* Basic clear video memory */
 void early_clear ();
-/* Basic print string @ (0,0). Do not interpret \ chars */
+/* Basic print string @ (0,0). Interpret only '\n', cannot scroll */
+void early_console_init(void);
 void early_print (const char *str);
-void early_printk (const char *fmt, ...);
+int early_printk (const char *fmt, ...);
 
 #endif

@@ -1,4 +1,4 @@
-/* $Id: module.c,v 1.1 2006/10/06 22:52:17 rmp91 Exp $ */
+/* $Id: module.c,v 1.2 2006/10/08 22:22:50 rmp91 Exp $ */
 
 /*
  * module.c
@@ -11,6 +11,7 @@
 #include <panic.h>
 #include <kalloc.h>
 #include <module.h>
+#include <syms.h>
 
 static void bmodule_handlers_init(void);
 
@@ -29,6 +30,7 @@ static void bmodule_handlers_init(void)
 {
 	LIST_INIT(&bmodule_handlers);
 	/* REGISTER IN-KERNEL HANDLERS HERE */
+	/* bmodule_handler_register(&symtable_bmh);  */
 }
 
 static struct bmodule_handler *bmodule_probe(struct bmodule *);

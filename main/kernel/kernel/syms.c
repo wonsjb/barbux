@@ -1,4 +1,4 @@
-/* $Id: syms.c,v 1.1 2006/10/08 01:07:05 rmp91 Exp $ */
+/* $Id: syms.c,v 1.2 2006/10/08 22:22:50 rmp91 Exp $ */
 
 /*
  * syms.c
@@ -94,6 +94,8 @@ static int symtable_module_attach(struct bmodule *bm)
 	/* Build the indexes */
 	syms_mk_addr_index();
 	syms_mk_name_index();
+
+	printk("Kernel symbol loaded: %d symbols\n", n_syms);
 
 	return 0;
 }

@@ -1,4 +1,4 @@
-/* $Id: interrupt.c,v 1.9 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: interrupt.c,v 1.10 2006/10/08 22:22:50 rmp91 Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -11,6 +11,7 @@
 #include <interrupt.h>
 #include <panic.h>
 #include <pic.h>
+#include <bkdb.h>
 
 #define _set_gate(gate_addr,type,dpl,addr) \
     __asm__ __volatile__ ("movw %%dx,%%ax\n\t" \
@@ -471,4 +472,64 @@ void irq_hard_dispatcher(unsigned int number, struct process_context context)
     }
 }
 
+struct early_fault_frame {
+	uint32_t cr2;
+	uint32_t eax;
+	uint32_t ebx;
+	uint32_t ecx;
+	uint32_t edx;
+	uint32_t esi;
+	uint32_t edi;
+	uint32_t ebp;
+	uint32_t ds;
+	uint32_t es;
+	uint32_t fs;
+	uint32_t gs;
+	uint32_t code;
+	uint32_t eip;
+	uint32_t cs;
+	uint32_t eflags;
+};
+
+void early_fault(struct early_fault_frame *eff)
+{
+	/* Show faulting address and registers */
+	early_printk("Fatal early exception at 0x%x:0x%x, code 0x%x\n"
+		"eax 0x%x ebx 0x%x ecx 0x%x edx 0x%x\n"
+		"esi 0x%x edi 0x%x ebp 0x%x cr2 0x%x\n"
+		"ds %x es %x es %x fs %x\n",
+		eff->cs, eff->eip, eff->code,
+		eff->eax, eff->ebx, eff->ecx, eff->edx,
+		eff->esi, eff->edi, eff->ebp, eff->cr2,
+		eff->ds, eff->es, eff->fs, eff->gs);
+	/* If CR2 is not 0, decompose the faulting address */
+	if (eff->cr2)
+	{
+		vaddr_t *entry;
+	
+		early_printk("Possible faulting address (in CR2): 0x%x (dir %d, table %d, offset 0x%x)\n",
+			eff->cr2, PAGE_DIR(eff->cr2), PAGE_TABLE(eff->cr2), PAGE_OFFSET(eff->cr2));
+		early_printk("Page fault reason: ");
+		if ((eff->code & 1) == 0)
+			early_printk("page not present\n");
+		else if ((eff->code & 8) == 1)
+			early_printk("reserved bit set to 1 in page directory\n");
+		else
+			early_printk("forbidden %s access in %s mode\n",
+				(eff->code & 2) ? "write" : "read",
+				(eff->code & 3) ? "user": "supervisor");
+		/* Try a page table walk */
+		entry = (vaddr_t *) pg_get_cr3();
+		if (entry[PAGE_DIR(eff->cr2)] & 1) {
+			entry = (vaddr_t *) PG_ENTRY_TO_ADDR(entry[PAGE_DIR(eff->cr2)]);
+			early_printk("Related page table entry at pa 0x%x: 0x%x\n",
+				&entry[PAGE_TABLE(eff->cr2)],
+				entry[PAGE_TABLE(eff->cr2)]);
+		}
+		else
+			early_printk("Related page directory not present\n");
+	}
+	/* Show stack */
+	print_call_trace((void *) eff->ebp, early_printk);
+}
 

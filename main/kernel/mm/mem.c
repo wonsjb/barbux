@@ -1,4 +1,4 @@
-/* $Id: mem.c,v 1.7 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: mem.c,v 1.8 2006/10/08 22:22:50 rmp91 Exp $ */
 
 //////////////////
 // Gestion de la mémoire
@@ -17,6 +17,7 @@ struct mem_info minfo;
 
 void e820_map_init (multiboot_info_t * mbi)
 {
+	int i=0;
 
 	// Check for MMAP information
 	if (!CHECK_FLAG (mbi->flags, 6))
@@ -29,7 +30,6 @@ void e820_map_init (multiboot_info_t * mbi)
 
 	minfo.map.n_entries = 0;
 
-	int i=0;
 	for (mmap = (memory_map_t *) mbi->mmap_addr;
 			(unsigned long) mmap < mbi->mmap_addr + mbi->mmap_length;
 			mmap = (memory_map_t *) ((unsigned long) mmap + mmap->size + sizeof (mmap->size)))
@@ -54,9 +54,6 @@ void e820_map_init (multiboot_info_t * mbi)
 	
 	minfo.phys_pages = ((minfo.lowmem + minfo.highmem) * 1024) / PAGE_SIZE;
 	minfo.used_pages = 0;
-	#ifndef MM_NG
-	minfo.heap_pages = 0;
-	#endif
 }
 
 const char *e820_str (uint32_t type)

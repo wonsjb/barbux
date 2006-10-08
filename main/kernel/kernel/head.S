@@ -1,10 +1,10 @@
-/* $Id: head.S,v 1.7 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: head.S,v 1.8 2006/10/08 22:22:50 rmp91 Exp $ */
 
 #define ASM 1
 #include <multiboot.h>
 
 .text
-.globl _start,idt,gdt_barbux_real
+.globl _start,idt,gdt_barbux_real,early_fault
 
 #ifndef BVM
 /* Align 32 bits boundary. */
@@ -207,37 +207,28 @@ int_msg:
     .word 0
 
 
-.align 2
+.align 4
 ignore_int:
-    mov $0x20,%al
-    outb %al,$0x20
-    iret
-    cld
-    pushl %eax
-    pushl %ecx
-    pushl %edx
-    push %ds
-    push %es
+    # Try to print as much info as possible and freeze CPU
+    push %gs
     push %fs
-    movl $0x18,%eax
-    mov %ax,%ds
-    mov %ax,%es
-    mov %ax,%fs
-    mov $barbux_pg_dir_addr,%eax
-    mov %eax,%cr3
-    pushl $int_msg
-    call printk
-mlop: jmp mlop
-    popl %eax
-    pop %fs
-    pop %es
-    pop %ds
-    popl %edx
-    popl %ecx
-    popl %eax
+    push %es
+    push %ds
+    pushl %ebp
+    pushl %edi
+    pushl %esi
+    pushl %edx
+    pushl %ecx
+    pushl %ebx
+    pushl %eax
+    movl %cr2,%eax
+    pushl %eax
+    movl %esp,%eax
+    pushl %eax
+    call early_fault
+die:
+    jmp die    
     iret
-
-
 
 // The interrupt descriptor table has room for 256 idt's
 
