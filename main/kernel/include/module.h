@@ -1,7 +1,7 @@
-/* $Id: module.h,v 1.1 2006/10/06 22:52:17 rmp91 Exp $ */
+/* $Id: module.h,v 1.2 2006/10/08 01:07:05 rmp91 Exp $ */
 
 /*
- * module.mh
+ * module.h
  * 
  * Kernel module structures and prototypes
  */
@@ -55,7 +55,7 @@ struct bmodule {
 	struct list_head link;			/* Links for kernel/module.c internals */
 	struct bmodule_header *header;
 	struct bmodule_handler *handler;	/* Pointer to assignated handler, if any */
-	paddr_t addr;				/* Phys addr of the module */
+	vaddr_t addr;				/* VA of the module */
 };
 
 void bmodules_init(void);		/* Init the module subsystem */
