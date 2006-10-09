@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.13 2006/10/06 22:52:17 rmp91 Exp $ */
+/* $Id: main.c,v 1.14 2006/10/09 19:24:14 rmp91 Exp $ */
 
 #define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
 
@@ -53,7 +53,8 @@ int kernelc(unsigned long magic, multiboot_info_t * mbi)
     bmodules_init();
 #ifndef BVM
     mm_init ();
-#endif   
+#endif
+
     kalloc_init ();
 
     init_video();

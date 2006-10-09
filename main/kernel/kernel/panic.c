@@ -33,7 +33,8 @@ void panic(const char * fmt,...)
     }
     else
     {
-        early_printk ("Kernel panic : %s", buf);
+        early_printk ("Kernel panic : %s\n", buf);
+	print_call_trace(get_ebp(), early_printk);
     }
     while(1);
 }

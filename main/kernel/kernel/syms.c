@@ -1,4 +1,4 @@
-/* $Id: syms.c,v 1.2 2006/10/08 22:22:50 rmp91 Exp $ */
+/* $Id: syms.c,v 1.3 2006/10/09 19:24:14 rmp91 Exp $ */
 
 /*
  * syms.c
@@ -57,7 +57,7 @@ static void symtable_module_init(void)
 	LIST_INIT(&syms_by_addr);
 
 	/* Initialize the by_addr index */
-	memset(syms_by_addr_index, 0, N_SYMS_ADDR_ENTRIES * sizeof(struct symbol));
+	memset(syms_by_addr_index, 0, N_SYMS_ADDR_ENTRIES * sizeof(struct symbol *));
 }
 
 /*

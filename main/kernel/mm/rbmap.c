@@ -1,4 +1,4 @@
-/* $Id: rbmap.c,v 1.8 2006/10/08 22:22:50 rmp91 Exp $
+/* $Id: rbmap.c,v 1.9 2006/10/09 19:24:14 rmp91 Exp $
  *
  * RAM BitMAP implementation
  *
@@ -13,8 +13,8 @@
 #include <panic.h>
 #include <console.h>
 
-/* #define RBMAP_DEBUG(c) early_printk(c) */
-#define RBMAP_DEBUG(x)
+/* #define RBMAP_DEBUG(_f, _a...) early_printk(_f, ## _a) */
+#define RBMAP_DEBUG(_f, _a...) ((void) 0)
 
 
 /* Check if page can be used */
@@ -42,7 +42,7 @@ static void *next_page = NULL;
 
 void rbmap_init (void)
 {
-	RBMAP_DEBUG(("rbmap_init()\n"));
+	RBMAP_DEBUG("rbmap_init()\n");
 
 	memset4 (rbmap, 0, RAM_BITMAP_IDX_ENTRIES);
 	
@@ -107,7 +107,7 @@ void rbmap_page_alloc (void *page)
 	int entry, offset;
 	rbmap_t *p;
 
-	RBMAP_DEBUG(("rbmap_page_alloc(0x%x)\n",  page));
+	RBMAP_DEBUG("rbmap_page_alloc(0x%x)\n",  page);
 
 	rbmap_page_addr (page, &entry, &offset);
 
@@ -150,7 +150,7 @@ rbmap_t *rbmap_entry_alloc (int id)
 {
 	rbmap_t *new_entry;
 
-	RBMAP_DEBUG(("rbmap_entry_alloc(%d) (next_page 0x%x)\n", id, next_page));
+	RBMAP_DEBUG("rbmap_entry_alloc(%d) (next_page 0x%x)\n", id, next_page);
 
 	if (rbmap[id])
 		panic ("rbmap_entry_alloc(): trying to realloc allocated entry!");
@@ -218,7 +218,7 @@ void * rbmap_find_free_page (void)
 {
 	int i;
 
-	RBMAP_DEBUG(("rbmap_find_free_page()\n"));
+	RBMAP_DEBUG("rbmap_find_free_page()\n");
 
 	/* TODO: count avail pages to speed up when full memory */
 
@@ -256,7 +256,7 @@ void * rbmap_find_free_page (void)
 
 int rbmap_alloc (void *page)
 {
-	RBMAP_DEBUG(("rbmap_alloc(0x%x)\n", page));
+	RBMAP_DEBUG("rbmap_alloc(0x%x)\n", page);
 
 	if (!rbmap_page_check (page))
 		return -1;
@@ -285,7 +285,7 @@ void *rbmap_alloc_any (void)
 {
 	void *phys_page = NULL;
 	
-	RBMAP_DEBUG(("rbmap_alloc_any()\n"));
+	RBMAP_DEBUG("rbmap_alloc_any()\n");
 	
 	while (!phys_page) 
 	{

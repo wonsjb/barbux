@@ -1,4 +1,4 @@
-/* $Id: module.c,v 1.2 2006/10/08 22:22:50 rmp91 Exp $ */
+/* $Id: module.c,v 1.3 2006/10/09 19:24:14 rmp91 Exp $ */
 
 /*
  * module.c
@@ -30,7 +30,7 @@ static void bmodule_handlers_init(void)
 {
 	LIST_INIT(&bmodule_handlers);
 	/* REGISTER IN-KERNEL HANDLERS HERE */
-	/* bmodule_handler_register(&symtable_bmh);  */
+	bmodule_handler_register(&symtable_bmh);
 }
 
 static struct bmodule_handler *bmodule_probe(struct bmodule *);
