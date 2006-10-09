@@ -1,8 +1,8 @@
-# $Id: Makefile,v 1.23 2006/09/26 01:35:37 rmp91 Exp $
+# $Id: Makefile,v 1.24 2006/10/09 22:00:44 rmp91 Exp $
 
 include mk/bvm.mk
 
-SUBDIRS=lib app kernel
+SUBDIRS=utils lib app kernel
 
 .PHONY: all subdirs ${SUBDIRS} barbux bochs
 
@@ -22,6 +22,8 @@ ifeq (${BVM},yes)
 	mcopy -i tmp/d7 kernel/babo ::babo
 endif	
 	mcopy -i tmp/d7 kernel/vmbarbux ::vmbarbux
+	utils/mk_bsyms kernel/system.map tmp/vmbarbux.sym
+	mcopy -i tmp/d7 tmp/vmbarbux.sym ::vmbarbux.sym
 	mcopy -i tmp/d7 utils/grub.conf ::boot/grub/menu.lst
 	mcopy -i tmp/d7 app/shell/shellbin ::shell
 	mcopy -i tmp/d7 app/shell/loginbin ::login
@@ -57,7 +59,7 @@ bochs: barbux.img
 	cp barbux.img ~/.bochs/kernelimage.fd0
 	bochs -q
 
-CLEANOBJS+=tmp/d7 barbux.img
+CLEANOBJS+=tmp/d7 tmp/vmbarbux.sym barbux.img
 RM=rm
 
 include mk/clean.mk

@@ -1,8 +1,10 @@
-/* $Id: string.h,v 1.4 2006/09/11 18:06:23 barbux Exp $ */
+/* $Id: string.h,v 1.5 2006/10/09 22:00:45 rmp91 Exp $ */
 
 
 #ifndef __BARBUX_STRING_FILE
 #define __BARBUX_STRING_FILE
+
+#ifdef KERNEL
 #include <btypes.h>
 
 static inline int strcpy(char * a,const char * b)
@@ -85,4 +87,7 @@ char *strrchr(const char *s, int c);
 char *strdup(const char *s);
 char *strndup(const char *s, size_t n);
 uint8_t * utf16_to_utf8 (uint8_t *dest, uint16_t *src, size_t size);
-#endif
+
+#endif	/* KERNEL */
+#endif	/* __BARBUX_STRING_FILE */
+

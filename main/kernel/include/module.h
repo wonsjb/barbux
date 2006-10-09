@@ -1,4 +1,4 @@
-/* $Id: module.h,v 1.2 2006/10/08 01:07:05 rmp91 Exp $ */
+/* $Id: module.h,v 1.3 2006/10/09 22:00:45 rmp91 Exp $ */
 
 /*
  * module.h
@@ -9,10 +9,10 @@
 #ifndef _MODULE_H_
 #define _MODULE_H_
 
+#ifdef KERNEL
 #include <btypes.h>
-#include <list.h>
+#endif
 
-struct bmodule;
 
 /*
  * Header identifying a Barbux kernel module
@@ -27,9 +27,16 @@ struct bmodule_header {
 
 #define BMODULE_MAGIC	0x444f4d42	/* ASCII "BMOD" */
 
+
+#ifdef KERNEL
+
+#include <list.h>
+
 /*
  * Module handlers
  */
+
+struct bmodule;
 
 struct bmodule_handler {
 	struct list_head link;			/* Links for kernel/module.c internals */
@@ -64,6 +71,8 @@ int bmodule_load(paddr_t, size_t);	/* Probe and load a module given pa and size 
 /* Multiboot specific funtions */
 #include <multiboot.h>	/* XXX: **** GNU using a "module" struct w/o prefix */
 int mb_load_modules(struct multiboot_info *);
+
+#endif	/* KERNEL */
 
 #endif	/* _MODULE_H_ */
 

@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.8 2006/09/26 01:35:40 rmp91 Exp $
+# $Id: Makefile,v 1.9 2006/10/09 22:00:45 rmp91 Exp $
 
 TOPDIR=.
 BABO=babo
@@ -36,9 +36,9 @@ include ${TOPDIR}/../mk/flags.mk
 .PHONY: all ${BOOT} ${MODULES} modules
 
 ifeq (${BVM},yes)
-all: ${BABO} ${VMBARBUX}
+all: ${BABO} ${VMBARBUX} ${KERNEL_MAP}
 else
-all: ${VMBARBUX}
+all: ${VMBARBUX} ${KERNEL_MAP}
 endif
 
 ${BABO}: ${BOOT}
@@ -56,7 +56,10 @@ ${VMBARBUX}: ${KERNEL_ELF}
 endif
 
 ${KERNEL_ELF}: modules
-	${LD} ${LDFLAGS} ${KERN_OBJECTS} -M -o $@ > ${KERNEL_MAP}
+	${LD} ${LDFLAGS} ${KERN_OBJECTS} -o $@
+
+${KERNEL_MAP}: ${KERNEL_ELF}
+	${NM} -n ${KERNEL_ELF} > ${KERNEL_MAP}
 
 modules: ${MODULES}
 

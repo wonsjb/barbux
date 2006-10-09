@@ -1,8 +1,12 @@
-all : bootcpy d7mont menuconf
 
 
-bootcpy: src/boot.c
-	gcc -o bootcpy src/boot.c
+.PHONY: all clean
 
-menuconf: src/menuconf.c
-	gcc -o menuconf src/menuconf.c
+all: mk_bsyms
+
+mk_bsyms: src/mk_bsyms.c
+	gcc -o mk_bsyms src/mk_bsyms.c
+
+clean:
+	rm -f mk_bsyms
+
