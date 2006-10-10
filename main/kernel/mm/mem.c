@@ -1,4 +1,4 @@
-/* $Id: mem.c,v 1.8 2006/10/08 22:22:50 rmp91 Exp $ */
+/* $Id: mem.c,v 1.9 2006/10/10 21:59:30 rmp91 Exp $ */
 
 //////////////////
 // Gestion de la mémoire
@@ -97,11 +97,10 @@ void print_mem_infos (void)
 		minfo.phys_pages);
 }
 
-extern char bss_begin[];
-extern char bss_end[];
-extern char bss_size[];
+extern char sbss[];
+extern char ebss[];
 
 void init_bss()
 {
-	memset(bss_begin, 0, (int)bss_size);
+	memset(sbss, 0, (int) (ebss - sbss));
 }

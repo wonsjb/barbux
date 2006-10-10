@@ -1,4 +1,4 @@
-/* $Id: syms.c,v 1.3 2006/10/09 19:24:14 rmp91 Exp $ */
+/* $Id: syms.c,v 1.4 2006/10/10 21:59:30 rmp91 Exp $ */
 
 /*
  * syms.c
@@ -31,11 +31,10 @@ struct bmodule_handler symtable_bmh = {
 
 static struct list_head syms_by_name[128];			/* Syms indexed by name (1 list / ASCII char) */
 static struct list_head syms_by_addr;				/* Syms indexed by address */
-static struct symbol *syms_by_addr_index[N_SYMS_ADDR_ENTRIES];	/* Index for faster lookup by addr */
+static vaddr_t syms_first_va;					/* VA of the start symbol */
 static int n_syms;						/* # of loaded syms */
 
 static int syms_fetch(struct bmodule *);
-static void syms_mk_addr_index(void);
 static void syms_mk_name_index(void);
 
 
@@ -56,8 +55,8 @@ static void symtable_module_init(void)
 	/* Initialize the by_addr entry */
 	LIST_INIT(&syms_by_addr);
 
-	/* Initialize the by_addr index */
-	memset(syms_by_addr_index, 0, N_SYMS_ADDR_ENTRIES * sizeof(struct symbol *));
+	/* Set n_syms = 0 (denies request to lookup functions */
+	n_syms = 0;
 }
 
 /*
@@ -91,11 +90,10 @@ static int symtable_module_attach(struct bmodule *bm)
 		return -1;
 	}
 
-	/* Build the indexes */
-	syms_mk_addr_index();
+	/* Build the index */
 	syms_mk_name_index();
 
-	printk("Kernel symbol loaded: %d symbols\n", n_syms);
+	printk("Kernel symbol table loaded: %d symbols\n", n_syms);
 
 	return 0;
 }
@@ -110,12 +108,14 @@ static int syms_fetch(struct bmodule *bm)
 {
 	int count = 0;
 	char *p;
-	struct symbol *s;
-	int align;
+	struct symbol *s = NULL;
+	int start_found, end_found;
 
 	p = (char *) bm->addr;
+	start_found = 0;
+	end_found = 0;
 
-	while (((vaddr_t) p) < bm->addr + bm->header->size)
+	while (!end_found && ((vaddr_t) p) < bm->addr + bm->header->size)
 	{
 		/* 
 		 * Read the binary symtable
@@ -127,7 +127,8 @@ static int syms_fetch(struct bmodule *bm)
 		 *  - name (variable size, NULL terminated)
 		 *  - alignement bytes (if needed) 
 		 */
-		s = (struct symbol *) kalloc(sizeof(struct symbol));
+		if (!s)
+			s = (struct symbol *) kalloc(sizeof(struct symbol));
 		/* Symbol VA */
 		s->addr = *((vaddr_t *) p);
 		p += sizeof(vaddr_t);
@@ -138,55 +139,37 @@ static int syms_fetch(struct bmodule *bm)
 		while (*p) p++;
 		p++;
 		/* Align address for next one */
-		align = ((vaddr_t) p) % sizeof(vaddr_t);
-		p += sizeof(vaddr_t) - align;
-		/* Insert on tail */
-		LIST_INSERT_TAIL(&syms_by_addr, &s->link);
-		count++;
+		if (((vaddr_t) p) % sizeof(vaddr_t))
+			p += sizeof(vaddr_t) - (((vaddr_t) p) % sizeof(vaddr_t));
+
+		if (!start_found)
+		{
+			if(!strcmp(s->name, START_SYMBOL))
+			{
+				start_found = 1;
+				/* Insert on tail */
+				LIST_INSERT_TAIL(&syms_by_addr, &s->link);
+				count++;
+				s = NULL;
+			}
+			/* Else we do not set s to NULL so it will be re-used */
+		}
+		else
+		{
+			if(!strcmp(s->name, END_SYMBOL))
+				end_found = 1;
+			
+			/* Insert on tail */
+			LIST_INSERT_TAIL(&syms_by_addr, &s->link);
+			count++;
+			s = NULL;
+		}
 	}
+
+	if (!end_found)
+		printk("syms_fetch(): warning: end symbol not found\n");
 
 	return count;
-}
-
-/*
- * syms_mk_addr_index()
- *
- * Generate the by_addr syms index
- */
-
-static void syms_mk_addr_index(void)
-{
-	vaddr_t idx_shift;
-	vaddr_t sva, eva;
-	struct symbol *s, *s2;
-	struct list_head *e;
-	int i;
-
-	/* First, calculate the index shift (VA space between 2 idx entries) */
-	s = (struct symbol *) LIST_TAIL(&syms_by_addr);
-	eva = s->addr;
-	s = (struct symbol *) LIST_HEAD(&syms_by_addr);
-	sva = s->addr;
-	idx_shift = eva - sva;
-	if (idx_shift % N_SYMS_ADDR_ENTRIES)
-		idx_shift += N_SYMS_ADDR_ENTRIES;
-	idx_shift /= N_SYMS_ADDR_ENTRIES;
-
-	/* Now find the objects containing the index addresses */
-	e = (struct list_head *) s;
-	s2 = (struct symbol *) e->next;
-	i = 0;
-	while (sva < eva)
-	{
-		while (sva >= s2->addr) {
-			s = s2;
-			e = e->next;
-			s2 = (struct symbol *) e->next;
-		}
-		/* Now s2 if after sva and s before */
-		syms_by_addr_index[i++] = s;
-		sva += idx_shift;
-	}
 }
 
 /*
@@ -202,6 +185,7 @@ struct sym_by_name_entry {
 
 static void syms_mk_name_index(void)
 {
+#if 0
 	struct sym_by_name_entry *se;
 	struct list_head *e;
 
@@ -212,6 +196,45 @@ static void syms_mk_name_index(void)
 		/* We do no sort lists by name after index, no real gain */
 		LIST_INSERT_TAIL(&syms_by_name[(int)se->sym->name[0]], &se->link);
 	}
+#endif
+}
+
+/*
+ * Lookup functions
+ */
+
+/*
+ * symbol_lookup_by_addr()
+ *
+ * Lookup symbol table for a symbol containing VA
+ */
+
+struct symbol *symbol_lookup_by_addr(vaddr_t va)
+{
+	struct symbol *s, *s2;
+	
+	if (n_syms == 0 || va < syms_first_va)
+		return NULL;
+	
+	s = (struct symbol *) LIST_HEAD(&syms_by_addr);
+	s2 = (struct symbol *) s->link.next;
+	
+	/*
+	 * We look for a symbol s with:
+	 * - s2 = s->link.net
+	 * - s->addr < va < s2->addr
+	 *
+	 * We start with a symbol s verifying: s->addr < va
+	 */
+	
+	while (s2 && s2->addr <= va)
+	{
+		s = s2;
+		s2 = (struct symbol *) s->link.next;
+	}
+	/* Now we have (s2 == NULL) or (s2->addr > VA) => VA belongs to s */
+	
+	return s;
 }
 
 

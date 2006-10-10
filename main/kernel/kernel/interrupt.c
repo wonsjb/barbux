@@ -1,4 +1,4 @@
-/* $Id: interrupt.c,v 1.10 2006/10/08 22:22:50 rmp91 Exp $ */
+/* $Id: interrupt.c,v 1.11 2006/10/10 21:59:30 rmp91 Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -493,8 +493,15 @@ struct early_fault_frame {
 
 void early_fault(struct early_fault_frame *eff)
 {
+	int (*printfn)(const char *, ...);
+
+	if (console_initialized)
+		printfn = printk;
+	else
+		printfn = early_printk;
+
 	/* Show faulting address and registers */
-	early_printk("Fatal early exception at 0x%x:0x%x, code 0x%x\n"
+	printfn("Fatal early exception at 0x%x:0x%x, code 0x%x\n"
 		"eax 0x%x ebx 0x%x ecx 0x%x edx 0x%x\n"
 		"esi 0x%x edi 0x%x ebp 0x%x cr2 0x%x\n"
 		"ds %x es %x es %x fs %x\n",
@@ -505,31 +512,36 @@ void early_fault(struct early_fault_frame *eff)
 	/* If CR2 is not 0, decompose the faulting address */
 	if (eff->cr2)
 	{
+#ifdef PAGE_FAULT_DEBUG
 		vaddr_t *entry;
+#endif
 	
-		early_printk("Possible faulting address (in CR2): 0x%x (dir %d, table %d, offset 0x%x)\n",
+		printfn("Possible faulting address (in CR2): 0x%x (dir %d, table %d, offset 0x%x)\n",
 			eff->cr2, PAGE_DIR(eff->cr2), PAGE_TABLE(eff->cr2), PAGE_OFFSET(eff->cr2));
-		early_printk("Page fault reason: ");
+		printfn("Page fault reason: ");
 		if ((eff->code & 1) == 0)
-			early_printk("page not present\n");
+			printfn("page not present\n");
 		else if ((eff->code & 8) == 1)
-			early_printk("reserved bit set to 1 in page directory\n");
+			printfn("reserved bit set to 1 in page directory\n");
 		else
-			early_printk("forbidden %s access in %s mode\n",
+			printfn("forbidden %s access in %s mode\n",
 				(eff->code & 2) ? "write" : "read",
 				(eff->code & 3) ? "user": "supervisor");
+
+#ifdef PAGE_FAULT_DEBUG
 		/* Try a page table walk */
 		entry = (vaddr_t *) pg_get_cr3();
 		if (entry[PAGE_DIR(eff->cr2)] & 1) {
 			entry = (vaddr_t *) PG_ENTRY_TO_ADDR(entry[PAGE_DIR(eff->cr2)]);
-			early_printk("Related page table entry at pa 0x%x: 0x%x\n",
+			printfn("Related page table entry at pa 0x%x: 0x%x\n",
 				&entry[PAGE_TABLE(eff->cr2)],
 				entry[PAGE_TABLE(eff->cr2)]);
 		}
 		else
-			early_printk("Related page directory not present\n");
+			printfn("Related page directory not present\n");
+#endif
 	}
 	/* Show stack */
-	print_call_trace((void *) eff->ebp, early_printk);
+	print_call_trace((void *) eff->ebp, printfn);
 }
 

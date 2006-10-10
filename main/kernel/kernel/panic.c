@@ -29,12 +29,12 @@ void panic(const char * fmt,...)
             printk ("Current process: %d\n", current->pid);
         }
 
-	print_call_trace(get_ebp(), printk);
+	print_call_trace(NULL, printk);
     }
     else
     {
         early_printk ("Kernel panic : %s\n", buf);
-	print_call_trace(get_ebp(), early_printk);
+	print_call_trace(NULL, early_printk);
     }
     while(1);
 }

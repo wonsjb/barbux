@@ -1,4 +1,4 @@
-/* $Id: module.c,v 1.3 2006/10/09 19:24:14 rmp91 Exp $ */
+/* $Id: module.c,v 1.4 2006/10/10 21:59:30 rmp91 Exp $ */
 
 /*
  * module.c
@@ -201,7 +201,30 @@ int bmodule_load(paddr_t pa, size_t sz)
 
 int mb_load_modules(struct multiboot_info *mbi)
 {
-	printk("mb_load_modules(): yay!\n");
+	struct module *m;
+	unsigned long i;
+	int ret;
+	int count = 0;
+
+	/* Check if any module was loaded with the kernel */
+	if (!(mbi->flags & 0x8) || mbi->mods_count == 0)
+		return 0;
+
+	/* XXX: will probably need to be fixed for BVM */
+	m = (struct module *) mbi->mods_addr;
+
+	for (i = 0; i < mbi->mods_count; i++)
+	{
+		ret = bmodule_load(m[i].mod_start, m[i].mod_end - m[i].mod_start);
+		if (!ret) {
+			printk("Module %s loaded successfully\n", 
+				(const char *) m[i].string);
+			count++;
+		}
+		else
+			printk("Failed to load module %s!\n",
+				(const char *) m[i].string);
+	}
 
 	return 0;
 }

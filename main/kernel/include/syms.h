@@ -1,4 +1,4 @@
-/* $Id: syms.h,v 1.2 2006/10/09 22:00:45 rmp91 Exp $ */
+/* $Id: syms.h,v 1.3 2006/10/10 21:59:30 rmp91 Exp $ */
 
 /*
  * syms.h
@@ -31,6 +31,10 @@ struct symbol {
 };
 
 #define BM_SYMTABLE_MAGIC	0x534d5953	/* ASCII "SYMS" */
+
+/* Kernel start/end delimiters */
+#define START_SYMBOL	"stext"
+#define END_SYMBOL	"ebss"
 
 #ifdef KERNEL
 

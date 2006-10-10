@@ -27,9 +27,6 @@ SECTIONS {
 	
     /* Start address of barbux */
     . = 0x100000;
-    virtual_start = . ;
-    begin_of_barbux = . ;
-    text_begin = . ;
     stext = . ;
 	/* Actual code */
     .text : {
@@ -73,29 +70,28 @@ SECTIONS {
         *(.driver.fs);
         fs_drivers_end = . ;
     }
-    text_end = . ;
+    etext = . ;
 
-	/* Barbux data segment */
-    data_begin = . ;
+    /* Barbux data segment */
+    sdata = . ;
     .data : {
         *(.data)
         *(.data.*)
     }
-    data_end = . ;
+    edata = . ;
     
 	/* Barbux Bss */
 	. = ALIGN(16);
-    bss_begin = . ;
+    sbss = . ;
     .bss : {
         *(.bss)
         *(.bss.*)
     }
     . = ALIGN(16);
-    bss_end = .;
-	bss_size = bss_end - bss_begin;
-    
+    ebss = .;
 	
-	/* Various barbux stacks */
+	/* Various barbux stacks (hacked by rmp, need space for modules) */
+	. = 0x180000;
 	stack_begin = . ;
 	stack_end = stack_begin + 0x2000;
 	. = stack_end;
@@ -106,8 +102,6 @@ SECTIONS {
 	piletss_end = piletss + 0x1000;
 	. = piletss ;
     
-    end_of_barbux = . ;
-
 	/* Offset of dynamic ram, after the second meg for the moment */
 	. = 0x200000;
 	dynam_ram_offset_addr = .;

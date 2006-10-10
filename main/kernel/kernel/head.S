@@ -1,4 +1,4 @@
-/* $Id: head.S,v 1.8 2006/10/08 22:22:50 rmp91 Exp $ */
+/* $Id: head.S,v 1.9 2006/10/10 21:59:30 rmp91 Exp $ */
 
 #define ASM 1
 #include <multiboot.h>
@@ -69,7 +69,7 @@ newcs:
 
     mov $stack_end,%eax   # Mise en place de la pile kernel
     mov %eax,%esp    #
-    mov %eax,%ebp    #
+    xorl %ebp,%ebp   # End of frames (for backtraces)
 
     call init_bss    # initialize the bss
 

@@ -1,4 +1,4 @@
-/* $Id: mk_bsyms.c,v 1.1 2006/10/09 22:00:45 rmp91 Exp $ */
+/* $Id: mk_bsyms.c,v 1.2 2006/10/10 21:59:30 rmp91 Exp $ */
 
 /*
  * mk_bsyms.c
@@ -133,7 +133,8 @@ static size_t parse_line(struct list_head *l, char *s)
 
 	/* Calculate symbol entry size and pad if needed */
 	sz += sizeof(void *) + 1;
-	sz += sizeof(void *) - (sz % sizeof(void *));
+	if (sz % sizeof(void *))
+		sz += sizeof(void *) - (sz % sizeof(void *));
 
 	return sz;
 
