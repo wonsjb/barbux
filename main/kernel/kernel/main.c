@@ -1,7 +1,4 @@
-/* $Id: main.c,v 1.14 2006/10/09 19:24:14 rmp91 Exp $ */
-
-#define BARBUX_BANNER "\033\006Barbux\033\007 version \033\0051.0.0\033\007 en cours de chargement...\n"
-
+/* $Id: main.c,v 1.15 2006/10/14 16:01:58 rmp91 Exp $ */
 
 #include <string.h>
 #ifndef BVM
@@ -23,6 +20,7 @@
 #include <stat.h>
 #include <panic.h>
 #include <module.h>
+#include <version.h>
 
 #define CHECK_FLAG(flags,bit) ((flags) & (1 << (bit)))
 
@@ -31,6 +29,7 @@ char command_line[256];
 void init_start();
 void kernel_idle();
 static void mb_parse_cmdline(struct multiboot_info *);
+static void print_banner(void);
 
 /* cpu0 struct is needed before malloc() is ready */
 static struct cpu cpu0;
@@ -60,7 +59,7 @@ int kernelc(unsigned long magic, multiboot_info_t * mbi)
     init_video();
     clear();
     init_console();
-    printk(BARBUX_BANNER);
+    print_banner();
 
     printk("Kernel command line: %s\n", command_line);
 
@@ -185,6 +184,20 @@ void init_start()
 
     process_exit();
 }
+
+/*
+ * print_banner()
+ *
+ * Print the Barbux banner
+ */
+
+static void print_banner(void)
+{
+	printk("\033\006Barbux\033\007 version \033\005%d.%d.%d\033\007\n", BARBUX_MAJOR_VERSION,
+		BARBUX_MINOR_VERSION, BARBUX_PATCH_VERSION);
+	printk("Copyright (c) 2003-2006 The Barbux Team\n\n");
+}
+
 
 /*
  * mb_parse_commandline()

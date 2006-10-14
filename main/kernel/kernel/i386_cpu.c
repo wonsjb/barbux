@@ -1,4 +1,4 @@
-/* $Id: i386_cpu.c,v 1.2 2006/09/25 14:16:03 rmp91 Exp $ */
+/* $Id: i386_cpu.c,v 1.3 2006/10/14 16:01:58 rmp91 Exp $ */
 
 /*
  * i386_cpu.c
@@ -293,7 +293,6 @@ void cpu_print (struct cpu *cpu)
 
 		printk ("cpu%d: Family %d, Model %d, Stepping %d\n", cpu->id, 
 			cpu->infos.family, cpu->infos.model, cpu->infos.stepping);
-		printk ("cpu%d: Ext cpuid support: %d\n", cpu->id, cpu->infos.max_ext_cpuid);
 
 		feat_table = features;
 		printk ("cpu%d: Features: ", cpu->id);

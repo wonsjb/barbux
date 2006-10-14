@@ -1,4 +1,4 @@
-/* $Id: module.c,v 1.4 2006/10/10 21:59:30 rmp91 Exp $ */
+/* $Id: module.c,v 1.5 2006/10/14 16:01:58 rmp91 Exp $ */
 
 /*
  * module.c
@@ -216,11 +216,8 @@ int mb_load_modules(struct multiboot_info *mbi)
 	for (i = 0; i < mbi->mods_count; i++)
 	{
 		ret = bmodule_load(m[i].mod_start, m[i].mod_end - m[i].mod_start);
-		if (!ret) {
-			printk("Module %s loaded successfully\n", 
-				(const char *) m[i].string);
+		if (!ret) 
 			count++;
-		}
 		else
 			printk("Failed to load module %s!\n",
 				(const char *) m[i].string);
