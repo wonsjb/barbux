@@ -1,4 +1,4 @@
-/* $Id: mk_bsyms.c,v 1.2 2006/10/10 21:59:30 rmp91 Exp $ */
+/* $Id: mk_bsyms.c,v 1.3 2006/10/17 19:56:22 rmp91 Exp $ */
 
 /*
  * mk_bsyms.c
@@ -8,6 +8,8 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
 #include <unistd.h>
 #include <fcntl.h>
 
@@ -109,7 +111,7 @@ static size_t parse_line(struct list_head *l, char *s)
 		fprintf(stderr, "parse_line(): invalid 1st separator '%c'\n", c);
 		goto error;
 	}
-	if (!isalpha(*s) && *s != '?') {
+	if (!isalpha((int) *s) && *s != '?') {
 		fprintf(stderr, "parse_line(): invalid type '%c'\n", *s);
 		goto error;
 	}
@@ -165,7 +167,7 @@ static void write_symtable(int fd, struct list_head *l, size_t sz)
 	{
 		s = (struct symbol *) e;
 
-		pad = write(fd, &s->addr, sizeof(vaddr_t));
+		pad = write(fd, &s->addr, sizeof(void *));
 		pad += write(fd, &s->type, 1);
 		pad += write(fd, s->name, strlen(s->name) + 1);
 		while (pad % sizeof(void *)) {
