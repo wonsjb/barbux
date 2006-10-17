@@ -1,4 +1,4 @@
-/* $Id: module.h,v 1.3 2006/10/09 22:00:45 rmp91 Exp $ */
+/* $Id: module.h,v 1.4 2006/10/17 19:47:34 rmp91 Exp $ */
 
 /*
  * module.h
@@ -11,6 +11,8 @@
 
 #ifdef KERNEL
 #include <btypes.h>
+#else
+#include <stdint.h>
 #endif
 
 

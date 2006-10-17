@@ -1,4 +1,4 @@
-/* $Id: syscall.c,v 1.9 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: syscall.c,v 1.10 2006/10/17 19:47:34 rmp91 Exp $ */
 
 #include <process.h>
 #include <erreur.h>
@@ -21,7 +21,7 @@
 #define SYSTEM 3
 
 static char buffer_name[256];
-#define STRACE
+#undef STRACE
 
 #ifdef STRACE
 #define SYSENTRY printk("Entry in %s\n",__FUNCTION__);
@@ -427,7 +427,9 @@ void * do_page_alloc(void * dest)
     }
 #endif
 
+#ifdef STRACE
     printk("do_page_alloc(0x%x) returned : 0x%x\n",dest,addr);
+#endif
     SYSEND;
     reschedule = 0;
 

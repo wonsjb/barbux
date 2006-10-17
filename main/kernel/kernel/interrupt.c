@@ -1,4 +1,4 @@
-/* $Id: interrupt.c,v 1.11 2006/10/10 21:59:30 rmp91 Exp $ */
+/* $Id: interrupt.c,v 1.12 2006/10/17 19:47:34 rmp91 Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -12,6 +12,8 @@
 #include <panic.h>
 #include <pic.h>
 #include <bkdb.h>
+
+#undef INTERRUPT_DEBUG
 
 #define _set_gate(gate_addr,type,dpl,addr) \
     __asm__ __volatile__ ("movw %%dx,%%ax\n\t" \
@@ -435,7 +437,9 @@ void register_soft_interrupt(unsigned int number, void (*callback)(void * addr,u
 {
     add_idt(number,soft_entries[number]);
     c_soft_entries[number]=callback;
+#ifdef INTERRUPT_DEBUG
     printk("Soft interrupt handlder %d at 0x%x (0x%x)\n",number, soft_entries[number], callback);
+#endif
 }
 
 void register_hard_interrupt(unsigned int number, void (*callback)(unsigned int interrupt, struct process_context * context))
@@ -444,7 +448,9 @@ void register_hard_interrupt(unsigned int number, void (*callback)(unsigned int 
     int pic_base = pic_get_base();
     add_idt(pic_base + number,hard_entries[number]);
     c_hard_entries[number]=callback;
+#ifdef INTERRUPT_DEBUG
     printk("Hard interrupt handlder %d at 0x%x (0x%x)\n",number, soft_entries[number], callback);
+#endif
 }
 
 void irq_soft_dispatcher(unsigned int number, void * addr,unsigned long code,struct process_context context)
@@ -461,7 +467,9 @@ void irq_soft_dispatcher(unsigned int number, void * addr,unsigned long code,str
 
 void irq_hard_dispatcher(unsigned int number, struct process_context context)
 {
+#ifdef INTERRUPT_DEBUG
     printk_r("interrupt %d detected\n",number);
+#endif
     if (c_hard_entries[number] == NULL)
     {
         printk("spurious hard interrupt...\n");
