@@ -1,4 +1,4 @@
-/* $Id: syscall.c,v 1.10 2006/10/17 19:47:34 rmp91 Exp $ */
+/* $Id: syscall.c,v 1.11 2006/10/20 16:50:18 barbux Exp $ */
 
 #include <process.h>
 #include <erreur.h>
@@ -17,6 +17,7 @@
 #include <clavier.h>
 #include <paging.h>
 #include <kalloc.h>
+#include <stat.h>
 
 #define SYSTEM 3
 
@@ -112,24 +113,51 @@ int do_console_destroy(int console)
 
 int do_exec(const char * file,int console,int block)
 {
-    int i;
-
     strncpy(buffer_name,file,250);
     get_system_cr3();
     SYSENTRY;
 
-    //    printk("exec ...");
-    i = vfs_exec(buffer_name , console , block);
+    struct fichier aFile;
+    aFile.owner = current;
+    int res = vfs_open(&aFile,buffer_name,O_RDONLY);
+    if(res!=0) goto error_return;
 
+    struct stat aStat;
+    res = aFile.fstat(&aStat,&aFile);
+    if(res!=0) goto error_close;
 
-    if(block && i>0)
+    ssize_t size = aStat.st_size;
+    if(size<0) goto error_close;
+    printk("size of file %s : %d\n", buffer_name, size);
+
+    // Alocation of the memory for the process
+    char * buf = kalloc(size);
+    if(!buf) goto error_close;
+
+    res = aFile.read(buf, size ,&aFile);
+    while(1);
+    if(res!=size) goto error_free;
+
+    int pid = user_process(buf,size,0);
+
+    // do some clean up...
+    aFile.close(&aFile);
+    kfree(buf);
+
+    if(block && pid>0)
     {
         go_to_sleep(0);
     }
-    //printk("...end\n");
     get_user_cr3();
-    return i;
+    return pid;
 
+error_free:
+    kfree(buf);
+error_close:
+    aFile.close(&aFile);
+error_return:
+    get_user_cr3();
+    return -1;
 
 }
 

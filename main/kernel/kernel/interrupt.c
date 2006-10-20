@@ -1,4 +1,4 @@
-/* $Id: interrupt.c,v 1.12 2006/10/17 19:47:34 rmp91 Exp $ */
+/* $Id: interrupt.c,v 1.13 2006/10/20 16:50:18 barbux Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -407,10 +407,13 @@ void init_interrupt()
     printk("Initialisation des interruptions\n");
 
     int i;
+    int pic_base = pic_get_base();
     for(i=0; i<32; ++i)
     {
         c_soft_entries[i]=NULL;
         c_hard_entries[i]=NULL;
+        add_idt(i,soft_entries[i]);
+        add_idt(pic_base + i,hard_entries[i]);
     }
     register_soft_interrupt(0,do_divide_zero);
     register_soft_interrupt(1,do_debug_exception);
@@ -435,7 +438,6 @@ void init_interrupt()
 
 void register_soft_interrupt(unsigned int number, void (*callback)(void * addr,unsigned long code,struct process_context * context))
 {
-    add_idt(number,soft_entries[number]);
     c_soft_entries[number]=callback;
 #ifdef INTERRUPT_DEBUG
     printk("Soft interrupt handlder %d at 0x%x (0x%x)\n",number, soft_entries[number], callback);
@@ -445,8 +447,6 @@ void register_soft_interrupt(unsigned int number, void (*callback)(void * addr,u
 void register_hard_interrupt(unsigned int number, void (*callback)(unsigned int interrupt, struct process_context * context))
 {
     pic_setup_interrupt(number);
-    int pic_base = pic_get_base();
-    add_idt(pic_base + number,hard_entries[number]);
     c_hard_entries[number]=callback;
 #ifdef INTERRUPT_DEBUG
     printk("Hard interrupt handlder %d at 0x%x (0x%x)\n",number, soft_entries[number], callback);
@@ -455,6 +455,9 @@ void register_hard_interrupt(unsigned int number, void (*callback)(unsigned int 
 
 void irq_soft_dispatcher(unsigned int number, void * addr,unsigned long code,struct process_context context)
 {
+#ifdef INTERRUPT_DEBUG
+    printk_r("soft interrupt %d detected\n",number);
+#endif
     if (c_soft_entries[number] == NULL)
     {
         printk("spurious soft interrupt...\n");
@@ -468,11 +471,11 @@ void irq_soft_dispatcher(unsigned int number, void * addr,unsigned long code,str
 void irq_hard_dispatcher(unsigned int number, struct process_context context)
 {
 #ifdef INTERRUPT_DEBUG
-    printk_r("interrupt %d detected\n",number);
+    printk_r("hard interrupt %d detected\n",number);
 #endif
     if (c_hard_entries[number] == NULL)
     {
-        printk("spurious hard interrupt...\n");
+     //   printk("spurious hard interrupt...\n");
     }
     else
     {

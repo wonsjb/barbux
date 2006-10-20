@@ -60,7 +60,7 @@ void * malloc(size_t size)
                 int Res = page_alloc(i);
                 if((Res < 0x1000)&&(Res != 2))
                 {
-                    printf("Here 1 : page_alloc = %d\n",Res);
+                    printf("malloc() failure: page_alloc() returned %d\n",Res);
                     // Erreur, on sort
                     return NULL;
                 }
@@ -91,7 +91,7 @@ void * malloc(size_t size)
                     if((Res < 0x1000)&&(Res != 2))
                     {
                         // Erreur, on sort
-                        printf("Here 2 : page_alloc = %d\n",Res);
+                        printf("malloc() failure: page_alloc() returned %d\n",Res);
                         return NULL;
                     }
                 }

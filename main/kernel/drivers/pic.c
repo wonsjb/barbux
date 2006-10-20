@@ -46,10 +46,9 @@ void pic_init()
     pic_delay();
     outb(MODE_8086,BASE_8259A_2 + CONFIG_PORT_OFFSET); // 8086 mode for both
     pic_delay();
-    outb(MASK_ALL_INTER,BASE_8259A_2 + CONFIG_PORT_OFFSET); // Stop all interrupts
-    pic_delay();
     outb(MASK_ALL_INTER,BASE_8259A_1 + CONFIG_PORT_OFFSET); // Stop all interrupts
     pic_delay();
+    outb(MASK_ALL_INTER,BASE_8259A_2 + CONFIG_PORT_OFFSET); // Stop all interrupts
 
 }
 
@@ -74,6 +73,7 @@ void pic_setup_interrupt(unsigned int number)
     }
 
     unsigned char current_mask = inb_p(pic_adress);
+    pic_delay();
     outb(current_mask & (~local_mask),pic_adress);
 }
 
