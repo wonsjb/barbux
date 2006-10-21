@@ -1,4 +1,4 @@
-/* $Id: floppy.c,v 1.7 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: floppy.c,v 1.8 2006/10/21 13:18:15 rmp91 Exp $ */
 
 #include <floppy.h>
 #include <io.h>
@@ -64,7 +64,7 @@ static int init_floppy(struct block_driver* driver)
     tbaddr = alloc_dma_buffer(512);
     mutex_init(&(device1.mutex),UNLOCKED);
 
-    register_hard_interrupt(6,floppy_interrupt);
+    register_irq(6,floppy_interrupt);
     printk("Floppy irq handler installed\n");
 
     reset(&device1);

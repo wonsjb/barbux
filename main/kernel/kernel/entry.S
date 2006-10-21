@@ -1,4 +1,4 @@
-/* $Id: entry.S,v 1.9 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: entry.S,v 1.10 2006/10/21 13:18:15 rmp91 Exp $ */
 
 /* Fichier d entree dans le kernel
  * C est par ici que le system repasse en mode systeme
@@ -79,17 +79,15 @@ print:
     movw %ax, %gs ;\
     popl %eax
 
-#define ENTRY_PRELUDE_HARD(number) \
-.globl hard_entry_##number ;\
-hard_entry_##number : \
+/* Software Interrupts (traps) */
+
+#define ENTRY_PRELUDE_SOFT(name) \
+.globl name ;\
+.globl do_##name ;\
+name: \
     cli;
 
-#define ENTRY_PRELUDE_SOFT(number) \
-.globl soft_entry_##number ;\
-soft_entry_##number: \
-    cli;
-
-#define ENTRY_FAULT(number) \
+#define ENTRY_FAULT(name) \
     movl %eax,saveax;\
     movl (%esp),%eax;\
     movl %eax,savebx;\
@@ -117,28 +115,33 @@ soft_entry_##number: \
     PUSHALL2;\
     pushl savebx;\
     pushl savecr2;\
-    pushl $##number; \
-    call irq_soft_dispatcher;\
-    popl %eax;\
+    call do_##name;\
     popl %eax;\
     popl %eax;\
     jmp switch_task_4;
 
-#define ENTRY_FAULT_ERROR(number) \
-    ENTRY_PRELUDE_SOFT(number) \
-    ENTRY_FAULT(number)
+#define ENTRY_FAULT_ERROR(name) \
+    ENTRY_PRELUDE_SOFT(name) \
+    ENTRY_FAULT(name)
 
-#define ENTRY_FAULT_ZERO(number) \
-    ENTRY_PRELUDE_SOFT(number) \
+#define ENTRY_FAULT_ZERO(name) \
+    ENTRY_PRELUDE_SOFT(name) \
     pushl $0; \
-    ENTRY_FAULT(number)
+    ENTRY_FAULT(name)
+
+/* Hardware interrupts (IRQ) */
+
+#define ENTRY_PRELUDE_HARD(number) \
+.globl irq_entry_##number ;\
+irq_entry_##number : \
+    cli;
 
 #define ENTRY_HARD(number) \
     ENTRY_PRELUDE_HARD(number) \
     PUSHALL2;\
     KERSEG;\
     pushl $##number; \
-    call irq_hard_dispatcher ;\
+    call irq_dispatcher ;\
     popl %eax;\
     POPALL;\
     iret;
@@ -398,38 +401,22 @@ system_call:
     movl $-10,%eax
     jmp 2b
 
-ENTRY_FAULT_ZERO(0); // divide error
-ENTRY_FAULT_ZERO(1); // debug -- not used
-ENTRY_FAULT_ZERO(2); // NMI
-ENTRY_FAULT_ZERO(3); // breakpoint
-ENTRY_FAULT_ZERO(4); // overflow
-ENTRY_FAULT_ZERO(5); // bound range exceeded
-ENTRY_FAULT_ZERO(6); // invalid opcode
-ENTRY_FAULT_ZERO(7); // device not available
-ENTRY_FAULT_ERROR(8); // double fault
-ENTRY_FAULT_ZERO(9); // coprocessor segment overrun -- deprecated
-ENTRY_FAULT_ERROR(10); // invalid TSS
-ENTRY_FAULT_ERROR(11); // segment not present
-ENTRY_FAULT_ERROR(12); // stack fault
-ENTRY_FAULT_ERROR(13); // general protection error
-ENTRY_FAULT_ERROR(14); // page fault
-ENTRY_FAULT_ZERO(15); // unused
-ENTRY_FAULT_ZERO(16); // x86 FPU floating point error
-ENTRY_FAULT_ERROR(17); // alignment check
-ENTRY_FAULT_ZERO(18); // machine ckeck
-ENTRY_FAULT_ZERO(19); // SIMD floating point exception
-ENTRY_FAULT_ZERO(20); // unused
-ENTRY_FAULT_ZERO(21); // unused
-ENTRY_FAULT_ZERO(22); // unused
-ENTRY_FAULT_ZERO(23); // unused
-ENTRY_FAULT_ZERO(24); // unused
-ENTRY_FAULT_ZERO(25); // unused
-ENTRY_FAULT_ZERO(26); // unused
-ENTRY_FAULT_ZERO(27); // unused
-ENTRY_FAULT_ZERO(28); // unused
-ENTRY_FAULT_ZERO(29); // unused
-ENTRY_FAULT_ZERO(30); // unused
-ENTRY_FAULT_ZERO(31); // unused
+ENTRY_FAULT_ZERO(divide_zero);
+ENTRY_FAULT_ZERO(debug_exception);
+ENTRY_FAULT_ZERO(NMI_interrupt);
+ENTRY_FAULT_ZERO(breakpoint_exception);
+ENTRY_FAULT_ZERO(overflow_exception);
+ENTRY_FAULT_ZERO(range_exceeded);
+ENTRY_FAULT_ZERO(invalid_opcode);
+ENTRY_FAULT_ZERO(device_not_available);
+ENTRY_FAULT_ERROR(double_fault);
+ENTRY_FAULT_ZERO(segment_overrun);
+ENTRY_FAULT_ERROR(invalid_TSS);
+ENTRY_FAULT_ERROR(segment_not_present);
+ENTRY_FAULT_ERROR(stack_fault);
+ENTRY_FAULT_ERROR(general_protection);
+ENTRY_FAULT_ERROR(page_fault);
+ENTRY_FAULT_ZERO(floating_point_error);
 
 system_calls:
 

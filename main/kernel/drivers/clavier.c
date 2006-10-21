@@ -1,4 +1,4 @@
-/* $Id: clavier.c,v 1.3 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: clavier.c,v 1.4 2006/10/21 13:18:15 rmp91 Exp $ */
 
 #include<io.h>
 #include<process.h>
@@ -44,7 +44,7 @@ static char altg[128]=
 void init_clavier()
 {
     __debug = 0;
-    register_hard_interrupt(1,do_clavier);
+    register_irq(1,do_clavier);
     ctrl = 0;
     alt = 0;
     shift = 0;

@@ -1,4 +1,4 @@
-/* $Id: ne2k.c,v 1.4 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: ne2k.c,v 1.5 2006/10/21 13:18:15 rmp91 Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -241,7 +241,7 @@ void init_ne2k(struct eth_dev * dev)
     // mise en place des interruptions
     dev_irq=dev;
 
-    register_hard_interrupt(irq,network_interrupt);
+    register_irq(irq,network_interrupt);
 
     outb(1,ioaddr + EN0_IMR);
 

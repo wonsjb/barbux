@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.15 2006/10/14 16:01:58 rmp91 Exp $ */
+/* $Id: main.c,v 1.16 2006/10/21 13:18:15 rmp91 Exp $ */
 
 #include <string.h>
 #ifndef BVM
@@ -21,6 +21,8 @@
 #include <panic.h>
 #include <module.h>
 #include <version.h>
+#include <traps.h>
+#include <idt.h>
 
 #define CHECK_FLAG(flags,bit) ((flags) & (1 << (bit)))
 
@@ -33,10 +35,13 @@ static void print_banner(void);
 
 /* cpu0 struct is needed before malloc() is ready */
 static struct cpu cpu0;
+idt_entry_t *idt;
+extern idt_entry_t idtstore;
 
 int kernelc(unsigned long magic, multiboot_info_t * mbi)
 {
     current = NULL;
+    idt = (idt_entry_t *) &idtstore;
 
     /* First, get bootstrap cpu online */
     memset (&cpu0, 0, sizeof(struct cpu));
@@ -72,6 +77,7 @@ int kernelc(unsigned long magic, multiboot_info_t * mbi)
     for(;;);
 #endif
 
+    traps_init();
     init_interrupt();
     init_scheduling();
 
