@@ -1,4 +1,4 @@
-/* $Id: io.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: io.h,v 1.3 2006/10/21 14:33:34 rmp91 Exp $ */
 
 
 #ifndef IO_H
@@ -55,17 +55,6 @@ __INS(l)
 __OUTS(b)
 __OUTS(w)
 __OUTS(l)
-
-
-void init_interrupt();
-
-// Head.S
-void pge(void);
-void invalid_opcode(void);
-void system_call(void);
-void add_idt(int , void(*)(void));
-void add_idt_user(int , void(*)(void));
-
 
 #define cli() __asm__("cli")
 #define sti() __asm__("sti")

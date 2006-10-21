@@ -1,4 +1,4 @@
-/* $Id: module.h,v 1.4 2006/10/17 19:47:34 rmp91 Exp $ */
+/* $Id: module.h,v 1.5 2006/10/21 14:33:34 rmp91 Exp $ */
 
 /*
  * module.h
@@ -68,6 +68,7 @@ struct bmodule {
 };
 
 void bmodules_init(void);		/* Init the module subsystem */
+void bmodules_startup(void);		/* Load and start the kernel modules, if any */
 int bmodule_load(paddr_t, size_t);	/* Probe and load a module given pa and size */
 
 /* Multiboot specific funtions */

@@ -1,4 +1,4 @@
-/* $Id: traps.h,v 1.1 2006/10/21 13:18:15 rmp91 Exp $ */
+/* $Id: traps.h,v 1.2 2006/10/21 14:33:34 rmp91 Exp $ */
 
 /*
  * traps.h
@@ -37,6 +37,7 @@ void name(void);                                                \
 void do_##name(void *,unsigned long, struct process_context *);
 
 void traps_init(void);
+void system_call(void);
 
 #endif /* __ASSEMBLY__ */
 

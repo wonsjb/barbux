@@ -1,4 +1,4 @@
-/* $Id: cpu.h,v 1.1 2006/09/25 14:05:52 rmp91 Exp $ */
+/* $Id: cpu.h,v 1.2 2006/10/21 14:33:34 rmp91 Exp $ */
 
 /*
  * cpu.h
@@ -45,6 +45,7 @@ void cpu0_init(struct cpu *);		/* init the bootstrap CPU */
 void cpun_init(struct cpu *);		/* init a secondary CPU */
 void cpu_identify(struct cpu *);	/* identify the running CPU */
 void cpu_print(struct cpu *);		/* print CPU infos */
+void cpus_print(void);			/* print CPUs infos */
 
 #endif	/* _CPU_H_ */
 

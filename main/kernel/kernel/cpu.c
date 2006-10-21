@@ -1,4 +1,4 @@
-/* $Id: cpu.c,v 1.1 2006/09/25 14:05:52 rmp91 Exp $ */
+/* $Id: cpu.c,v 1.2 2006/10/21 14:33:35 rmp91 Exp $ */
 
 /*
  * cpu.c
@@ -28,3 +28,17 @@ int cpu_add (struct cpu *cpu)
 	return cpu_count;
 }
 
+
+/*
+ * cpus_print()
+ *
+ * Print all CPUs infos on the console
+ */
+
+void cpus_print (void)
+{
+	int i;
+
+	for (i = 0; i < cpu_count; i++)
+		cpu_print(cpu_table[i]);
+}

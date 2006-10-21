@@ -1,8 +1,8 @@
-# $Id: kern.vars.mk,v 1.7 2006/10/08 22:22:51 rmp91 Exp $
+# $Id: kern.vars.mk,v 1.8 2006/10/21 14:33:35 rmp91 Exp $
 
 include ${TOPDIR}/../mk/vars.mk
 
-CFLAGS+=-Werror
+CFLAGS+=-Werror -ffreestanding
 AS_FLAGS+=-Werror
 CPP_FLAGS+=-DKERNEL -DDIAGNOSTIC
 ifeq ($(BVM),yes)

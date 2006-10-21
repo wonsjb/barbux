@@ -1,4 +1,4 @@
-/* $Id: head.S,v 1.11 2006/10/21 13:52:45 rmp91 Exp $ */
+/* $Id: head.S,v 1.12 2006/10/21 14:33:35 rmp91 Exp $ */
 
 #define ASM 1
 #include <multiboot.h>
@@ -27,7 +27,8 @@ _start:
     movl %ebx, multiboot_ebx
 
 #ifdef BVM
-    call kernelc
+    call setup_i386
+    call main
     call panic
 
     # just to evade errors...
@@ -90,8 +91,10 @@ newcs:
     pushl %eax
     movl (multiboot_eax),%eax
     pushl %eax
-    call kernelc        # appel du kernel propement dit
-    call kernel_panic    # si on quitte le kernel on cause une Kernel Panic
+    call setup_i386	# Run arch-dependent setup
+    addl $8, %esp
+    call main		# Call main kernel function
+    call kernel_panic   # si on quitte le kernel on cause une Kernel Panic
 
 fin:            # boucle infinie si on sort du kernel panic
     jmp fin        #
