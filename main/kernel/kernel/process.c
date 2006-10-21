@@ -1,4 +1,4 @@
-/* $Id: process.c,v 1.8 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: process.c,v 1.9 2006/10/21 12:05:13 rmp91 Exp $ */
 
 #include <io.h>
 #include <process.h>
@@ -12,6 +12,7 @@
 #include <memzone.h>
 #include <panic.h>
 #include <pic.h>
+#include <idt.h>
 
 #define LATCH (1193180/HZ)
 
@@ -620,8 +621,8 @@ void init_scheduling()
     init_timer();
 
 
-    add_idt(0x20,&switch_task);
-    add_idt(0x68,&switch_task_2);
+    set_intr_gate(0x20,&switch_task);
+    set_intr_gate(0x68,&switch_task_2);
     pic_setup_interrupt(0);
     //   __asm__("sti");
 }
