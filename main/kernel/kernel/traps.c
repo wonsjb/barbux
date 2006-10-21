@@ -1,4 +1,4 @@
-/* $Id: traps.c,v 1.1 2006/10/21 13:18:15 rmp91 Exp $ */
+/* $Id: traps.c,v 1.2 2006/10/21 13:52:45 rmp91 Exp $ */
 
 /*
  * traps.c
@@ -96,37 +96,6 @@ void early_trap(struct trap_frame *tf)
 	/* Show stack */
 	print_call_trace((void *) tf->ebp, printfn);
 }
-
-/*
- * early_int()
- *
- * Handle an early IRQ (ie: print debug info and freeze)
- */
-
-void early_int(struct trap_frame *tf)
-{
-	int (*printfn)(const char *, ...);
-
-	if (console_initialized)
-		printfn = printk;
-	else
-		printfn = early_printk;
-
-	/* Show faulting address and registers */
-	printfn("Fatal early IRQ %d at 0x%x:0x%x, code 0x%x\n"
-		"eax 0x%x ebx 0x%x ecx 0x%x edx 0x%x\n"
-		"esi 0x%x edi 0x%x ebp 0x%x\n"
-		"ds %x es %x es %x fs %x\n",
-		tf->vector,
-		tf->cs, tf->eip, tf->code,
-		tf->eax, tf->ebx, tf->ecx, tf->edx,
-		tf->esi, tf->edi, tf->ebp,
-		tf->ds, tf->es, tf->fs, tf->gs);
-
-	/* Show stack */
-	print_call_trace((void *) tf->ebp, printfn);
-}
-
 
 /*
  * Traps handlers

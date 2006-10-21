@@ -1,4 +1,4 @@
-/* $Id: head.S,v 1.10 2006/10/21 13:18:15 rmp91 Exp $ */
+/* $Id: head.S,v 1.11 2006/10/21 13:52:45 rmp91 Exp $ */
 
 #define ASM 1
 #include <multiboot.h>
@@ -6,7 +6,7 @@
 #include <idt.h>
 
 .text
-.globl _start,idtstore,gdt_barbux_real,early_int,early_trap
+.globl _start,idtstore,gdt_barbux_real,early_trap
 
 #ifndef BVM
 /* Align 32 bits boundary. */
@@ -208,12 +208,6 @@ early_idt_setup:
     /* Setup fault handlers 16-19 */
     movl $4, %ecx
     call early_idt_fill
-    /* Skip handlers 20-31 */
-    addl $96, %edi
-    /* Setup hw int handlers 32-47 */
-    movl $0x8e00, %ebx		# Int gate, present, 32 bits, DPL 0
-    movl $16, %ecx
-    call early_idt_fill
     ret
 
 
@@ -246,17 +240,7 @@ early_trap_entry:
 1:
     jmp  1b 
 
-.align 4
-early_int_entry:
-    SAVE_ALL
-    movl %esp,%eax
-    pushl %eax
-    call early_int
-1:
-    jmp  1b 
-    
-
-/* Macros for early faults/ints handlers  */
+/* Macros for early faults handlers  */
 #define EARLY_FAULT_CODE(vector)    \
 early_handler_##vector:        \
     pushl $vector;             \
@@ -267,13 +251,6 @@ early_handler_##vector:        \
     pushl $0;                  \
     pushl $vector;             \
     jmp early_trap_entry;
-
-#define EARLY_INT(vector)  \
-early_handler_##vector:        \
-    pushl $0;                  \
-    pushl $(vector - 32);      \
-    jmp early_int_entry;
-
 
 /* Incomplete descriptor entry, the missing bits will be added dynamically */
 #define EARLY_HANDLER_DESC(vector)  \
@@ -302,25 +279,10 @@ early_handler_##vector:        \
     EARLY_FAULT_NOCODE(18)
     EARLY_FAULT_NOCODE(19)
     /* Faults 20-31 are reserved on x86 */
-    EARLY_INT(32)
-    EARLY_INT(33)
-    EARLY_INT(34)
-    EARLY_INT(35)
-    EARLY_INT(36)
-    EARLY_INT(37)
-    EARLY_INT(38)
-    EARLY_INT(39) 
-    EARLY_INT(40)
-    EARLY_INT(41)
-    EARLY_INT(42)
-    EARLY_INT(43)
-    EARLY_INT(44)
-    EARLY_INT(45)
-    EARLY_INT(46)
-    EARLY_INT(47)
 
-
-// The interrupt descriptor table has room for 256 idt's
+/*
+ * IDT and IDT descriptor
+ */
 
 .align 4
 .word 0
@@ -355,24 +317,9 @@ idtstore:
     /* Faults 20-31 are reserved on x86 */
     .fill 12,8,0
     /* Vectors 32-47: PC hw ints */
-    EARLY_HANDLER_DESC(32)
-    EARLY_HANDLER_DESC(33)
-    EARLY_HANDLER_DESC(34)
-    EARLY_HANDLER_DESC(35)
-    EARLY_HANDLER_DESC(36)
-    EARLY_HANDLER_DESC(37)
-    EARLY_HANDLER_DESC(38)
-    EARLY_HANDLER_DESC(39) 
-    EARLY_HANDLER_DESC(40)
-    EARLY_HANDLER_DESC(41)
-    EARLY_HANDLER_DESC(42)
-    EARLY_HANDLER_DESC(43)
-    EARLY_HANDLER_DESC(44)
-    EARLY_HANDLER_DESC(45)
-    EARLY_HANDLER_DESC(46)
-    EARLY_HANDLER_DESC(47)
+    .fill 16,8,0
     /* Vectors 48-255: undefined */
-    .fill 208,8,0           # idt is uninitialized
+    .fill 208,8,0
     .align 4
     .word 0
 
