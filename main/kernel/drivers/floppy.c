@@ -1,4 +1,4 @@
-/* $Id: floppy.c,v 1.9 2006/10/24 19:16:43 rmp91 Exp $ */
+/* $Id: floppy.c,v 1.10 2006/10/24 21:43:00 barbux Exp $ */
 
 #include <floppy.h>
 #include <io.h>
@@ -42,8 +42,8 @@ static struct floppydev device1;
 static struct block_dev floppy_device_1;
 
 static int floppy_devfs_open_block(struct fichier * fich, int type, struct block_dev * device);
-static ssize_t floppy_read_block(struct block_dev*, void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size);
-static ssize_t floppy_write_block(struct block_dev*, const void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size);
+static ssize_t floppy_read_block(struct block_dev*, struct process * dest, void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size);
+static ssize_t floppy_write_block(struct block_dev*, struct process * from, const void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size);
 
 
 
@@ -404,7 +404,7 @@ ssize_t floppy_read(char * dest,ssize_t nb,struct fichier * fich)
 
     device = (struct block_dev *) fich->data;
 
-    ssize_t size = device->read(device,dest,0,fich->pos,nb);
+    ssize_t size = device->read(device,fich->owner,dest,0,fich->pos,nb);
 
     if(size<0)
     {
@@ -421,7 +421,7 @@ ssize_t floppy_write(const char * dest, ssize_t nb,struct fichier * fich)
 
     device = (struct block_dev *) fich->data;
 
-    ssize_t size = device->write(device,dest,0,fich->pos,nb);
+    ssize_t size = device->write(device,fich->owner,dest,0,fich->pos,nb);
 
     if(size<0)
     {
@@ -434,7 +434,7 @@ ssize_t floppy_write(const char * dest, ssize_t nb,struct fichier * fich)
 
 #define MIN(a,b) ((a<b)?a:b)
 
-static ssize_t floppy_access_block(struct block_dev* device, void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size, int read)
+static ssize_t floppy_access_block(struct block_dev* device, struct process * p, void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size, int read)
 {
     off_t a_block_offset;
     off_t a_byte_offset;
@@ -458,7 +458,7 @@ static ssize_t floppy_access_block(struct block_dev* device, void * buffer, off_
                     read,
                     a_byte_offset,
                     MIN((device->bloc_size - a_byte_offset),byte_size),
-                    current,
+                    p,
                     a_device);
         mutex_unlock(a_device->mutex);
         if (!res)
@@ -485,7 +485,7 @@ static ssize_t floppy_access_block(struct block_dev* device, void * buffer, off_
                     read,
                     0,
                     device->bloc_size,
-                    current,
+                    p,
                     a_device);
         mutex_unlock(a_device->mutex);
         if (!res)
@@ -505,7 +505,7 @@ static ssize_t floppy_access_block(struct block_dev* device, void * buffer, off_
                     read,
                     0,
                     a_last_byte_size,
-                    current,
+                    p,
                     a_device);
         mutex_unlock(a_device->mutex);
         if (!res)
@@ -518,14 +518,14 @@ static ssize_t floppy_access_block(struct block_dev* device, void * buffer, off_
 }
 
 
-static ssize_t floppy_read_block(struct block_dev* device, void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size)
+static ssize_t floppy_read_block(struct block_dev* device, struct process * dest, void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size)
 {
-    return floppy_access_block(device,buffer,block_offset,byte_offset,byte_size,1);
+    return floppy_access_block(device,dest,buffer,block_offset,byte_offset,byte_size,1);
 }
 
-static ssize_t floppy_write_block(struct block_dev* device, const void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size)
+static ssize_t floppy_write_block(struct block_dev* device, struct process * from, const void * buffer, off_t block_offset, off_t byte_offset, ssize_t byte_size)
 {
-    return floppy_access_block(device,(void*) buffer,block_offset,byte_offset,byte_size,0);
+    return floppy_access_block(device,from,(void*) buffer,block_offset,byte_offset,byte_size,0);
 }
 
 int floppy_close(struct fichier * fich)

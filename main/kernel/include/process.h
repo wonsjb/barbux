@@ -1,4 +1,4 @@
-/* $Id: process.h,v 1.7 2006/10/24 20:41:08 barbux Exp $ */
+/* $Id: process.h,v 1.8 2006/10/24 21:43:01 barbux Exp $ */
 
 
 #ifndef PROCESS_H
@@ -173,7 +173,7 @@ extern int pilesys[];
 extern struct tss tss_systeme[] ;
 extern struct process _init;
 extern struct process * current;
-extern struct process * init;
+extern struct process * proc0;
 extern volatile unsigned long jiffies;
 extern int scheduling;
 

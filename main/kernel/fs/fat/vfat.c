@@ -138,7 +138,7 @@ struct fat_file
 
 
 static int fat_open (struct fichier * fich,const char * name,int type,struct vfs_rep * vfs);
-static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, char *buf);
+static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, struct process * p, char *buf);
 static char * fat_find_dir (struct fat_file *data, const char *path);
 static ssize_t fat_read (char * dest,ssize_t nb,struct fichier * fich);
 static err_t fat_close (struct fichier * fich);
@@ -189,7 +189,7 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
     racine->label = fat_label;
 
     /* Read the BPB.  */
-    int res = dev->read(dev, &bpb, 0, 0, sizeof (bpb));
+    int res = dev->read(dev, current, &bpb, 0, 0, sizeof (bpb));
     if (res != sizeof (bpb))
     {
         goto fail;
@@ -320,7 +320,7 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
         goto fail;
     }
 
-    if (dev->read(dev,&first_fat,
+    if (dev->read(dev,current,&first_fat,
                   data->fat_sector,
                   0,
                   sizeof (first_fat)) != sizeof (first_fat))
@@ -365,7 +365,7 @@ fail:
 }
 
 
-static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, char *buf)
+static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, struct process * p, char *buf)
 {
     size_t size;
     uint32_t logical_cluster;
@@ -385,7 +385,7 @@ static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, c
             size = len;
         }
 
-        if (dev->read(dev,buf, data->root_sector, offset, size)!=size)
+        if (dev->read(dev,p,buf, data->root_sector, offset, size)!=size)
         {
             return -1;
         }
@@ -428,7 +428,7 @@ static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, c
             }
 
             /* Read the FAT.  */
-            int res = dev->read(dev,&next_cluster, data->fat_sector, fat_offset, (data->fat_size + 7) >> 3);
+            int res = dev->read(dev,p,&next_cluster, data->fat_sector, fat_offset, (data->fat_size + 7) >> 3);
             if (res!=((data->fat_size + 7) >> 3))
             {
                 return -1;
@@ -473,7 +473,7 @@ static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, c
         if (size > len)
             size = len;
 
-        int res = dev->read(dev,buf,sector, offset, size);
+        int res = dev->read(dev,p,buf,sector, offset, size);
 
         if (res < 0)
         {
@@ -551,7 +551,7 @@ static char * fat_find_dir (struct fat_file *data, const char *path)
         offset += sizeof (dir);
 
         /* Read a directory entry.  */
-        int res = fat_read_data (data, offset, sizeof (dir), (char *) &dir);
+        int res = fat_read_data (data, offset, sizeof (dir), current, (char *) &dir);
         if (res    != sizeof(dir) || dir.name[0] == 0)
         {
 
@@ -771,7 +771,7 @@ static ssize_t fat_read (char * dest,ssize_t nb,struct fichier * fich)
     {
         nb = fich->size;
     }
-    int res = fat_read_data ((struct fat_file*) fich->data, fich->pos, nb, dest);
+    int res = fat_read_data ((struct fat_file*) fich->data, fich->pos, nb, fich->owner, dest);
     return res;
 }
 
@@ -801,7 +801,7 @@ static err_t fat_label (char *label, struct vfs_rep * vfs)
         offset += sizeof (dir);
 
         /* Read a directory entry.  */
-        if ((fat_read_data (&aFile, offset, sizeof (dir), (char *) &dir) != sizeof (dir)) || dir.name[0] == 0)
+        if ((fat_read_data (&aFile, offset, sizeof (dir), current, (char *) &dir) != sizeof (dir)) || dir.name[0] == 0)
         {
             if (errno != ERR_NONE)
                 goto fail;
