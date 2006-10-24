@@ -1,4 +1,4 @@
-/* $Id: floppy.c,v 1.8 2006/10/21 13:18:15 rmp91 Exp $ */
+/* $Id: floppy.c,v 1.9 2006/10/24 19:16:43 rmp91 Exp $ */
 
 #include <floppy.h>
 #include <io.h>
@@ -12,6 +12,7 @@
 #include <block.h>
 #include <fichier.h>
 #include <interrupt.h>
+#include <pic.h>
 /* globals */
 //static IrqSave oldirq6;
 //static IrqSave oldint1c;
@@ -187,7 +188,7 @@ void floppy_interrupt(unsigned int interrupt, struct process_context * context)
     wake_up(device->to_wake);
     //   printk("wake up!!! %x\n",device->to_wake);
     /* EOI the PIC */
-    outb_p(0x20,0x20);
+    pic_ack_interrupt(interrupt);
 }
 
 

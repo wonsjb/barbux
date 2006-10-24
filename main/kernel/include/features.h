@@ -1,4 +1,4 @@
-/* $Id: features.h,v 1.1 2004/07/17 21:51:00 rmp91 Exp $
+/* $Id: features.h,v 1.2 2006/10/24 19:16:43 rmp91 Exp $
  *
  * IA-32 CPU Features enabling & disabling
  * Model Specific Registers (MSR) reading & writing
@@ -47,10 +47,13 @@ REG_FEATURE(cr4)
 #define CR4_FEAT_OSXMMEXCPT	10	/* Operating System Support for Unmasked SIMD Floating Point Exceptions */
 
 
-/* Be CPU support MSRs before using this functions */
+/* Be sure CPU support MSRs before using this functions */
 void msr_read (int addr, int *res);
 void msr_write (int addr, int *val);
 
+/* EFLAGS register access */
+unsigned long get_eflags(void);
+void set_eflags(unsigned long);
 
 #endif	/* _FEATURES_H_ */
 

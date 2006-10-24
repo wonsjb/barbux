@@ -1,4 +1,4 @@
-/* $Id: scheduler.c,v 1.1 2006/10/24 17:57:34 barbux Exp $ */
+/* $Id: scheduler.c,v 1.2 2006/10/24 19:16:43 rmp91 Exp $ */
 
 #include <io.h>
 #include <process.h>
@@ -13,6 +13,7 @@
 #include <panic.h>
 #include <pic.h>
 #include <idt.h>
+#include <interrupt.h>
 
 #define LATCH (1193180/HZ)
 
@@ -117,8 +118,7 @@ suite:
 
 fin:
 
-    outb_p(0x20,0x20);
-
+    pic_ack_interrupt(0);
 }
 
 void switch_task();
@@ -152,9 +152,10 @@ void init_scheduling()
     init_timer();
 
 
+    /* XXX: we do not use the new IRQ handling */
     set_intr_gate(0x20,&switch_task);
     set_intr_gate(0x68,&switch_task_2);
-    pic_setup_interrupt(0);
+    pic_enable_interrupt(0);
     //   __asm__("sti");
 }
 

@@ -1,12 +1,23 @@
+/* $Id: pic.c,v 1.3 2006/10/24 19:16:43 rmp91 Exp $ */
+
+/*
+ * pic.c
+ *
+ * i8259 Programmable Interrupt Controller driver
+ */
+ 
+
 #include <pic.h>
 #include <io.h>
 #include <panic.h>
+#include <interrupt.h>
 
 #define BASE_8259A_1 0x20
 #define BASE_8259A_2 0xA0
 #define CONFIG_PORT_OFFSET 1
 
-#define INIT_SEQUENCE 0x11
+#define PIC_INIT_SEQUENCE 0x11
+#define PIC_EOI_BASE 0x60
 
 #define PIC_MASTER 0x04
 #define PIC_SLAVE 0x02
@@ -29,10 +40,11 @@ static void pic_delay()
 // initialise the pic
 void pic_init()
 {
-    cli();
-    outb(INIT_SEQUENCE,BASE_8259A_1); // Send init sequence to 8259A-1
+    unsigned long flags = irq_disable();
+
+    outb(PIC_INIT_SEQUENCE,BASE_8259A_1); // Send init sequence to 8259A-1
     pic_delay();
-    outb(INIT_SEQUENCE,BASE_8259A_2); // Send init sequence to 8259A-2
+    outb(PIC_INIT_SEQUENCE,BASE_8259A_2); // Send init sequence to 8259A-2
     pic_delay();
     outb(0x20,BASE_8259A_1 + CONFIG_PORT_OFFSET); // start of hardware int's (0x20)
     pic_delay();
@@ -50,30 +62,73 @@ void pic_init()
     pic_delay();
     outb(MASK_ALL_INTER,BASE_8259A_2 + CONFIG_PORT_OFFSET); // Stop all interrupts
 
+    irq_restore(flags);
 }
 
-// setup new interrupt
-void pic_setup_interrupt(unsigned int number)
+/* Enable an hardware interrupt */
+void pic_enable_interrupt(unsigned int number)
 {
-    unsigned short pic_adress;
-    unsigned char local_mask;
-    if (number<8)
-    {
-        pic_adress = BASE_8259A_1 + CONFIG_PORT_OFFSET;
-        local_mask = 0x01 << number;
+    unsigned short pic_address;
+    unsigned char local_mask, current_mask;
+    unsigned long flags;
+    
+    ASSERT(number < 16);
+    
+    flags = irq_disable();
+
+    local_mask = 0x01 << (number & 0x07);
+    pic_address = (number < 8) ? BASE_8259A_1 + CONFIG_PORT_OFFSET
+                : BASE_8259A_2 + CONFIG_PORT_OFFSET;    
+
+
+    current_mask = inb_p(pic_address);
+    pic_delay();
+    outb(current_mask & (~local_mask), pic_address);
+
+    irq_restore(flags);
+}
+
+/* Disable an hardware interrupt */
+void pic_disable_interrupt(unsigned int number)
+{
+    unsigned short pic_address;
+    unsigned char local_mask, current_mask;
+    unsigned long flags;
+
+    ASSERT(number < 16);
+
+    flags = irq_disable();
+
+    local_mask = 0x01 << (number & 0x07);
+    pic_address = (number < 8) ? BASE_8259A_1 + CONFIG_PORT_OFFSET
+                : BASE_8259A_2 + CONFIG_PORT_OFFSET;    
+
+    current_mask = inb_p(pic_address);
+    pic_delay();
+    outb(current_mask | local_mask, pic_address);
+
+    irq_restore(flags);
+}
+
+/* Acknowledge an interrupt */
+void pic_ack_interrupt(unsigned int number)
+{
+    unsigned long flags;
+
+    ASSERT(number < 16);
+
+    flags = irq_disable();
+
+    if (number < 8) {
+        inb(BASE_8259A_1 + CONFIG_PORT_OFFSET);
+        outb(PIC_EOI_BASE + number, BASE_8259A_1);
     }
-    else if (number<16)
-    {
-        pic_adress = BASE_8259A_2 + CONFIG_PORT_OFFSET;
-        local_mask = 0x01 << (number & 0x07);
-    }
-    else
-    {
-        panic("Cannot setup interrupt %d", number);
+    else {
+        inb(BASE_8259A_2 + CONFIG_PORT_OFFSET);
+        outb(PIC_EOI_BASE + (number & 0x07), BASE_8259A_2);
+        outb(PIC_EOI_BASE + PIC_SLAVE, BASE_8259A_1);
     }
 
-    unsigned char current_mask = inb_p(pic_adress);
-    pic_delay();
-    outb(current_mask & (~local_mask),pic_adress);
+    irq_restore(flags);
 }
 

@@ -1,4 +1,4 @@
-/* $Id: interrupt.c,v 1.14 2006/10/21 13:18:15 rmp91 Exp $ */
+/* $Id: interrupt.c,v 1.15 2006/10/24 19:16:43 rmp91 Exp $ */
 
 /*
  * interrupt.c
@@ -109,8 +109,8 @@ void init_interrupt()
 
 void register_irq(unsigned int number, void (*callback)(unsigned int interrupt, struct process_context * context))
 {
-    pic_setup_interrupt(number);
     c_irq_entries[number] = callback;
+    pic_enable_interrupt(number);
 #ifdef INTERRUPT_DEBUG
     printk("IRQ#%d handler at 0x%x\n", number, callback);
 #endif

@@ -1,6 +1,5 @@
-/* $Id: exec.c,v 1.1 2006/10/24 17:57:34 barbux Exp $ */
+/* $Id: exec.c,v 1.2 2006/10/24 19:16:43 rmp91 Exp $ */
 
-#include <io.h>
 #include <process.h>
 #include <memprocess.h>
 #include <stdio.h>
@@ -11,8 +10,7 @@
 #include <console.h>
 #include <memzone.h>
 #include <panic.h>
-#include <pic.h>
-#include <idt.h>
+#include <interrupt.h>
 
 #define LATCH (1193180/HZ)
 

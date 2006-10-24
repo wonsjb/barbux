@@ -1,4 +1,4 @@
-/* $Id: ne2k.c,v 1.5 2006/10/21 13:18:15 rmp91 Exp $ */
+/* $Id: ne2k.c,v 1.6 2006/10/24 19:16:43 rmp91 Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -6,6 +6,7 @@
 #include <barbux.h>
 #include <ne2k.h>
 #include <interrupt.h>
+#include <pic.h>
 
 #define MONMAC "FE:FD:00:00:00:01"
 
@@ -471,9 +472,8 @@ void network_interrupt(unsigned int interrupt, struct process_context * context)
     decode_paquet(dev,buf, taille*256);
 
     old_curr_page = curr_page;
-    outb_p(0x20,0xa0);
-    outb_p(0x20,0x20);
 
     outb_p(0xff, ioaddr + EN0_ISR); /* Ack. all intrs. */
+    pic_ack_interrupt(interrupt);
     //  net_sem = 1;
 }

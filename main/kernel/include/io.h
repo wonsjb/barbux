@@ -1,4 +1,4 @@
-/* $Id: io.h,v 1.3 2006/10/21 14:33:34 rmp91 Exp $ */
+/* $Id: io.h,v 1.4 2006/10/24 19:16:43 rmp91 Exp $ */
 
 
 #ifndef IO_H
@@ -56,7 +56,4 @@ __OUTS(b)
 __OUTS(w)
 __OUTS(l)
 
-#define cli() __asm__("cli")
-#define sti() __asm__("sti")
-    
 #endif

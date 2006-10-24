@@ -1,4 +1,4 @@
-/* $Id: features.S,v 1.1 2004/07/17 21:51:01 rmp91 Exp $
+/* $Id: features.S,v 1.2 2006/10/24 19:16:43 rmp91 Exp $
  *
  * IA-32 control registers features enabling & disabling
  * Model Specific Registers (MSR) read & write
@@ -100,4 +100,31 @@ msr_write:
 	popl %ebp
 
 	ret
+
+/*
+ * get_eflags()
+ *
+ * Return eflags content
+ */
+
+.globl get_eflags
+.align 4
+get_eflags:
+    pushfl
+    popl %eax
+    ret
+
+/*
+ * set_eflags()
+ *
+ * Change eflags content
+ */
+
+.globl set_eflags
+.align 4
+set_eflags:
+    movl 4(%esp), %eax
+    pushl %eax
+    popfl
+    ret
 

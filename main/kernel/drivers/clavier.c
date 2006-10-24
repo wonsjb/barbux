@@ -1,12 +1,13 @@
-/* $Id: clavier.c,v 1.4 2006/10/21 13:18:15 rmp91 Exp $ */
+/* $Id: clavier.c,v 1.5 2006/10/24 19:16:42 rmp91 Exp $ */
 
-#include<io.h>
-#include<process.h>
-#include<stdio.h>
-#include<barbux.h>
-#include<console.h>
-#include<string.h>
-#include<interrupt.h>
+#include <io.h>
+#include <process.h>
+#include <stdio.h>
+#include <barbux.h>
+#include <console.h>
+#include <string.h>
+#include <interrupt.h>
+#include <pic.h>
 
 int __debug=0;
 
@@ -138,7 +139,7 @@ void do_clavier(unsigned int interrupt, struct process_context * context)
 
     get_cr3(cr3);
 
-    outb(0x20,0x20);
+    pic_ack_interrupt(interrupt);
 }
 
 int load_keymap(char * _min, char * _maj, char * _altg) 
