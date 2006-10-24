@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.10 2006/10/21 14:33:35 rmp91 Exp $
+# $Id: Makefile,v 1.11 2006/10/24 17:57:34 barbux Exp $
 
 TOPDIR=..
 TARGET=kernel.o
@@ -6,7 +6,7 @@ TARGET=kernel.o
 OBJECTS=head.S.o
 # "Generic" code
 OBJECTS+=cpu.o erreur.o kalloc.o main.o process.o syscall.o error.o io.o panic.o core.o
-OBJECTS+=module.o syms.o bkdb.o
+OBJECTS+=module.o syms.o bkdb.o exec.o scheduler.o
 # i386 specific code
 OBJECTS+=cpuid.S.o debug.S.o entry.S.o features.S.o i386.o i386_cpu.o interrupt.o traps.o
 

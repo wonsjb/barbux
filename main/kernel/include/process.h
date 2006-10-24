@@ -1,4 +1,4 @@
-/* $Id: process.h,v 1.4 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: process.h,v 1.5 2006/10/24 17:57:34 barbux Exp $ */
 
 
 #ifndef PROCESS_H
@@ -201,4 +201,7 @@ void affiche_process(struct process_context *p);
 
 int free_process(struct process * p);
 void process_exit();
+struct process * create_process(int kernel);
+int delete_process(int i);
+void create_init();
 #endif

@@ -1,4 +1,4 @@
-/* $Id: process.c,v 1.9 2006/10/21 12:05:13 rmp91 Exp $ */
+/* $Id: process.c,v 1.10 2006/10/24 17:57:34 barbux Exp $ */
 
 #include <io.h>
 #include <process.h>
@@ -18,10 +18,7 @@
 
 #define PROCESS_EXITING  (struct process*) 0x1
 
-extern int _pilesys[];
-extern int  pilesys[];
 extern int piletss[];
-extern int piletss_end[];
 
 extern char user_text_addr[];
 extern char user_data_addr[];
@@ -29,20 +26,10 @@ extern char user_const_data_addr[];
 extern char user_stack_addr[];
 extern char user_env_addr[];
 
-int self_sleep;
-int scheduling;
-
-extern struct tss tss_systeme[] ;
-
 struct process _init;
 struct process_context _init_context;
 
-volatile unsigned long jiffies=0;
-struct process * current;
 struct process * init;
-void relatch();
-
-int reschedule = 0;
 
 inline void get_system_cr3()
 {
@@ -230,138 +217,6 @@ int free_process(struct process * p)
     do_delete_process(p);
     return 0;
 }
-extern int __debug;
-void schedule(struct process_context * current_context)
-{
-    struct process * p;
-    if(current!=NULL)
-    {
-        current->time++;
-        current->ttl--;
-    }
-
-
-    // current can be null if the current process just exited
-    if (current == NULL || current->ttl<=0)
-    {
-        if(current!=NULL)
-        {
-            p=current->suiv;
-        }
-        else
-        {
-            p=init;
-        }
-
-        while(p->state!=RUNNING && p->state!=SYSTEM_WAKE)
-        {
-            if(p->state==SLEEPING)
-            {
-                if (p->tts <= jiffies)
-                {
-                    p->state=RUNNING;
-                    p->tts = 0; // pour signaler au process dormant son timeout
-                    break;
-                }
-            }
-
-            // This code is probably obsolete ...
-            if(p->state == MORT)
-            {
-                struct process * p2=p->suiv;
-                delete_process(p->pid);
-                p=p2;
-                continue;
-            }
-
-            if(p->state == SYSTEM_SLEEP && p->tts!=0 && p->tts<=jiffies)
-            {
-                p->state = SYSTEM_TIMEOUT;
-                p->tts = 0;
-                break;
-            }
-
-            p=p->suiv;
-        }
-
-        p->ttl=p->priority;
-
-        // have we actually changed ?
-        if (current != p || current == init)
-        {
-            if(current!=NULL) memcpy((char*)current->context,(char*)current_context,sizeof(struct process_context));
-            memcpy((char*)current_context,(char*)p->context,sizeof(struct process_context));
-            current=p;
-        }
-
-        //if(p->pid==101)    affiche_process(p->context);
-        //    if(current->pid != p->pid && (current->pid == 1 || p->pid == 1))
-        //        if(current->pid!=0) printk("Switch !!! %d -> %d time = %d jiffies = %d\n",current->pid,p->pid,current->time,jiffies);
-    }
-}
-
-void do_switch_task(struct process_context current_context)
-{
-    //    if(__debug == 1) text(0,"+");
-    if (current == NULL) goto suite;//{printk("process null\n"); goto suite;}
-    if (current == PROCESS_EXITING) goto fin;
-    //  if(__debug == 1) printk("process %x %d %d %d\n",current,current->pid,current->state, UNINTERRUPTIBLE);
-    if (current->state==UNINTERRUPTIBLE) goto fin;  // process systeme non interruptible
-    //    if(__debug == 1) text(0,"1");
-    if (current_context.cs == 0x10 && !current->kernel && current->state!=SYSTEM_SLEEP) goto fin; // en appel systeme
-    //    if(__debug == 1) text(0,"2");
-    if (current->kernel && current->state==STOPPED && self_sleep == 0) goto fin; // un process systeme va bientot se coucher, on le laisse faire
-    //    if(__debug == 1) text(0,"3");
-    if (!current->kernel && current->state==SYSTEM_SLEEP && self_sleep == 0) goto fin; // un process user va bientot se coucher, on le laisse faire
-    //    if(__debug == 1) text(0,"4");
-
-suite:
-
-    scheduling=1;
-    schedule(&current_context);
-    scheduling=0;
-
-    //    printk("%x %x \n",inb_p(0x21),inb_p(0xa1));
-
-fin:
-
-    outb_p(0x20,0x20);
-
-    /* if(jiffies == 200)
-       {
-       __asm__("cli");
-       while(1);
-       }*/
-
-
-    /*    get_console_xy(0,&x,&y);
-          set_console_xy(0,40,10);
-          printk("jiffies %d",jiffies);
-          set_console_xy(0,x,y);*/
-    //    __asm__("sti");
-}
-
-void switch_task();
-void switch_task_2();
-
-void testtimer();
-
-static void init_timer()
-{
-    outb_p(0x36,0x43);
-    outb_p(LATCH & 0xff,0x40);
-    outb(LATCH >> 8,0x40);
-}
-
-static void init_tss()
-{
-
-    tss_systeme->esp0= ((int)piletss_end) - 5 * sizeof(int);
-    tss_systeme->ss0=0x18;
-    //    printk("((int)&piletss[0]) : %x\n",((int)&piletss[0]));
-    __asm__("movw $0x30,%ax ; ltr %ax;");
-
-}
 
 void create_init()
 {
@@ -436,90 +291,6 @@ int kernel_thread(void(*func)(void))
     printk("Process nb %d is alive...\n",p->pid,p);
     sti();
     return p->pid;
-}
-
-int do_debug_stack=0;
-
-int user_process(void * prog , int taille,int console)
-{
-    struct process * p;
-    struct MemProc m;
-    int i;
-
-    //    outb(inb_p(0x21)|0x01,0x21); // pas de timer pendant un kernel_thread
-    //    printk("creation d'un programme de taille %d\n",taille);
-
-    cli();
-    p=create_process(0);
-
-    p->state=STOPPED;
-
-    int pid = p->pid;
-
-    m.In.NumProcess=pid;
-    m.In.NbCodePage=10;
-    m.In.CodeEntry=(void*) user_text_addr;
-    m.In.NbDataPages=0;
-    m.In.DataEntry=(void*) user_data_addr;
-    m.In.NbStackPages=10;
-    m.In.StackEntry=(void*) user_stack_addr;
-
-    //printk("ici ...\n");
-    create_mem_process(&m,p);
-    //printk("et la ...\n");
-
-    memcpy(m.Out.CodeEntry,prog,taille);
-
-    p->implant.code=(void*) user_text_addr;
-    p->implant.data=(void*) user_data_addr;
-    p->implant.constdata=(void*) user_const_data_addr;
-    p->implant.pile=(void*) user_stack_addr;
-    p->implant.env=(void*) user_env_addr;
-
-    p->pilesave=NULL;
-    p->system_context=NULL;
-
-    //   printk("process %d : %x\n",p->pid,p);
-    p->context->cs=0x23;
-    p->context->ss=0x2b;
-    p->context->es=0x2b;
-    p->context->fs=0x2b;
-    p->context->ds=0x2b;
-    p->context->gs=0x2b;
-    p->context->cr3=m.Out.cr3;
-    //   printk("Valeur du cr3 : %x \n",m.Out.cr3);
-    p->context->eip=(unsigned int) user_text_addr;
-    p->context->esp=(unsigned int) user_stack_addr + 0x9fec;
-    p->semaphore = 0;
-    p->parent = current;
-    p->signal_parent = 0;
-
-    p->console = console;
-
-    create_fichier(p);
-    p->priority=5;
-    i=kernel_clean(&m);
-
-    p->state=RUNNING;
-
-    p->wait_fils=0;
-    p->wait_for_wait=0;
-    p->nb_fils=0;
-    p->fils_waiting=NULL;
-    mutex_init(&(p->mutex_wait),UNLOCKED);
-    mutex_init(&(p->mutex_wait2),LOCKED);
-    mutex_init(&(p->mutex_wait3),LOCKED);
-
-    current->nb_fils++;
-
-    printk("pid:%d %d\n",pid,pid);
-    //    outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timeri
-    do_debug_stack=1;
-    int popo = pid;
-    sti();
-    printk("ceci est un message %x %d %d %d \n",&popo,pid,popo,pid);
-
-    return pid;
 }
 
 int go_to_sleep_value(int timeout, void ** p_value)
@@ -609,30 +380,6 @@ int go_to_sleep(int timeout)
         return 0;
     }
 
-}
-
-void init_scheduling()
-{
-    init_tss();
-    create_init();
-    //    create_process();
-    //    create_process();
-    cli();
-    init_timer();
-
-
-    set_intr_gate(0x20,&switch_task);
-    set_intr_gate(0x68,&switch_task_2);
-    pic_setup_interrupt(0);
-    //   __asm__("sti");
-}
-
-void relatch()
-{
-    outb_p(0x36,0x43);
-    outb_p(LATCH & 0xff,0x40);
-    outb(LATCH >> 8,0x40);
-    sti();
 }
 
 void interruptible_sleep_on(struct process * p)

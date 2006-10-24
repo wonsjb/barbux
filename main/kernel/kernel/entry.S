@@ -1,4 +1,4 @@
-/* $Id: entry.S,v 1.10 2006/10/21 13:18:15 rmp91 Exp $ */
+/* $Id: entry.S,v 1.11 2006/10/24 17:57:34 barbux Exp $ */
 
 /* Fichier d entree dans le kernel
  * C est par ici que le system repasse en mode systeme
@@ -145,23 +145,6 @@ irq_entry_##number : \
     popl %eax;\
     POPALL;\
     iret;
-
-
-thebigtest:
-    pushl %eax
-    movl do_debug_stack, %eax
-    cmpl $0, %eax
-    jne thewrite
-    popl %eax
-    ret
-
-thewrite:
-    popl %eax
-    popl %eax
-    pushl $print
-    call printk_r
-fin:
-    jmp fin
 
 
 switch_task:                            // This is the timer entry
