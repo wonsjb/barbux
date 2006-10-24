@@ -1,4 +1,4 @@
-/* $Id: scheduler.c,v 1.2 2006/10/24 19:16:43 rmp91 Exp $ */
+/* $Id: scheduler.c,v 1.3 2006/10/24 20:07:29 rmp91 Exp $ */
 
 #include <io.h>
 #include <process.h>
@@ -28,7 +28,7 @@ extern struct tss tss_systeme[] ;
 
 volatile unsigned long jiffies=0;
 struct process * current;
-extern struct process * init;
+extern struct process * proc0;
 int reschedule = 0;
 
 void schedule(struct process_context * current_context)
@@ -50,7 +50,7 @@ void schedule(struct process_context * current_context)
         }
         else
         {
-            p=init;
+            p=proc0;
         }
 
         while(p->state!=RUNNING && p->state!=SYSTEM_WAKE)
@@ -87,7 +87,7 @@ void schedule(struct process_context * current_context)
         p->ttl=p->priority;
 
         // have we actually changed ?
-        if (current != p || current == init)
+        if (current != p || current == proc0)
         {
             if(current!=NULL) memcpy((char*)current->context,(char*)current_context,sizeof(struct process_context));
             memcpy((char*)current_context,(char*)p->context,sizeof(struct process_context));
@@ -145,7 +145,7 @@ static void init_tss()
 void init_scheduling()
 {
     init_tss();
-    create_init();
+    proc0_init();
     //    create_process();
     //    create_process();
     cli();

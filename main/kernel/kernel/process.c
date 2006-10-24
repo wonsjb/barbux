@@ -1,4 +1,4 @@
-/* $Id: process.c,v 1.11 2006/10/24 19:16:43 rmp91 Exp $ */
+/* $Id: process.c,v 1.12 2006/10/24 20:07:29 rmp91 Exp $ */
 
 #include <process.h>
 #include <memprocess.h>
@@ -24,10 +24,11 @@ extern char user_const_data_addr[];
 extern char user_stack_addr[];
 extern char user_env_addr[];
 
-struct process _init;
-struct process_context _init_context;
+/* Process 0 (swapper) static struct */
+struct process _proc0;
+struct process_context _proc0_context;
 
-struct process * init;
+struct process *proc0;
 
 inline void get_system_cr3()
 {
@@ -63,7 +64,7 @@ void affiche_process(struct process_context *p)
 
 int get_free_kernel_process(struct process **av)
 {
-    struct process * p = init;
+    struct process * p = proc0;
     int i=1;
     p=p->suiv;
     while(1)
@@ -82,7 +83,7 @@ int get_free_kernel_process(struct process **av)
 
 int get_free_user_process(struct process **av)
 {
-    struct process * p = init;
+    struct process * p = proc0;
     int i=100;
     p=p->suiv;
     while(p->pid<100 && p->pid!=0) p=p->suiv;
@@ -100,9 +101,8 @@ int get_free_user_process(struct process **av)
 
 struct process * get_process(int i)
 {
-    struct process * p = init;
-    p=p->suiv;
-    while(p!=init)
+    struct process *p = proc0->suiv;
+    while(p != proc0)
     {
         if (p->pid==i) return p;
         p=p->suiv;
@@ -216,30 +216,30 @@ int free_process(struct process * p)
     return 0;
 }
 
-void create_init()
+void proc0_init()
 {
-    init=&_init;
-    init->context=&_init_context;
-    current=init;
-    init->kernel =1;
-    init->uid=0;
-    init->pid=0;
-    init->priority=1;
-    init->time=0;
-    init->ttl=1;
-    init->systeme=1;
-    init->semaphore=0;
-    init->state=RUNNING;
-    init->prev=init;
-    init->suiv=init;
-    init->fichier = NULL;
-    init->wait_fils=0;
-    init->wait_for_wait=0;
-    init->nb_fils=0;
-    init->fils_waiting=NULL;
-    mutex_init(&(init->mutex_wait),UNLOCKED);
-    mutex_init(&(init->mutex_wait2),LOCKED);
-    mutex_init(&(init->mutex_wait3),LOCKED);
+    proc0=&_proc0;
+    proc0->context=&_proc0_context;
+    current=proc0;
+    proc0->kernel =1;
+    proc0->uid=0;
+    proc0->pid=0;
+    proc0->priority=1;
+    proc0->time=0;
+    proc0->ttl=1;
+    proc0->systeme=1;
+    proc0->semaphore=0;
+    proc0->state=RUNNING;
+    proc0->prev=proc0;
+    proc0->suiv=proc0;
+    proc0->fichier = NULL;
+    proc0->wait_fils=0;
+    proc0->wait_for_wait=0;
+    proc0->nb_fils=0;
+    proc0->fils_waiting=NULL;
+    mutex_init(&(proc0->mutex_wait),UNLOCKED);
+    mutex_init(&(proc0->mutex_wait2),LOCKED);
+    mutex_init(&(proc0->mutex_wait3),LOCKED);
 
 }
 
@@ -415,8 +415,8 @@ void sleep_on(struct process **p)
 
     if (!p)
         return;
-    if (current == init)
-        panic("task[0] trying to sleep");
+    if (current == proc0)
+        panic("Idle process trying to sleep!");
     tmp = *p;
     *p = current;
     current->state = STOPPED;
