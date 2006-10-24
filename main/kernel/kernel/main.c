@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.17 2006/10/21 14:33:35 rmp91 Exp $ */
+/* $Id: main.c,v 1.18 2006/10/24 20:41:08 barbux Exp $ */
 
 #include <string.h>
 #ifndef BVM
@@ -92,7 +92,7 @@ void init_start()
     current->priority=100;
     init_clavier();
 
-    printk("Montage de / ...\n");
+    printk("Mounting / ...\n");
     vfs_init();
 
     /*	
@@ -135,41 +135,15 @@ void init_start()
 
     printk("Looking for init binary : %s\n",aInitFileName);
 
-    struct fichier aInitFile;
-    aInitFile.owner = current;
-
-    res = vfs_open(&aInitFile,aInitFileName,O_RDONLY);
-
-    if (res != 0) panic("could not open init binary");
-
-
-
-    struct stat aStat;
-    res = aInitFile.fstat(&aStat,&aInitFile);
-    if(res!=0) panic("could not get init binary size");
-
-    ssize_t initSize = aStat.st_size;
-    printk("size of %s file : %d\n", aInitFileName, initSize);
-    if(initSize<0) panic("negative file size for init binary");
-
-    // Alocation of the memory for the first process
-    char * buf = kalloc(aStat.st_size);
-    if(!buf) panic("cannot allocate memory to read init binary");
-
-    res = aInitFile.read(buf, aStat.st_size ,&aInitFile);
-    if(res!=initSize) panic("cannot read init binary");
-
 #ifndef BVM 
     printk ("Kernel Heap usage: %d pages\n", minfo.heap_pages);
 #endif
 
-    int pid = user_process(buf,initSize,0);
+    int pid = fork_exec(aInitFileName,0);
+
+    if(pid==-1) panic("fork_exec failed");
 
     printk("Created init process number %d\n",pid);
-
-    // do some clean up...
-    aInitFile.close(&aInitFile);
-    kfree(buf);
 
     process_exit();
 }

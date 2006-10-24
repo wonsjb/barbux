@@ -1,4 +1,4 @@
-/* $Id: exec.c,v 1.2 2006/10/24 19:16:43 rmp91 Exp $ */
+/* $Id: exec.c,v 1.3 2006/10/24 20:41:08 barbux Exp $ */
 
 #include <process.h>
 #include <memprocess.h>
@@ -11,6 +11,7 @@
 #include <memzone.h>
 #include <panic.h>
 #include <interrupt.h>
+#include <vfs.h>
 
 #define LATCH (1193180/HZ)
 
@@ -23,20 +24,16 @@ extern char user_stack_addr[];
 extern char user_env_addr[];
 
 
-int user_process(void * prog , int taille,int console)
+int fork_exec(const char * name, int console)
 {
     struct process * p;
     struct MemProc m;
     int i;
 
-    //    outb(inb_p(0x21)|0x01,0x21); // pas de timer pendant un kernel_thread
-    //    printk("creation d'un programme de taille %d\n",taille);
-
     cli();
     p=create_process(0);
-
     p->state=STOPPED;
-
+    sti();
     int pid = p->pid;
 
     m.In.NumProcess=pid;
@@ -47,11 +44,19 @@ int user_process(void * prog , int taille,int console)
     m.In.NbStackPages=10;
     m.In.StackEntry=(void*) user_stack_addr;
 
-    //printk("ici ...\n");
     create_mem_process(&m,p);
-    //printk("et la ...\n");
 
-    memcpy(m.Out.CodeEntry,prog,taille);
+    struct fichier aBinaryFile;
+    aBinaryFile.owner = current;
+
+    int res = vfs_open(&aBinaryFile,name,O_RDONLY);
+    if (res!=0) goto clean_and_return;
+
+    ssize_t aSize = aBinaryFile.size;
+    if (aSize<0) goto close_clean_and_return;
+
+    res = aBinaryFile.read(m.Out.CodeEntry, aSize ,&aBinaryFile);
+    if (res!=aSize) goto close_clean_and_return;
 
     p->implant.code=(void*) user_text_addr;
     p->implant.data=(void*) user_data_addr;
@@ -62,7 +67,6 @@ int user_process(void * prog , int taille,int console)
     p->pilesave=NULL;
     p->system_context=NULL;
 
-    //   printk("process %d : %x\n",p->pid,p);
     p->context->cs=0x23;
     p->context->ss=0x2b;
     p->context->es=0x2b;
@@ -70,7 +74,6 @@ int user_process(void * prog , int taille,int console)
     p->context->ds=0x2b;
     p->context->gs=0x2b;
     p->context->cr3=m.Out.cr3;
-    //   printk("Valeur du cr3 : %x \n",m.Out.cr3);
     p->context->eip=(unsigned int) user_text_addr;
     p->context->esp=(unsigned int) user_stack_addr + 0x9fec;
     p->semaphore = 0;
@@ -83,7 +86,6 @@ int user_process(void * prog , int taille,int console)
     p->priority=5;
     i=kernel_clean(&m);
 
-    p->state=RUNNING;
 
     p->wait_fils=0;
     p->wait_for_wait=0;
@@ -95,8 +97,16 @@ int user_process(void * prog , int taille,int console)
 
     current->nb_fils++;
 
-    sti();
-
+    p->state=RUNNING;
     return pid;
+
+close_clean_and_return:
+    aBinaryFile.close(&aBinaryFile);
+
+clean_and_return:
+    kernel_clean(&m);
+    free_process(p);
+    return -1;
+
 }
 

@@ -1,4 +1,4 @@
-/* $Id: process.h,v 1.6 2006/10/24 20:07:28 rmp91 Exp $ */
+/* $Id: process.h,v 1.7 2006/10/24 20:41:08 barbux Exp $ */
 
 
 #ifndef PROCESS_H
@@ -195,7 +195,7 @@ int go_to_sleep_value(int timeout, void ** p_value);
 void init_scheduling();
 void init_scheduling2();
 int kernel_thread(void(*func)(void));
-int user_process(void * prog , int taille,int console);
+int fork_exec(const char * name, int console);
 
 void affiche_process(struct process_context *p);
 
