@@ -1,4 +1,4 @@
-/* $Id: syms.h,v 1.3 2006/10/10 21:59:30 rmp91 Exp $ */
+/* $Id: syms.h,v 1.4 2006/11/11 16:50:43 rmp91 Exp $ */
 
 /*
  * syms.h
@@ -41,6 +41,9 @@ struct symbol {
 /* Kernel syms lookup functions */
 struct symbol *symbol_lookup_by_addr(vaddr_t);
 struct symbol *symbol_lookup_by_name(const char *);
+
+/* Address range check */
+int symbol_in_kernel_range(vaddr_t);
 
 /* The symtable module handler */
 extern struct bmodule_handler symtable_bmh;

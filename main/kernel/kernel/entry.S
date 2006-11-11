@@ -1,300 +1,213 @@
-/* $Id: entry.S,v 1.11 2006/10/24 17:57:34 barbux Exp $ */
+/* $Id: entry.S,v 1.12 2006/11/11 16:50:43 rmp91 Exp $ */
 
 /* Fichier d entree dans le kernel
  * C est par ici que le system repasse en mode systeme
  */
 
+#include <idt.h>
+#include <process.h>
+#include <segments.h>
+
 .text
-.globl switch_task,system_call,switch_task_2, getebp
-
-saveax:
-.long 0
-savebx:
-.long 0
-savecx:
-.long 0
-savecr3:
-.long 0
-savecr2:
-.long 0
-print:
-.string "\nstack : %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x %x\n"
-.long 0
-
-#define PUSHALL push %ds ;\
-    push %es ;\
-    push %fs ;\
-    push %gs ;\
- \
-    pushl %ebp ;\
-;\
-    pushl %eax ;\
-    movl savecr3,%eax ;\
-    pushl %eax ;\
-    pushl %esi ;\
-    pushl %edi ;\
-    pushl %edx ;\
-    pushl %ecx ;\
-    pushl %ebx
-
-#define PUSHALL2 push %ds ;\
-    push %es ;\
-    push %fs ;\
-    push %gs ;\
- \
-    pushl %ebp ;\
-;\
-    pushl %eax ;\
-    movl %cr3,%eax ;\
-    pushl %eax ;\
-    pushl %esi ;\
-    pushl %edi ;\
-    pushl %edx ;\
-    pushl %ecx ;\
-    pushl %ebx
-
-
-
-#define POPALL popl %ebx ;\
-    popl %ecx ;\
-    popl %edx ;\
-    popl %edi ;\
-    popl %esi ;\
-    popl %eax ;\
-    movl %eax,%cr3 ;\
-;\
-    popl %eax ;\
-    popl %ebp ;\
-    pop %gs ;\
-    pop %fs ;\
-    pop %es ;\
-    pop %ds
+.globl system_call, kschedule, schedule_finish, tss_systeme
 
 #define KERSEG \
-    pushl %eax ;\
     movw $0x18, %ax ;\
     movw %ax, %ds ;\
     movw %ax, %es ;\
     movw %ax, %fs ;\
     movw %ax, %gs ;\
-    popl %eax
+
 
 /* Software Interrupts (traps) */
-
-#define ENTRY_PRELUDE_SOFT(name) \
-.globl name ;\
-.globl do_##name ;\
-name: \
+#define ENTRY_PRELUDE_SOFT(vector,func) \
+.globl trap_entry_##vector ;\
+.globl func ;\
+.align 4 ;\
+trap_entry_##vector: \
     cli;
 
-#define ENTRY_FAULT(name) \
-    movl %eax,saveax;\
-    movl (%esp),%eax;\
-    movl %eax,savebx;\
-    movl %cr2,%eax;\
-    movl %eax,savecr2;\
-    movl 8(%esp),%eax;\
-    cmpl %eax,0x10;\
-    jne 1f;\
-    push %ss;\
-    push %esp;\
-    jmp 2f;\
-1: \
-    movl 20(%esp),%eax;\
-    pushl %eax;\
-    movl 20(%esp),%eax;\
-    pushl %eax;\
-2: \
-    movl 20(%esp),%eax;\
-    pushl %eax;\
-    movl 20(%esp),%eax;\
-    pushl %eax;\
-    movl 20(%esp),%eax;\
-    pushl %eax;\
-    movl saveax,%eax;\
-    PUSHALL2;\
-    pushl savebx;\
-    pushl savecr2;\
-    call do_##name;\
-    popl %eax;\
-    popl %eax;\
-    jmp switch_task_4;
+#define ENTRY_FAULT(vector,func) \
+    SAVE_ALL;\
+    KERSEG;\
+    movl %esp,%ebp;\
+    pushl %ebp;\
+    call func;\
+    addl $4,%esp;\
+    jmp fault_ret;
 
-#define ENTRY_FAULT_ERROR(name) \
-    ENTRY_PRELUDE_SOFT(name) \
-    ENTRY_FAULT(name)
+#define ENTRY_FAULT_ERROR(vector,func) \
+    ENTRY_PRELUDE_SOFT(vector,func) \
+    ENTRY_FAULT(vector,func)
 
-#define ENTRY_FAULT_ZERO(name) \
-    ENTRY_PRELUDE_SOFT(name) \
+#define ENTRY_FAULT_ZERO(vector,func) \
+    ENTRY_PRELUDE_SOFT(vector,func) \
     pushl $0; \
-    ENTRY_FAULT(name)
+    ENTRY_FAULT(vector,func)
+
 
 /* Hardware interrupts (IRQ) */
-
-#define ENTRY_PRELUDE_HARD(number) \
-.globl irq_entry_##number ;\
-irq_entry_##number : \
-    cli;
-
 #define ENTRY_HARD(number) \
-    ENTRY_PRELUDE_HARD(number) \
-    PUSHALL2;\
+.globl irq_entry_##number ;\
+.align 4 ;\
+irq_entry_##number: \
+    pushl $0;\
+    SAVE_ALL;\
     KERSEG;\
+    movl %esp,%ebp;\
+    pushl %ebp;\
     pushl $##number; \
     call irq_dispatcher ;\
-    popl %eax;\
-    POPALL;\
-    iret;
+    addl $8,%esp;\
+    jmp irq_ret;
 
 
-switch_task:                            // This is the timer entry
+/* System call entry */
+.align 4
+system_call:
     cli
-    incl jiffies                        // Increment jiffies
+    pushl $0    # Fake error code, for context compat with traps
+    SAVE_ALL
+    KERSEG
 
-    pushl %eax                          // Save %eax on the stack
-    movl %cr3,%eax                      // Save the current cr3
-    movl %eax,savecr3                   // in the savecr3 variable
-    movl $barbux_pg_dir_addr,%eax       // Switch to system cr3
-    movl %eax,%cr3                      //
+    # Reload eax (used by KERSEG)
+    movl %esp,%ebp
+    movl TF_EAX(%ebp),%eax
 
-    movl $0,self_sleep                  // Indicate to the sheduler we come from the timer
+    shl $2,%eax
+    addl $system_calls,%eax         //
+    cmpl $system_calls,%eax         // check if the system call is valid
+    jl 1f                           //
+    cmpl $fin_system_calls,%eax     //
+    jge 1f                          //
+    movl (%eax),%eax
+    call *%eax                      // Actually call the interrupt handler
+2:
+    # Write error code into trap frame
+    movl %eax,TF_EAX(%esp)
+    jmp syscall_ret
+1:
+    movl $-10,%eax
+    jmp 2b
 
-    jmp switch_task_3                   // Goto next part
 
-switch_task_2:                          // This the self sleep entry
-    cli
+/*
+ * IRQ/Trap/Syscall return
+ *
+ * Return function is not (initially) the same, but the context is: a trap frame on top of stack
+ */
+irq_ret:
+fault_ret:
+    /* Check if we are returning to kernel mode */
+    xorl %eax,%eax
+    mov TF_CS(%esp),%ax
+    testl $0x3,%eax
+    jne syscall_ret
+    /* Returning to kernel mode, just pop and iret */
+do_iret:
+    RESTORE_ALL
+    addl $4, %esp   # Discard error code
+    iret
 
-    pushl %eax
+syscall_ret:
+    /* Returning to user mode, check if we need to resched */
+    cmpl $1, reschedule
+    jne do_iret
+    /* Reschedule needed */
+    jmp do_schedule
+
+/*
+ * do_schedule()
+ *
+ * Find a suitable process and switch to it. We expect a trap_frame on the stack
+ */
+do_schedule:
+    # Save current cr3 and load the system one
     movl %cr3,%eax
-    movl %eax,savecr3
+    pushl %eax
     movl $barbux_pg_dir_addr,%eax
     movl %eax,%cr3
+    
+    # Call schedule() to get the new process desc
+    call schedule
+    movl %eax,%edi
+    movl current,%esi
+    
+    # Is the new process different from current?
+    cmpl %esi,%edi
+    je schedule_finish
+    
+    # New process, go for it
+    call switch_task
 
-    movl $1,self_sleep                  // indicate we come from a self sleep
-
-    jmp switch_task_3
-
-switch_task_4:                          // Called after a fault management
-                                        // The current processus will be probably be cleaned by the scheduler
-    pushl %eax
-    movl %cr3,%eax
-    movl %eax,savecr3
-    movl $barbux_pg_dir_addr,%eax
+schedule_finish:
+    # Restore previous cr3 (on top of stack)
+    popl %eax
     movl %eax,%cr3
+    
+    # Let do_iret() reload the rest
+    jmp do_iret
 
-    movl $0,self_sleep
+/*
+ * Task switch and voluntary schedule
+ *
+ */
 
-switch_task_3:
+/* Fake an interrupt context then call schedule(), used when kernel needs to sleep/wait */
+kschedule:
+    pushl %ebp
+    movl %esp,%ebp
 
-    movl $0, reschedule                 // Indicate we are not rescheduling
+    pushfl
+    cli
+    pushl $KERNEL_CS
+    pushl $kschedule_resume     # resume address
+    pushl $0
+    SAVE_ALL
+    jmp do_schedule
 
-    movl current, %eax
-    cmpl $0,%eax                        // test if current exist (not null)
-    je suite
-    movl (%eax),%eax                    // test current->kernel
-    cmpl $0,%eax                        // 1 for kernel, 0 for user
-    je suite                            // go to suite when user process
+/* Sleeping kernel functions resume execution here */
+kschedule_resume:
+    popl %ebp
+    ret
 
-    popl %eax                           // restore %eax
+/*
+ * switch_task()
+ *
+ * Switch from prev (%esi) to next (%edi) proc
+ */
 
-    movl %eax,saveax                    // Save %eax
-    movl %ebx,savebx                    // Save %ebx
-    movl %ecx,savecx                    // Save %ecx
+switch_task:
+    # Procedure prelude, for proper backtrace in case things go wrong...
+    pushl %ebp
+    movl %esp,%ebp
+    
+    # Context as already been saved prior to the call to schedule()
+    # We just need to save and switch %esp
+    
+    # 1/ Save current %esp
+    movl %esp, PROC_CTX_ESP(%esi)
 
-    movl %esp,%eax                      // Save current stack in %eax
-    movl %ss,%ebx                       // save current ss in %ebx
+    # 2/ Load new %esp
+    movl PROC_CTX_ESP(%edi), %esp
 
-    movl $pilesys,%ecx
-    movl %ecx,%esp                      // Set the stack to systeme stack
-    movl $0x18,%ecx
-    movl %ecx,%ss                       // Set the stack segment to systeme one
-    movl savecx ,%ecx                   // Restore %ecx
+    # 3/ Update current
+    movl %edi, current
 
-    pushl %ebx                          // Put the former stack segment on the system stack
-    pushl %eax                          // Put the former stack pointer on the system stack
-    movl 8(%eax),%ebx                   // Put former %esp + 8 on the system stack (%cs before interrupt)
-    pushl %ebx
-    movl 4(%eax),%ebx                   // Put former %esp + 4 on the system stack (%eip before interrupt)
-    pushl %ebx
-    movl (%eax),%ebx                    // Put former %esp + 0 on the system stack (error code)
-    pushl %ebx
+    # 4/ Set kernel stack address in TSS
+    movl PROC_STACK(%edi), %eax
+    movl $tss_systeme, %edi
+    movl %eax, TSS_ESP0(%edi)
 
-    movl saveax,%eax                    // restore %eax
-    movl savebx,%ebx                    // restore %ebx
+    # 5/ That's it, return to do_schedule() so it reloads the remaining regs
+    # Our stack contains (from top)
+    # - saved %ebp
+    # - return address (schedule_finish())
+    # - saved %cr3
+    # - a trap frame
 
-
-    PUSHALL                             // Push all register but %eip %cs %esp %ss
-                                        // the cr3 pushed is the content of savecr3
-
-    call do_switch_task                 // Call the scheduler (kernel thread)
-
-
-    movl current, %eax
-    movl (%eax),%ebx                    // test current->kernel
-    cmpl $0,%ebx
-    je suite12                          // jump to suite12 for user process
-
-suite11:                                // Here we are jumping to a kernel thread
-
-    POPALL                              // pop all register but %eip %cs %esp %ss
-                                        // the stack should look like :
-                                        // - %eip before interrupt         <- %esp
-                                        // - %cs before interrupt           4(%esp)
-                                        // - eflags before interrupt        8(%esp)
-                                        // - former %esp                   12(%esp)
-                                        // - former %ss                    16(%esp)
-                                        // upper bound of system stack
-
-    movl %ebx,savebx                    // Save %eax and %ebx
-    movl %eax,saveax
-    movl 12(%esp), %eax                 // move former %esp to %eax
-    popl %ebx                           // put error code in %ebx
-    movl %ebx,(%eax)                    // copy error code on top of the former stack
-    popl %ebx
-    movl %ebx,4(%eax)                   // copy %eip before interrupt on 4(former %esp)
-    popl %ebx
-    movl %ebx,8(%eax)                   // copy %cs before interrupt on 8(former %esp)
-    popl %eax                           // put former %esp in %eax
-    popl %ebx                           // put former %ss in %ebx
-    movl %eax,%esp                      // restore former %esp
-    movl %ebx,%ss                       // restore former %ss
-
-    movl saveax,%eax                    // restore %eax and %ebx
-    movl savebx,%ebx
-                                        // At this point, the systeme stack is empty
-                                        // the former stack looks like :
-                                        // - %eip before interrupt         <- %esp
-                                        // - %cs before interrupt           4(%esp)
-                                        // - %eflags before interrupt       8(%esp)
-                                        // ... lots of data for the thread ...
-
-    iret                                // return to the kernel thread
-
-
-suite:                                  // Here we are for process users
-    popl %eax                           // restore %eax
-
-    PUSHALL                             // Push all register but %eip %cs %esp %ss
-                                        // the cr3 pushed is the content of savecr3
-
-    KERSEG                              // put 0x18 (kernel data segment) for all data segments
-
-    call do_switch_task                 // Call the scheduler (user process)
-
-
-    movl current, %eax
-    movl (%eax),%eax                    // Check for current->kernel
-    cmpl $1,%eax
-    je suite11                          // go to suite11 for kernel threads
-
-suite12:
-
-    POPALL                              // Here we are for a user process
-
-    iret                                // control back to user process
-
-fin_switch_task:
-
+    popl %ebp
+    ret
 
 ENTRY_HARD(0);
 ENTRY_HARD(1);
@@ -329,77 +242,23 @@ ENTRY_HARD(29);
 ENTRY_HARD(30);
 ENTRY_HARD(31);
 
-system_call:
-    cli
 
-    movl $0 , reschedule
-
-    push %ds
-    push %es
-    push %fs
-    push %gs
-
-    pushl %ebp
-
-    push %eax
-
-    pushl %esi
-    pushl %edi
-    push %edx
-    push %ecx
-    push %ebx
-
-    KERSEG
-
-    shl $2,%eax
-    addl $system_calls,%eax         //
-    cmpl $system_calls,%eax         // check if the system call is valid
-    jl 1f                           //
-    cmpl $fin_system_calls,%eax     //
-    jge 1f                          //
-    movl (%eax),%eax
-    call *%eax                      // Actually call the interrupt handler
-
-2:
-
-    popl %edi
-    popl %edi
-    popl %edi
-    popl %edi
-
-    popl %esi
-    popl %ebp
-    popl %ebp
-    pop %gs
-    pop %fs
-    pop %es
-    pop %ds
-
-    cmp $1,reschedule    // If the system call caused the process to exit,
-    je switch_task_4     // go to switch_task_4
-
-    iret
-
-1:
-    movl $-10,%eax
-    jmp 2b
-
-ENTRY_FAULT_ZERO(divide_zero);
-ENTRY_FAULT_ZERO(debug_exception);
-ENTRY_FAULT_ZERO(NMI_interrupt);
-ENTRY_FAULT_ZERO(breakpoint_exception);
-ENTRY_FAULT_ZERO(overflow_exception);
-ENTRY_FAULT_ZERO(range_exceeded);
-ENTRY_FAULT_ZERO(invalid_opcode);
-ENTRY_FAULT_ZERO(device_not_available);
-ENTRY_FAULT_ERROR(double_fault);
-ENTRY_FAULT_ZERO(segment_overrun);
-ENTRY_FAULT_ERROR(invalid_TSS);
-ENTRY_FAULT_ERROR(segment_not_present);
-ENTRY_FAULT_ERROR(stack_fault);
-ENTRY_FAULT_ERROR(general_protection);
-ENTRY_FAULT_ERROR(page_fault);
-ENTRY_FAULT_ZERO(floating_point_error);
+ENTRY_FAULT_ZERO(0,divide_zero);
+ENTRY_FAULT_ZERO(1,debug_exception);
+ENTRY_FAULT_ZERO(2,NMI_interrupt);
+ENTRY_FAULT_ZERO(3,breakpoint_exception);
+ENTRY_FAULT_ZERO(4,overflow_exception);
+ENTRY_FAULT_ZERO(5,range_exceeded);
+ENTRY_FAULT_ZERO(6,invalid_opcode);
+ENTRY_FAULT_ZERO(7,device_not_available);
+ENTRY_FAULT_ERROR(8,double_fault);
+ENTRY_FAULT_ZERO(9,segment_overrun);
+ENTRY_FAULT_ERROR(10,invalid_TSS);
+ENTRY_FAULT_ERROR(11,segment_not_present);
+ENTRY_FAULT_ERROR(12,stack_fault);
+ENTRY_FAULT_ERROR(13,general_protection);
+ENTRY_FAULT_ERROR(14,page_fault);
+ENTRY_FAULT_ZERO(16,floating_point_error);
 
 system_calls:
 
@@ -445,11 +304,4 @@ system_calls:
     .long do_addip
     .long do_keymap               /* 40 */
 fin_system_calls:
-
-
-getebp:
-    mov %ebp,%eax
-    ret
-
-
 

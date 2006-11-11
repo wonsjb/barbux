@@ -1,4 +1,4 @@
-/* $Id: asm.S,v 1.1 2004/07/17 21:51:01 rmp91 Exp $
+/* $Id: asm.S,v 1.2 2006/11/11 16:50:44 rmp91 Exp $
  *
  * Assembly routines for memory managing
  *
@@ -7,8 +7,6 @@
 .globl pg_table_linear_fill
 .globl pg_table_linear_or
 .globl pg_table_linear_and
-.globl pg_get_cr3
-.globl set_cr3
 .globl flush_one_tlb
 .globl flush_all_tlb
 .globl flush_pge_tlb
@@ -102,23 +100,6 @@ pg_table_linear_and:
 
 	popl	%ebp
 	ret
-
-
-.align 4
-
-pg_get_cr3:
-	movl %cr3, %eax
-	ret
-
-.align 4
-
-set_cr3:
-	movl 0x4(%esp), %eax
-	movl %eax, %cr3
-	ret
-
-.align 4
-
 
 .align 4
 

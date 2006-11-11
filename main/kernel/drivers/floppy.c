@@ -1,4 +1,4 @@
-/* $Id: floppy.c,v 1.10 2006/10/24 21:43:00 barbux Exp $ */
+/* $Id: floppy.c,v 1.11 2006/11/11 16:50:43 rmp91 Exp $ */
 
 #include <floppy.h>
 #include <io.h>
@@ -8,6 +8,7 @@
 #include <string.h>
 #include <devfs.h>
 #include <console.h>
+#include <panic.h>
 #include <kalloc.h>
 #include <block.h>
 #include <fichier.h>
@@ -20,7 +21,6 @@ static volatile int done = 0;
 static int dchange = 0;
 static int motor = 0;
 static int mtick = 0;
-static volatile int tmout = 0;
 static char status[7] = { 0,0,0,0,0,0,0 };
 static unsigned char statsz = 0;
 static char sr0 = 0;
@@ -33,7 +33,7 @@ static long tbaddr;    /* physical address of track buffer located below 1M */
 /* prototypes */
 void sendbyte(int byte);
 int getbyte();
-void floppy_interrupt(unsigned int interrupt, struct process_context * context);
+void floppy_interrupt(unsigned int interrupt, struct trap_frame *tf);
 int waitfdc(int sensei);
 int fdc_rw(int block,char *blockbuff,int read,int offset,int size,struct process * p,struct floppydev * device);
 
@@ -60,6 +60,7 @@ static int floppy_close_block(struct block_dev* device)
 static int init_floppy(struct block_driver* driver)
 {
     int i;
+    unsigned long flags;
 
     /* allocate track buffer (must be located below 1M) */
     tbaddr = alloc_dma_buffer(512);
@@ -71,7 +72,9 @@ static int init_floppy(struct block_driver* driver)
     reset(&device1);
 
     /* get floppy controller version */
+    flags = irq_disable();
     sendbyte(CMD_VERSION);
+    irq_restore(flags);
     i = getbyte();
 
     if (i == 0x80)
@@ -134,17 +137,9 @@ int getbyte()
 int waitfdc(int sensei)
 {
     int time_out;
-    tmout = 18;   /* set timeout to 1 second */
-    //    printk("aie ...");
+
     /* wait for IRQ6 handler to signal command finished */
-
-    time_out = go_to_sleep(100); /* set timeout to 1 second */
-
-    time_out++;
-
-    /* while (!done && tmout)
-       ;*/
-    //   printk(" eia\n");
+    time_out = go_to_sleep(1000); /* set timeout to 1 second */
 
     /* read in command result bytes */
     statsz = 0;
@@ -161,7 +156,7 @@ int waitfdc(int sensei)
 
     done = 0;
 
-    if (!time_out) {
+    if (time_out) {
         /* timed out! */
         if (inb(FDC_DIR) & 0x80)  /* check for diskchange */
             dchange = 1;
@@ -178,15 +173,18 @@ struct floppydev * get_floppy_by_irq(int irq)
 }
 
 /* This is the IRQ6 handler */
-void floppy_interrupt(unsigned int interrupt, struct process_context * context)
+void floppy_interrupt(unsigned int interrupt, struct trap_frame *tf)
 {
     struct floppydev * device;
+    struct process *p;
     /* signal operation finished */
     done = 1;
-    //   text(0,"IRQ6!!!!...");
     device=get_floppy_by_irq(interrupt);
-    wake_up(device->to_wake);
-    //   printk("wake up!!! %x\n",device->to_wake);
+    p = device->to_wake;
+    device->to_wake = NULL;
+    if (p)
+       wake_up(p);
+    
     /* EOI the PIC */
     pic_ack_interrupt(interrupt);
 }
@@ -214,6 +212,9 @@ void block2hts(int block,int *head,int *track,int *sector)
 /* this gets the FDC to a known state */
 void reset(struct floppydev * device)
 {
+    unsigned long flags;
+
+    flags = irq_disable();
     /* stop the motor and disable IRQ/DMA */
     outb_p(0,FDC_DOR);
 
@@ -225,15 +226,13 @@ void reset(struct floppydev * device)
 
     device->to_wake=current;
 
-    cli();
     /* Reset ...*/
     /* re-enable IRQ/DMA */
     outb_p(0x0c,FDC_DOR);
 
-    //sti();
-
     /* resetting triggered an interrupt - handle it */
     done = 1;
+    irq_restore(flags);
     waitfdc(1);
 
     /* specify drive timings (got these off the BIOS) */
@@ -259,9 +258,7 @@ void motoron(void)
 {
     if (!motor) {
         outb_p(0x1c,FDC_DOR);
-        //    printk("avant ksleep\n");
-        k_msleep(500); /* delay 500ms for motor to spin up */
-        //    printk("apres ksleep\n");
+        uninterruptible_sleep(500); /* delay 500ms for motor to spin up */
         motor = 1;
     }
 }
@@ -269,9 +266,14 @@ void motoron(void)
 /* this turns the motor off */
 void motoroff(void)
 {
+    /* XXX this suck! */
+#if 0
     if (motor) {
-        mtick = 36;   /* start motor kill countdown: 36 ticks ~ 2s */
+        outb_p(0x0c,FDC_DOR);  /* turn off floppy motor */
+        uninterruptible_sleep(500); /* delay 500ms for motor to spin up */
+        motor = 0;
     }
+#endif
 }
 
 void actual_turnoff(void)
@@ -286,14 +288,17 @@ void actual_turnoff(void)
 /* recalibrate the drive */
 void recalibrate(struct floppydev * device)
 {
+    unsigned long flags;
+
     device->to_wake=current;
-    cli();
     /* turn the motor on */
     motoron();
 
     /* send actual command bytes */
+    flags = irq_disable();
     sendbyte(CMD_RECAL);
     sendbyte(0);
+    irq_restore(flags);
 
     /* wait until seek finished */
     waitfdc(1);
@@ -302,27 +307,32 @@ void recalibrate(struct floppydev * device)
     motoroff();
 }
 
-/* seek to track */
+/* seek to track (1 = OK, 0 = error) */
 int seek(int track,struct floppydev * device)
 {
+    unsigned long flags;
+    
     device->to_wake=current;
-    cli();
     if (fdc_track == track)  /* already there? */
         return 1;
 
     motoron();
 
     /* send actual command bytes */
+    flags = irq_disable();
     sendbyte(CMD_SEEK);
     sendbyte(0);
     sendbyte(track);
+    irq_restore(flags);
 
     /* wait until seek finished */
-    if (!waitfdc(1))
+    if (!waitfdc(1)) {
+        printk("seek(): warning: floppy device timeout\n");
         return 0;     /* timeout! */
+    }
 
     /* now let head settle for 15ms */
-    k_msleep(15);
+    uninterruptible_sleep(15);
 
     motoroff();
 
@@ -562,25 +572,31 @@ int fdc_rw( int block,
             struct floppydev * device)
 {
     int head,track,sector,tries;
+    unsigned long flags;
+    int kernel;
 
-    //   printk("read ... %d\n",current->pid);
+#if 0
+    printk("fdc_rw(): PID %d, %s: block %d, offset %d, size %d\n",
+        p->pid, (read == 0) ? "write" : "read", block, offset, size);
+#endif
+
     device->to_wake=current;
     /* convert logical address into physical address */
     block2hts(block,&head,&track,&sector);
     //   printf("block %d = %d:%02d:%02d\n",block,head,track,sector);
 
-    /* spin up the disk */
-    motoron();
-
     if (!read && blockbuff)
     {
-        if(p!=NULL)get_cr3(p->context->cr3);
+        kernel = p->kernel;
+        if (kernel == 0)
+            set_cr3(mm_get_phys_cr3(p->space));
 
         /* copy data from data buffer into track buffer
          * This is write mode*/
         memcpy((void*)(tbaddr+offset),blockbuff,size);
 
-        if(p!=NULL)get_system_cr3();
+        if (kernel == 0)
+            get_system_cr3();
 
     }
 
@@ -597,15 +613,17 @@ int fdc_rw( int block,
         /* move head to right track */
         if (!seek(track,device)) {
             motoroff();
+            printk("fdc_rw(): warning: track seek failed\n");
             return 0;
         }
 
         /* program data rate (500K/s) */
         outb_p(0,FDC_CCR);
 
-        //printk("cli\n");
-        cli();
+        /* spin up the disk */
+        motoron();
 
+        flags = irq_disable();
         /* send command */
         if (read) {
             dma_xfer(2,tbaddr,512,0);
@@ -627,28 +645,32 @@ int fdc_rw( int block,
             sendbyte(DG168_GAP3RW);  /* gap 3 size for 1.68M read/write */
         sendbyte(0xff);            /* DTL = unused */
 
+        irq_restore(flags);
+
         /* wait for command completion */
         /* read/write don't need "sense interrupt status" */
-        if (!waitfdc(0))
-            return 0;   /* timed out! */
+        waitfdc(0);
+
+        /* Stop the motor */
+        motoroff();
 
         if ((status[0] & 0xc0) == 0) break;   /* worked! outta here! */
 
         recalibrate(device);  /* oops, try again... */
     }
 
-    /* stop the motor */
-    motoroff();
-
     if (read && blockbuff)
     {
-        if(p!=NULL)get_cr3(p->context->cr3);
+        kernel = p->kernel;
+        if (kernel == 0)
+            set_cr3(mm_get_phys_cr3(p->space));
 
         /* copy data from track buffer into data buffer
          * This is read mode */
         memcpy(blockbuff,(void*)(tbaddr+offset),size);
 
-        if(p!=NULL)get_system_cr3();
+        if (kernel == 0)
+            get_system_cr3();
     }
 
     /*   printk("status bytes: ");
@@ -657,7 +679,13 @@ int fdc_rw( int block,
 
          printk("\n");*/
 
-    return (tries != 3);
+    if (tries != 3) {
+        return 1;
+    }
+    else {
+        printk("fdc_rw(): warning: track seek failed\n");
+        return 0;
+    }
 }
 
 
@@ -666,6 +694,7 @@ int format_track(unsigned char track,DrvGeom *g,struct floppydev * device)
 {
     int i,h,r,r_id,split;
     char tmpbuff[256];
+    unsigned long flags;
 
     device->to_wake=current;
 
@@ -729,7 +758,7 @@ int format_track(unsigned char track,DrvGeom *g,struct floppydev * device)
         /* copy sector ID's to track buffer */
         memcpy((void*)tbaddr,tmpbuff,i);
 
-        cli();
+        flags = irq_disable();
         /* start dma xfer */
         dma_xfer(2,tbaddr,i,1);
 
@@ -743,6 +772,8 @@ int format_track(unsigned char track,DrvGeom *g,struct floppydev * device)
         else
             sendbyte(DG168_GAP3FMT);    /* gap3 size for 1.68M format */
         sendbyte(0);     /* filler byte */
+
+        irq_restore(flags);
 
         /* wait for command to finish */
         if (!waitfdc(0))

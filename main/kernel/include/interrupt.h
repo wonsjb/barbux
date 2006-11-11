@@ -1,4 +1,4 @@
-/* $Id: interrupt.h,v 1.5 2006/10/24 19:16:43 rmp91 Exp $ */
+/* $Id: interrupt.h,v 1.6 2006/11/11 16:50:43 rmp91 Exp $ */
 
 /*
  * interrupt.h
@@ -11,9 +11,10 @@
 
 #include <process.h>
 #include <features.h>
+#include <idt.h>
 
 void init_interrupt();
-void register_irq(unsigned int number, void (*callback)(unsigned int interrupt, struct process_context * context));
+void register_irq(unsigned int number, void (*callback)(unsigned int interrupt, struct trap_frame *tf));
 
 /* Local interrupt enable/disable */
 

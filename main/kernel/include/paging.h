@@ -1,4 +1,4 @@
-/* $Id: paging.h,v 1.6 2006/09/26 01:35:40 rmp91 Exp $ */
+/* $Id: paging.h,v 1.7 2006/11/11 16:50:43 rmp91 Exp $ */
 
 /* 
  * paging.h
@@ -222,7 +222,8 @@ void page_flush (pg_entry_t **pg_dir);
 
 /* Allocates a page table */
 void page_table_alloc (pg_entry_t **pg_dir, int table);
-
+/* Get page physical address */
+void *page_addr (pg_entry_t **pg_dir, void *page);
 
 /* ASM func */
 void pg_table_linear_fill (pg_entry_t *table, void *phys_addr, int flags, int count);
@@ -275,14 +276,14 @@ void pg_table_linear_and (pg_entry_t *table, uint32_t flags, int count);
 
 
 /* Assembly routines */
-pg_entry_t **pg_get_cr3 (void);
-void set_cr3 (pg_entry_t **new_cr3);
 void pge_enable (void);
 void pge_disable (void);
 void flush_all_tlb (void);
 /* Not available on all processors, NEVER use directly */
 void flush_one_tlb (void *page);
 void flush_pge_tlb (void);
+
+#define pg_get_cr3() ((pg_entry_t **) get_cr3())
 
 #endif	/* __ASSEMBLY__ */
 

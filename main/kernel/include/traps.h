@@ -1,4 +1,4 @@
-/* $Id: traps.h,v 1.2 2006/10/21 14:33:34 rmp91 Exp $ */
+/* $Id: traps.h,v 1.3 2006/11/11 16:50:43 rmp91 Exp $ */
 
 /*
  * traps.h
@@ -9,11 +9,13 @@
 #ifndef _TRAPS_H_
 #define _TRAPS_H_
 
+#include <idt.h>
+
 #ifndef __ASSEMBLY__
 
 #include <process.h>
 
-struct trap_frame {
+struct early_trap_frame {
 	uint32_t eax;
 	uint32_t ebx;
 	uint32_t ecx;
@@ -32,9 +34,9 @@ struct trap_frame {
 	uint32_t eflags;
 };
 
-#define TRAP_HANDLER(name)                                      \
-void name(void);                                                \
-void do_##name(void *,unsigned long, struct process_context *);
+#define TRAP_HANDLER(vector,name)                               \
+void trap_entry_##vector(void);                                 \
+void name(struct trap_frame *);
 
 void traps_init(void);
 void system_call(void);

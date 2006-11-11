@@ -19,6 +19,7 @@
  */
 
 #include <btypes.h>
+#include <barbux.h>
 #include <block.h>
 #include <vfs.h>
 #include <kalloc.h>
@@ -29,6 +30,7 @@
 #include <process.h>
 #include <fs.h>
 #include <stat.h>
+#include <features.h>
 
 #define FAT_DIR_ENTRY_SIZE    32
 
@@ -171,15 +173,18 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
     struct fat_bpb bpb;
     struct fat_data *data = 0;
     uint32_t first_fat, magic;
+    const char *error = NULL;
 
     if (!dev || !racine)
     {
+        error = "no dev/root";
         goto fail;
     }
 
     data = (struct fat_data *) kalloc (sizeof (*data));
     if (! data)
     {
+        error = "out of kernel memory";
         goto fail;
     }
 
@@ -192,6 +197,7 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
     int res = dev->read(dev, current, &bpb, 0, 0, sizeof (bpb));
     if (res != sizeof (bpb))
     {
+        error = "I/O error";
         goto fail;
     }
 
@@ -201,6 +207,7 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
 
     if (data->logical_sector_bits < dev->bloc_size_bit)
     {
+        error = "bad logical sector size";
         goto fail;
     }
 
@@ -209,6 +216,7 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
     data->cluster_bits = fat_log2 (bpb.sectors_per_cluster);
     if (data->cluster_bits < 0)
     {
+        error = "bad cluster size";
         goto fail;
     }
 
@@ -220,6 +228,7 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
 
     if (data->fat_sector == 0)
     {
+        error = "fat sector is zero";
         goto fail;
     }
 
@@ -230,6 +239,7 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
 
     if (data->sectors_per_fat == 0)
     {
+        error = "no sectors per fat";
         goto fail;
     }
 
@@ -241,12 +251,14 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
 
     if (data->num_sectors == 0)
     {
+        error = "zero sector count";
         goto fail;
     }
 
     /* Get information about the root directory.  */
     if (bpb.num_fats == 0)
     {
+        error = "root directory has 0 fats";
         goto fail;
     }
 
@@ -265,6 +277,7 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
 
     if (data->num_clusters <= 2)
     {
+        error = "cluster count less than 2";
         goto fail;
     }
 
@@ -325,6 +338,7 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
                   0,
                   sizeof (first_fat)) != sizeof (first_fat))
     {
+        error = "I/O error";
         goto fail;
     }
 
@@ -360,7 +374,11 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
 fail:
 
     kfree (data);
-    printk("Error : not a fat filesystem\n");
+    if (error != NULL)
+        printk("fat_mount(): unable to mount filesystem: %s\n", error);
+    else
+        printk("fat_mount(): unable to mount filesystem\n");
+
     return -1;
 }
 
@@ -704,7 +722,7 @@ static int fat_fstat(struct stat *buf, struct fichier * fich)
     struct stat a_stat;
     a_stat.st_size=fich->size;
 
-    get_cr3(fich->owner->context->cr3);
+    set_cr3(mm_get_phys_cr3(fich->owner->space));
     memcpy(buf, &a_stat, sizeof(struct stat));
     get_system_cr3();
 

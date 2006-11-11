@@ -1,4 +1,4 @@
-/* $Id: console.c,v 1.7 2006/10/08 22:22:50 rmp91 Exp $ */
+/* $Id: console.c,v 1.8 2006/11/11 16:50:43 rmp91 Exp $ */
 
 #include <bstdarg.h>
 #include <process.h>
@@ -9,6 +9,7 @@
 #include <vsprintf.h>
 #include <devfs.h>
 #include <console.h>
+#include <features.h>
 
 extern int __debug;
 

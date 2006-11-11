@@ -1,4 +1,4 @@
-/* $Id: scheduler.c,v 1.3 2006/10/24 20:07:29 rmp91 Exp $ */
+/* $Id: scheduler.c,v 1.4 2006/11/11 16:50:44 rmp91 Exp $ */
 
 #include <io.h>
 #include <process.h>
@@ -31,131 +31,147 @@ struct process * current;
 extern struct process * proc0;
 int reschedule = 0;
 
-void schedule(struct process_context * current_context)
+void timer_interrupt(unsigned int irq, struct trap_frame *tf);
+struct process *schedule(void);
+static void update_timeouts(void);
+
+/*
+ * schedule()
+ *
+ * Find a runnable process. Called by assembly code only.
+ * Use kschedule() to voluntarly relinquish the CPU in kernel mode.
+ */
+
+struct process *schedule (void)
 {
     struct process * p;
-    if(current!=NULL)
-    {
-        current->time++;
-        current->ttl--;
-    }
+    int n_running;
+    int new_cycle = 0;
 
+again:
+    p = proc0->suiv;
+    n_running = 0;
 
-    // current can be null if the current process just exited
-    if (current == NULL || current->ttl<=0)
-    {
-        if(current!=NULL)
-        {
-            p=current->suiv;
-        }
-        else
-        {
-            p=proc0;
-        }
-
-        while(p->state!=RUNNING && p->state!=SYSTEM_WAKE)
-        {
-            if(p->state==SLEEPING)
-            {
-                if (p->tts <= jiffies)
-                {
-                    p->state=RUNNING;
-                    p->tts = 0; // pour signaler au process dormant son timeout
-                    break;
-                }
-            }
-
-            // This code is probably obsolete ...
-            if(p->state == MORT)
-            {
-                struct process * p2=p->suiv;
-                delete_process(p->pid);
-                p=p2;
-                continue;
-            }
-
-            if(p->state == SYSTEM_SLEEP && p->tts!=0 && p->tts<=jiffies)
-            {
-                p->state = SYSTEM_TIMEOUT;
-                p->tts = 0;
+    while (p != proc0) {
+        if (p->state == RUNNING) {
+            n_running++;
+            if (p->ttl > 0)
                 break;
-            }
-
-            p=p->suiv;
         }
-
-        p->ttl=p->priority;
-
-        // have we actually changed ?
-        if (current != p || current == proc0)
-        {
-            if(current!=NULL) memcpy((char*)current->context,(char*)current_context,sizeof(struct process_context));
-            memcpy((char*)current_context,(char*)p->context,sizeof(struct process_context));
-            current=p;
-        }
-
-        //if(p->pid==101)    affiche_process(p->context);
-        //    if(current->pid != p->pid && (current->pid == 1 || p->pid == 1))
-        //        if(current->pid!=0) printk("Switch !!! %d -> %d time = %d jiffies = %d\n",current->pid,p->pid,current->time,jiffies);
+        p = p->suiv;
     }
+
+    /* No runnable process has enough TTL to run, distribute some */
+    if (p == proc0 && n_running > 0 && new_cycle == 0) {
+        for (p = proc0->suiv; p != proc0; p = p->suiv) {
+            p->ttl = p->priority;
+        }
+        new_cycle = 1;
+        goto again;
+    }
+
+    if (p->state != RUNNING) {
+        /* Something went REALLY wrong */
+        printk("schedule(): selected PID %d, state %d, ttl %d\n", p->pid, p->state, p->ttl);
+        printk("schedule(): process list:\n");
+        p = proc0;
+        do {
+            printk("schedule(): pid %d, state %d, ttl %d\n", p->pid, p->state, p->ttl);
+            p = p->suiv;
+        } while (p != proc0);
+        panic("schedule() selected a non runnable process!");
+    }
+
+    /* Clear the reschedule flag */
+    reschedule = 0;
+
+    /* p is runnable and got some TTL */
+    return p;
 }
 
-void do_switch_task(struct process_context current_context)
-{
-    if (current == NULL) goto suite;//{printk("process null\n"); goto suite;}
-    if (current == PROCESS_EXITING) goto fin;
-    if (current->state==UNINTERRUPTIBLE) goto fin;  // process systeme non interruptible
-    if (current_context.cs == 0x10 && !current->kernel && current->state!=SYSTEM_SLEEP) goto fin; // en appel systeme
-    if (current->kernel && current->state==STOPPED && self_sleep == 0) goto fin; // un process systeme va bientot se coucher, on le laisse faire
-    if (!current->kernel && current->state==SYSTEM_SLEEP && self_sleep == 0) goto fin; // un process user va bientot se coucher, on le laisse faire
-
-suite:
-
-    scheduling=1;
-    schedule(&current_context);
-    scheduling=0;
-
-
-fin:
-
-    pic_ack_interrupt(0);
-}
-
-void switch_task();
-void switch_task_2();
-
-void testtimer();
-
-static void init_timer()
+static void init_timer(void)
 {
     outb_p(0x36,0x43);
     outb_p(LATCH & 0xff,0x40);
     outb(LATCH >> 8,0x40);
 }
 
-static void init_tss()
+static void init_tss(void)
 {
 
-    tss_systeme->esp0= ((int)piletss_end) - 5 * sizeof(int);
-    tss_systeme->ss0=0x18;
+    tss_systeme->esp0 = ((int)piletss_end) - 5 * sizeof(int);
+    tss_systeme->ss0 = KERNEL_DS;
     __asm__("movw $0x30,%ax ; ltr %ax;");
 
 }
 
-void init_scheduling()
+void init_scheduling(void)
 {
     init_tss();
     proc0_init();
-    //    create_process();
-    //    create_process();
-    cli();
+    reaper_init();
     init_timer();
+    register_irq(0, timer_interrupt);
+}
 
+/*
+ * timer_interrupt()
+ *
+ * Handler for PIT interrupts
+ */
 
-    /* XXX: we do not use the new IRQ handling */
-    set_intr_gate(0x20,&switch_task);
-    set_intr_gate(0x68,&switch_task_2);
-    pic_enable_interrupt(0);
-    //   __asm__("sti");
+void timer_interrupt(unsigned int irq, struct trap_frame *tf)
+{
+    jiffies++;
+
+    if ((tf->cs & 0x3) == 0x3)
+        get_system_cr3();
+    
+    /* Update current time and ttl */
+    if ((tf->cs & 0x3) == 0x3)
+        current->utime++;
+    else
+        current->stime++;
+
+    if (current != proc0)
+        current->ttl--;
+
+    pic_ack_interrupt(irq);
+
+    update_timeouts();
+
+    /* If current process has eaten all his time, call scheduler before returning to user mode */
+    if (current->ttl <= 0)
+       reschedule = 1;
+
+    if ((tf->cs & 0x3) == 0x3)
+        get_user_cr3();
+}
+
+/*
+ * update_timeouts()
+ *
+ * Check process for timeout and wake them up if necessary
+ */
+
+static void update_timeouts(void)
+{
+    unsigned long flags;
+    struct process *p;
+    
+    flags = irq_disable();
+    p = proc0->suiv;
+
+    while (p != proc0) {
+        if ((p->state == SLEEPING || p->state == UNINTERRUPTIBLE)
+          && p->tts > 0 && p->tts <= jiffies) {
+            p->state = RUNNING;
+            p->timeout = 1;
+            p->tts = 0;
+        }
+        p = p->suiv;
+    }
+
+    irq_restore(flags);
 }
 

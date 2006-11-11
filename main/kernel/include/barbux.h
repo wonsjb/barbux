@@ -1,4 +1,4 @@
-/* $Id: barbux.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: barbux.h,v 1.3 2006/11/11 16:50:43 rmp91 Exp $ */
 
 
 #ifndef BARBUX_H
@@ -23,11 +23,6 @@ int del_console(int i);
 int clear_console(int i);
 int text(int i,char* a);
 int printk(const char *fmt, ...);
-
-// process.c
-struct process * get_process(int pid);
-void get_system_cr3();
-void get_user_cr3();
 
 
 #endif

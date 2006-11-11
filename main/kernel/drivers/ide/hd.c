@@ -1,4 +1,4 @@
-/* $Id: hd.c,v 1.5 2006/10/24 21:43:01 barbux Exp $ */
+/* $Id: hd.c,v 1.6 2006/11/11 16:50:43 rmp91 Exp $ */
 
 /*
  * Copyright (C) 2000, Thomas Petazzoni <thomas.petazzoni@enix.org>
@@ -21,6 +21,7 @@
 #include <vsprintf.h>
 #include <block.h>
 #include <string.h>
+#include <features.h>
 
 
 // Used to parse the first block (were is the partition table)
@@ -721,7 +722,7 @@ static int _ide_io_polled_operation(ide_device_t *dev, int op_type,
     /* Read the data */
     if(op_type == IDE_READ)
     {
-        if(owner != NULL) get_cr3(owner->context->cr3);
+        if(owner != NULL) set_cr3(mm_get_cr3(owner->space));
 
         int nbread = 0;
         unsigned short w;
@@ -769,7 +770,7 @@ static int _ide_io_polled_operation(ide_device_t *dev, int op_type,
     }
     else if(op_type == IDE_WRITE)
     {
-        if(owner != NULL) get_cr3(owner->context->cr3);
+        if(owner != NULL) set_cr3(mm_get_cr3(owner->space));
 
         int nbwrite = 0;
         unsigned short w;

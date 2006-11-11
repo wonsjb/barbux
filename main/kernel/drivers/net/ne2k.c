@@ -1,4 +1,4 @@
-/* $Id: ne2k.c,v 1.6 2006/10/24 19:16:43 rmp91 Exp $ */
+/* $Id: ne2k.c,v 1.7 2006/11/11 16:50:43 rmp91 Exp $ */
 
 #include <process.h>
 #include <io.h>
@@ -144,7 +144,7 @@ void ne2k_pci_reset_8390(long base)
 short SA_prom[32];
 unsigned char mac[6];
 
-void network_interrupt(unsigned int interrupt, struct process_context * context);
+void network_interrupt(unsigned int interrupt, struct trap_frame *tf);
 //static unsigned char *  buffer_ethernet;
 static struct eth_dev * dev_irq;
 
@@ -427,7 +427,7 @@ static void ne2k_pci_block_input(struct eth_dev * dev,int count,unsigned char * 
 }
 
 
-void network_interrupt(unsigned int interrupt, struct process_context * context)
+void network_interrupt(unsigned int interrupt, struct trap_frame *tf)
 {
     int curr_page;
     static int old_curr_page=0x50;

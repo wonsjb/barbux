@@ -1,4 +1,4 @@
-/* $Id: bkdb.c,v 1.2 2006/10/10 21:59:30 rmp91 Exp $ */
+/* $Id: bkdb.c,v 1.3 2006/11/11 16:50:43 rmp91 Exp $ */
 
 /*
  * bkdb.c
@@ -11,19 +11,17 @@
 #include <panic.h>
 #include <syms.h>
 #include <bkdb.h>
+#include <string.h>
+#include <idt.h>
 
 #define MAX_TRACE_LEN 32
 
-static int build_call_trace (void **trace, int max_count, void *ebp);
-static void do_print_call_trace(void **trace, int count, int (*printfn)(const char *fmt, ...));
+static void do_print_call_trace (int max_count, void *ebp, int (*printfn)(const char *fmt, ...));
 
 static int call_trace_in_progress = 0;
 
 void print_call_trace(void * ebp, int (*printfn)(const char *fmt, ...))
 {
-	void *trace[MAX_TRACE_LEN];
-	int count;
-
 	if (call_trace_in_progress == 1)
 		printfn("Faulted while building call trace, aborting...\n");
 	else {
@@ -31,43 +29,66 @@ void print_call_trace(void * ebp, int (*printfn)(const char *fmt, ...))
 		if (!ebp)
 			ebp = (void *) get_ebp();
 		call_trace_in_progress = 1;
-		count = build_call_trace(trace, MAX_TRACE_LEN, ebp);
-		do_print_call_trace(trace, count, printfn);
+		do_print_call_trace(MAX_TRACE_LEN, ebp, printfn);
 		call_trace_in_progress = 0;
 	}
 }
 
-static int build_call_trace (void **trace, int max_count, void *ebp)
+static void do_print_call_trace (int max_count, void *ebp, int (*printfn)(const char *fmt, ...))
 {
 	int i = 0;
-	uint32_t *p = ebp;
+	vaddr_t *p = (vaddr_t *) ebp;
+    vaddr_t eip;
+    struct symbol *s;
+    struct trap_frame *tf;
 
-	while (i < max_count)
+	eip = p[1];
+
+	while (i < MAX_TRACE_LEN)
 	{
-		if (p == NULL)
-			break;
-		trace[i] = (void *) p[1];
-		p = (uint32_t *) *p;
-		i++;
+        /* Out of kernel range? bail out */
+        if (!symbol_in_kernel_range(eip)) {
+            break;
+        }
+        
+        s = symbol_lookup_by_addr(eip);
+        /* Simple case: no sym table */
+        if (s == NULL) {
+			printfn("<unknown symbol> at 0x%.8x\n", eip);
+            p = (vaddr_t *) *p;
+            if (p == NULL)
+                 break;
+            eip = p[1];
+		    i++;
+            continue;
+        }
+        /* We know the sym name, check for special cases */
+        if (!strncmp(s->name, "irq_entry_", 10)) {
+            printfn("<IRQ %s>\n", s->name + 10);
+            tf = (struct trap_frame *) *p;
+            p = (vaddr_t *) tf->ebp;
+            eip = tf->eip;
+        }
+        else if (!strncmp(s->name, "trap_entry_", 11)) {
+            printfn("<Trap %s>\n", s->name + 11);
+            tf = (struct trap_frame *) *p;
+            p = (vaddr_t *) tf->ebp;
+            eip = tf->eip;
+        }
+        else if (!strcmp(s->name, "system_call")) {
+            tf = (struct trap_frame *) *p;
+            printfn("<System call %d>\n", tf->eax);
+            break;
+        }
+        else {
+            printfn("%s() at %s+0x%x\n", s->name, s->name,
+                eip - s->addr);
+            p = (vaddr_t *) *p;
+            if (p == NULL)
+                break;
+            eip = p[1];
+        }
+        i++;
 	}
-	return i;
-}
-
-static void do_print_call_trace (void **trace, int count, int (*printfn)(const char *fmt, ...))
-{
-	int i;
-	struct symbol *s;
-
-	printfn("Call trace:\n");
-
-	for (i = 0; i < count; i++)
-	{
-		s = symbol_lookup_by_addr((vaddr_t) trace[i]);
-		if (s)
-			printfn("%s() at %s+0x%x\n", s->name, s->name,
-				((vaddr_t) trace[i]) - s->addr);
-		else
-			printfn("<unknown symbol> at 0x%.8x\n", trace[i]);
-	}	
 }
 

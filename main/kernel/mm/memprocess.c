@@ -1,4 +1,4 @@
-/* $Id: memprocess.c,v 1.6 2006/10/01 16:31:46 barbux Exp $ */
+/* $Id: memprocess.c,v 1.7 2006/11/11 16:50:44 rmp91 Exp $ */
 
 #include <memprocess.h>
 #include <process.h>
@@ -7,6 +7,7 @@
 #include <rbmap.h>
 #include <paging.h>
 #include <panic.h>
+#include <console.h>
 
 int create_mem_process(MemProc * memProc, struct process * proc)
 {
@@ -66,6 +67,16 @@ int create_mem_process(MemProc * memProc, struct process * proc)
 		page_map ((pg_entry_t **) cr3, (void *) (i * PAGE_SIZE), (void *) (i * PAGE_SIZE));
 #endif
 	}
+
+    // On mappe la pile kernel du process
+    e = (proc->stack - KSTACK_SZ) & 0xfffff000;
+    while (e < proc->stack) {
+        if (page_map((pg_entry_t **) cr3, page_addr((pg_entry_t **) KERNEL_PG_DIR, (void *) e),
+          (void *) e) != 0) {
+            panic("create_mem_process(): unable to map new process' kernel stack");
+        }
+        e += PAGE_SIZE;
+    }
 
 	return 0;
 }

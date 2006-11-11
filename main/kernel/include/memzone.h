@@ -1,5 +1,7 @@
-/* $Id: memzone.h,v 1.2 2004/07/15 16:06:02 rmp91 Exp $ */
+/* $Id: memzone.h,v 1.3 2006/11/11 16:50:43 rmp91 Exp $ */
 
+#ifndef _MEMZONE_H_
+#define _MEMZONE_H_
 
 /////////////////
 // Memzone.h
@@ -52,3 +54,8 @@ unsigned long mm_get_phys_cr3(struct Space * uspace);
 
 // Get the physical location of the meminfo page
 unsigned long mm_get_phys_meminfo(struct Space * uspace);
+
+// Create initial process's space
+struct Space *init_proc0_space(void);
+
+#endif

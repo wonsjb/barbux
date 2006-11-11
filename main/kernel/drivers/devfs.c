@@ -1,4 +1,4 @@
-/* $Id: devfs.c,v 1.3 2006/09/11 18:06:22 barbux Exp $ */
+/* $Id: devfs.c,v 1.4 2006/11/11 16:50:43 rmp91 Exp $ */
 
 #include <devfs.h>
 #include <vfs.h>
@@ -14,6 +14,8 @@
 #include <char.h>
 #include <block.h>
 #include <fs.h>
+#include <features.h>
+
 typedef enum
 {
 	char_dev_e,
@@ -176,7 +178,7 @@ ssize_t devfs_read(char * dest,ssize_t nb,struct fichier * fich)
 		send.heurecreation=hp ;
 		send.datecreation=dp ;
 
-		get_cr3(fich->owner->context->cr3);
+        set_cr3(mm_get_phys_cr3(fich->owner->space));
 		memcpy(dest+i,&send,sizeof(struct vfs_fichier));
 		get_system_cr3();
 

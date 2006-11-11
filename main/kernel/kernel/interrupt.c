@@ -1,4 +1,4 @@
-/* $Id: interrupt.c,v 1.15 2006/10/24 19:16:43 rmp91 Exp $ */
+/* $Id: interrupt.c,v 1.16 2006/11/11 16:50:43 rmp91 Exp $ */
 
 /*
  * interrupt.c
@@ -89,9 +89,9 @@ void (*irq_entries[32])(void)=
     irq_entry_31
 };
 
-void (*c_irq_entries[32])(unsigned int interrupt, struct process_context * ebb);
+void (*c_irq_entries[32])(unsigned int interrupt, struct trap_frame *tf);
 
-void init_interrupt()
+void init_interrupt(void)
 {
     int i;
     int pic_base; 
@@ -107,7 +107,7 @@ void init_interrupt()
     sti();
 }
 
-void register_irq(unsigned int number, void (*callback)(unsigned int interrupt, struct process_context * context))
+void register_irq(unsigned int number, void (*callback)(unsigned int interrupt, struct trap_frame *tf))
 {
     c_irq_entries[number] = callback;
     pic_enable_interrupt(number);
@@ -116,7 +116,7 @@ void register_irq(unsigned int number, void (*callback)(unsigned int interrupt, 
 #endif
 }
 
-void irq_dispatcher(unsigned int number, struct process_context context)
+void irq_dispatcher(unsigned int number, struct trap_frame *tf)
 {
 #ifdef INTERRUPT_DEBUG
     printk_r("IRQ %d detected\n", number);
@@ -127,7 +127,7 @@ void irq_dispatcher(unsigned int number, struct process_context context)
     }
     else
     {
-        c_irq_entries[number](number, &context);
+        c_irq_entries[number](number, tf);
     }
 }
 

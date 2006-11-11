@@ -1,4 +1,4 @@
-/* $Id: vfs.c,v 1.3 2006/09/11 18:06:22 barbux Exp $ */
+/* $Id: vfs.c,v 1.4 2006/11/11 16:50:43 rmp91 Exp $ */
 
 /************************************************
  * Barbux Virtual File System implantation
@@ -7,6 +7,7 @@
  *
  ***********************************************/
 
+#include <barbux.h>
 #include <stdio.h>
 #include <erreur.h>
 #include <fs.h>
@@ -15,6 +16,8 @@
 #include <fichier.h>
 #include <kalloc.h>
 #include <string.h>
+#include <features.h>
+#include <panic.h>
 
 static struct heure hp = {19,30,0};
 static struct date dp = {19,2,1981};
@@ -25,13 +28,14 @@ static struct vfs_rep * getbyint(struct vfs_rep * racine,int n);
 
 int vfs_generic_close(struct fichier * fich)
 {
+/*
+ * XXX: do_close() already do the free!
 	int i = fich->nb;
 	struct process * own = fich->owner;
 
 	kfree(fich);
-
 	own->fichier[i]=NULL;
-
+*/
 	return 0;
 }
 
@@ -55,7 +59,7 @@ ssize_t vfs_generic_read(char * dest,ssize_t nb,struct fichier * fich)
 		send.heurecreation=hp ;
 		send.datecreation=dp ;
 
-		get_cr3(fich->owner->context->cr3);
+		set_cr3(mm_get_phys_cr3(fich->owner->space));
 		memcpy(dest+i,&send,sizeof(struct vfs_fichier));
 		get_system_cr3();
 
@@ -104,9 +108,7 @@ int vfs_generic_open(struct fichier * fich,const char * name,int type,struct vfs
 int vfs_init()
 {
 	root = (struct vfs_rep *)kalloc(sizeof(struct vfs_rep));
-	//    printk("coucou\n");
 	root->name = (char *)kalloc(1);
-	//    printk("coucou2\n");
 	root->name[0]='\0';
 	root->next = NULL;
 	root->pere = NULL;

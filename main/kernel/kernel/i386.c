@@ -1,10 +1,11 @@
-/* $Id: i386.c,v 1.1 2006/10/21 14:34:34 rmp91 Exp $ */
+/* $Id: i386.c,v 1.2 2006/11/11 16:50:43 rmp91 Exp $ */
 
 #include <string.h>
 
 #ifndef BVM
 #include <mem.h>
 #endif
+#include <barbux.h>
 #include <cpu.h>
 #include <multiboot.h>
 #include <paging.h>
@@ -25,6 +26,59 @@ idt_entry_t *idt;
 extern idt_entry_t idtstore;
 /* Multiboot info (i386 kernel loader) */
 multiboot_info_t *mbi;
+/* ASM function for fork() return */
+void schedule_finish(void);
+
+/*
+ * init_hardware_context()
+ *
+ * Setup hardware context of a newly created process
+ */
+
+void init_hardware_context(struct process *p, vaddr_t code_addr, vaddr_t stack_addr)
+{
+    struct trap_frame *tf;
+    unsigned long *ptr;
+
+    /*
+     * Fake a trap frame on top of the kernel stack.
+     * See switch_task() in kernel/entry.S for more info about stack layout on process switch
+     */
+    tf = (struct trap_frame *) (p->stack - (sizeof(struct trap_frame) + sizeof (long)));
+    memset(tf, 0, sizeof(struct trap_frame));
+
+    ptr = (unsigned long *) tf;
+    ptr--;
+    
+    tf->esp = stack_addr;
+    tf->eip = code_addr;
+    tf->eflags = DEFAULT_EFLAGS;
+    if (p->kernel) {
+        tf->cs = KERNEL_CS;
+        tf->ds = KERNEL_DS;
+        tf->es = KERNEL_DS;
+        tf->fs = KERNEL_DS;
+        tf->gs = KERNEL_DS;
+        tf->ss = KERNEL_DS;
+        *ptr = (unsigned long) KERNEL_PG_DIR;
+    }
+    else {
+        tf->cs = USER_CS;
+        tf->ds = USER_DS;
+        tf->es = USER_DS;
+        tf->fs = USER_DS;
+        tf->gs = USER_DS;
+        tf->ss = USER_DS;
+        *ptr = mm_get_phys_cr3(p->space);
+    }
+    ptr--;
+    *ptr = (unsigned long) schedule_finish;
+    ptr--;
+    *ptr = 0; /* Fake %ebp */
+
+    p->context.esp = (unsigned long) ptr;
+}
+
 
 /*
  * setup_i386()

@@ -1,4 +1,4 @@
-/* $Id: syscall.c,v 1.12 2006/10/24 20:41:08 barbux Exp $ */
+/* $Id: syscall.c,v 1.13 2006/11/11 16:50:44 rmp91 Exp $ */
 
 #include <process.h>
 #include <erreur.h>
@@ -18,6 +18,8 @@
 #include <paging.h>
 #include <kalloc.h>
 #include <stat.h>
+#include <features.h>
+#include <process.h>
 
 #define SYSTEM 3
 
@@ -35,32 +37,17 @@ static char buffer_name[256];
 
 int do_sleep(unsigned long time)
 {
-    unsigned long tmp;
-    tmp=time;
-    tmp *= HZ;
-    tmp+=jiffies;
     get_system_cr3();
-    current->state=SLEEPING;
-    current->tts=tmp;
-    current->ttl = 0;
+    go_to_sleep(time * 1000);
     get_user_cr3();
-    reschedule=1;
     return 0;
 }
 
 int do_usleep(unsigned long time)
 {
-    unsigned long tmp;
-    tmp=time;
-    tmp *= HZ;
-    tmp /=1000;
-    tmp+=jiffies;
     get_system_cr3();
-    current->state=SLEEPING;
-    current->tts=tmp;
-    current->ttl = 0;
+    go_to_sleep(time);
     get_user_cr3();
-    reschedule=1;
     return 0;
 }
 
@@ -132,47 +119,47 @@ void do_exit(int ret)
     get_system_cr3();
     SYSENTRY;
 
-    if(current->wait_for_wait == 0)
+    if (current->wait_for_wait != 0)
     {
+        current->ret_val = ret;
 
-        free_process(current);
-        current = NULL;
+        mutex_lock(current->parent->mutex_wait);
+        current->parent->fils_waiting=current;
 
-        //    current->state=MORT;
-        //    current->ttl=0;
-        reschedule=1;
-        SYSEND;
-        return;
+        current->parent->nb_fils--;
+        if (current->parent->wait_fils==1)
+            mutex_unlock(current->parent->mutex_wait2);
+
+        mutex_lock(current->parent->mutex_wait3);
     }
 
-    current->ret_val = ret;
-
-    mutex_lock(current->parent->mutex_wait);
-    current->parent->fils_waiting=current;
-
-    current->parent->nb_fils--;
-    if (current->parent->wait_fils==1) mutex_unlock(current->parent->mutex_wait2);
-
-    mutex_lock(current->parent->mutex_wait3);
-
-    //    current->state=MORT;
-    //    current->ttl=0;
-    free_process(current);
-    current = NULL;
-    reschedule=1;
-    SYSEND;
-    return;
+    process_exit(current);
+    /* NOTREACHED */
 }
 
 int do_kill(int pid)
 {
     struct process * p;
+    int ret = 0;
+
     get_system_cr3();
     SYSENTRY;
-    p=get_process(pid);
-    if(p==NULL) return -2;
-    if((current->uid !=0) && (current->uid!=p->uid)) return -1;
-    free_process(p);
+
+    p = get_process(pid);
+    if (p == NULL) {
+        ret = -2;
+        goto out;
+    }
+
+    if ((current->uid !=0) && (current->uid!=p->uid)) {
+        ret = -1;
+        goto out;
+    }
+
+    process_exit(p);
+
+out:
+    SYSEND;
     get_user_cr3();
     return 0;
 }
@@ -453,7 +440,7 @@ int do_gettime(void)
 {
     int i;
     get_system_cr3();
-    i=(int)(current->time / HZ);
+    i=(int)(current->utime / HZ);
     get_user_cr3();
     return i;
 }
@@ -582,7 +569,7 @@ int do_get_processes(struct procinfo * pi)
             pf.pid = p->pid;
             pf.uid = p->uid;
             pf.priority = p->priority;
-            pf.time = p->time / HZ;
+            pf.time = p->utime / HZ;
             pf.console = p->console;
             pf.state = p->state;
             get_user_cr3();

@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.18 2006/10/24 20:41:08 barbux Exp $ */
+/* $Id: main.c,v 1.19 2006/11/11 16:50:43 rmp91 Exp $ */
 
 #include <string.h>
 #ifndef BVM
@@ -67,8 +67,6 @@ void main(void)
 
     /* Initialize the scheduler */
     init_scheduling();
-    /* XXX: arch-dep fix: fake a clock interrupt */
-    __asm__("int $0x20");
 
     /* Create process 1 (init) */
     kernel_thread(init_start);
@@ -81,8 +79,8 @@ void kernel_idle()
 {
     while(1)
     {
-        // do nothing
         __asm__("hlt");
+        kschedule();
     }
 }
 
@@ -117,19 +115,19 @@ void init_start()
     const char * aBootLocation = "/floppy";
     const char * aInitFileName = "/floppy/init";
 
-    printk("Trying to mount boot fs\n");
-    printk("looking for boot fs : %s\n",aBootFs);
+    printk("Looking for boot fs : %s\n",aBootFs);
     struct fs_driver * fs_boot = get_fs_by_name(aBootFs);
     if(!fs_boot) panic("boot fs not found...");
 
-    printk("looking for boot driver : %s\n",aBootDriver);
+    printk("Looking for boot driver : %s\n",aBootDriver);
     struct block_driver * driver_boot = get_block_driver_by_name(aBootDriver);
     if(!driver_boot) panic("boot driver not found");
 
-    printk("looking for boot device : %s\n",aBootDevice);
+    printk("Looking for boot device : %s\n",aBootDevice);
     struct block_dev * block_boot = driver_boot->get_device(aBootDevice,driver_boot);
     if(!block_boot) panic("boot device not found");
 
+    printk("Mounting boot fs...\n");
     int res = vfs_mount(aBootLocation, fs_boot, block_boot);
     if(res!=0) panic("cannot mount boot fs on boot device");
 
@@ -145,7 +143,7 @@ void init_start()
 
     printk("Created init process number %d\n",pid);
 
-    process_exit();
+    process_exit(current);
 }
 
 /*

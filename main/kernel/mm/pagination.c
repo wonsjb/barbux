@@ -1,4 +1,4 @@
-/* $Id: pagination.c,v 1.7 2006/10/08 22:22:50 rmp91 Exp $ */
+/* $Id: pagination.c,v 1.8 2006/11/11 16:50:44 rmp91 Exp $ */
 
 ////////////////
 // Pagination
@@ -16,6 +16,7 @@
 #include <multiboot.h>
 #include <panic.h>
 #include <console.h>
+#include <features.h>
 
 #ifndef MM_NG
 
@@ -38,8 +39,6 @@ void page_table_free (pg_entry_t **pg_dir, int table);
 int page_table_empty (pg_entry_t **pg_dir, int table);
 /* Test if at least of the bits of mask is set on page */
 int page_bits (pg_entry_t **pg_dir, void *page, int mask);
-/* Get page physical address */
-void *page_addr (pg_entry_t **pg_dir, void *page);
 /* For debugging */
 void page_dump (pg_entry_t **pg_dir, void *page, char *str);
 
@@ -350,7 +349,7 @@ void *page_addr (pg_entry_t **pg_dir, void *page)
     p = pg_dir[PAGE_DIR(page)];
     if (!(((pg_entry_t) p) & PG_DIR_PRESENT))
     {
-        panic ("page_addr(): trying to get address of non present page");
+        panic ("page_addr(): trying to get address of non present page (empty l2 entry)");
     }
 
     p = (pg_entry_t *) PG_ENTRY_TO_ADDR (p);
@@ -358,7 +357,7 @@ void *page_addr (pg_entry_t **pg_dir, void *page)
 
     if (!(p[PAGE_TABLE(page)] & PG_TABLE_PRESENT))
     {
-        panic ("page_addr(): trying to get address of non present page");
+        panic ("page_addr(): trying to get address of non present page (empty l1 entry)");
     }
 
     phys_page = (void *) (p[PAGE_TABLE(page)] & PG_TABLE_ADDR);

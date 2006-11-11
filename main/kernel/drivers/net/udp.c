@@ -1,4 +1,4 @@
-/* $Id: udp.c,v 1.4 2006/09/11 18:06:22 barbux Exp $ */
+/* $Id: udp.c,v 1.5 2006/11/11 16:50:43 rmp91 Exp $ */
 
 #include <ip.h>
 #include <process.h>
@@ -7,6 +7,7 @@
 #include <string.h>
 #include <kalloc.h>
 #include <barbux.h>
+#include <features.h>
 /*
 static unsigned short cksum(unsigned short * addr, int len)
 {
@@ -241,7 +242,7 @@ ssize_t read_udp(char * dest, ssize_t nb, struct fichier * fich)
 	j=MIN(i,256);
 //	printk("j: %d\n",j);
 	memcpy(rw_buffer,buf+pos,j);
-	get_cr3(current->context->cr3);
+	set_cr3(mm_get_phys_cr3(current->space));
 	memcpy(dest+pos,rw_buffer,j);
 	get_system_cr3();
 	i-=j;
@@ -268,7 +269,7 @@ ssize_t write_udp(const char * dest, ssize_t nb, struct fichier * fich)
 
     sock = (struct udp_socket *) fich->data;
    
-    get_cr3(current->context->cr3);
+    set_cr3(mm_get_phys_cr3(current->space));
     port = htons(paquet->port);
     ip = paquet->ip;
     ck = paquet->taille;
@@ -288,7 +289,7 @@ ssize_t write_udp(const char * dest, ssize_t nb, struct fichier * fich)
     while(i>0)
     {
 	j=MIN(256,i);
-	get_cr3(current->context->cr3);
+    set_cr3(mm_get_phys_cr3(current->space));
 	memcpy(rw_buffer,paquet->data+pos,j);
 	get_system_cr3();
 	memcpy(buffer + sizeof(struct entete_udp) + pos,rw_buffer,j);

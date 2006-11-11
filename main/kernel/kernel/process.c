@@ -1,4 +1,4 @@
-/* $Id: process.c,v 1.12 2006/10/24 20:07:29 rmp91 Exp $ */
+/* $Id: process.c,v 1.13 2006/11/11 16:50:44 rmp91 Exp $ */
 
 #include <process.h>
 #include <memprocess.h>
@@ -26,78 +26,59 @@ extern char user_env_addr[];
 
 /* Process 0 (swapper) static struct */
 struct process _proc0;
-struct process_context _proc0_context;
-
 struct process *proc0;
 
-inline void get_system_cr3()
-{
-    __asm__("movl $barbux_pg_dir_addr,%%eax ;" " movl %%eax,%%cr3":);
-}
+/* The Grim Reaper */
+static struct process *reaper_proc;
+static struct process *reapers_list;
 
-inline void get_user_cr3()
-{
-    __asm__("movl %0,%%eax ;" "movl %%eax,%%cr3" : "=m" (current->context->cr3));
-}
+/* The real sleep() function */
+static int sleep(int timeout, int state);
 
-inline void get_cr3(unsigned long cr3)
-{
-    __asm__("movl %0,%%eax ;" "movl %%eax,%%cr3" : "=m" (cr3));
-}
+/*
+ * get_free_kernel_pid()
+ *
+ * Returns the first free PID < 100 and fill *av with a pointer to the previous process in list
+ */
 
-unsigned long get_current_cr3()
-{
-    unsigned long cr3;
-    __asm__("movl %%cr3,%%eax ;" "movl %%eax,%0" : "=m" (cr3));
-    return cr3;
-}
-
-void affiche_process(struct process_context *p)
-{
-    printk("eax 0x%x ebx 0x%x ecx 0x%x edx 0x%x\n",p->eax,p->ebx,p->ecx,p->edx);
-    printk("esi 0x%x edi 0x%x esp 0x%x eip 0x%x\n",p->esi,p->edi,p->esp,p->eip);
-    printk("ebp 0x%x cr3 0x%x cs 0x%x ss 0x%x\n",p->ebp,p->cr3,(unsigned short)p->cs,(unsigned short)p->ss);
-    printk("ds 0x%x es 0x%x fs 0x%x gs 0x%x\n",(unsigned short)p->ds,(unsigned short)p->es,(unsigned short)p->fs,(unsigned short)p->gs);
-    printk ("cr3 0x%x\n", p->cr3);
-}
-
-
-int get_free_kernel_process(struct process **av)
+static int get_free_kernel_pid(struct process **av)
 {
     struct process * p = proc0;
-    int i=1;
-    p=p->suiv;
-    while(1)
-    {
-        if(i!=p->pid)
-        {
-            *av=p;
-            return i;
-        }
-        i++;
-        if ((p->pid)==100) return -1;   // plus de place pour un process kernel
-        p=p->suiv;
-    }
-    return -1;
+
+    while (p->suiv != proc0 && p->pid < 100 && p->pid == p->suiv->pid - 1)
+        p = p->suiv;
+    
+    if (p->pid == 99)
+        panic("out of free kthread pid");
+    *av = p;
+    return (p->pid + 1);
 }
 
-int get_free_user_process(struct process **av)
+/*
+ * get_free_user_pid()
+ *
+ * Returns the first free PID >= 100 and fill *av with a pointer to the previous process in list
+ */
+
+static int get_free_user_pid(struct process **av)
 {
     struct process * p = proc0;
-    int i=100;
-    p=p->suiv;
-    while(p->pid<100 && p->pid!=0) p=p->suiv;
-    while(1)
-    {
-        if(i!=p->pid)
-        {
-            *av=p;
-            return i;
-        }
-        i++;
-        p=p->suiv;
-    }
+
+    while (p->suiv != proc0 && p->pid < 99)
+        p = p->suiv;
+    while (p->suiv != proc0 && p->pid == p->suiv->pid - 1)
+        p = p->suiv;
+    /* No need to check p, running out of user PID will only happen with more than 2^31 processes */
+    *av = p;
+    return ((p->pid < 100) ? 100 : (p->pid + 1));
 }
+
+
+/*
+ * get_process()
+ *
+ * Returns a process' struct giving it's PID (or NULL)
+ */
 
 struct process * get_process(int i)
 {
@@ -110,329 +91,324 @@ struct process * get_process(int i)
     return NULL;
 }
 
+/*
+ * create_process()
+ *
+ * Allocate a new process descriptor, inherit things from current
+ */
+
+
 struct process * create_process(int kernel)
 {
     int i;
     struct process * tmp;
     struct process * av;
-    if (kernel==1) i=get_free_kernel_process(&av);
-    else i=get_free_user_process(&av);
-    if(i==-1) return NULL;
-    tmp = (struct process *)kalloc(sizeof(struct process));
-    //    printk("j'ai demande %d et j'ai recu %x\n",sizeof(struct process),tmp);
-    memcpy((char*)tmp,(char*)current,sizeof(struct process));
-    tmp->pid=i;
-    tmp->time=0;
-    tmp->context=(struct process_context *)kalloc(sizeof(struct process_context));
-    //    printk("j'ai demande %d et j'ai recu %x\n",sizeof(struct process_context),tmp->context);
-    memcpy((char*)tmp->context,(char*)current->context,sizeof(struct process_context));
-    tmp->suiv=av;
-    tmp->prev=av->prev;
-    av->prev=tmp;
-    tmp->prev->suiv=tmp;
-    tmp->systeme=kernel;
-    tmp->kernel=kernel;
-    tmp->fifo=NULL;
-    tmp->error_desc=NULL;
-    //    printk("creation de %d %x %x %x\n",i,tmp->prev,tmp,tmp->suiv);
+    unsigned long flags;
+
+    flags = irq_disable();
+    if (kernel==1)
+        i = get_free_kernel_pid(&av);
+    else
+        i = get_free_user_pid(&av);
+    tmp = (struct process *) kalloc(sizeof(struct process));
+    memcpy((char*) tmp, (char*) current, sizeof(struct process));
+    /* Not yet ready to run */
+    tmp->state = STOPPED;
+    tmp->pid = i;
+    tmp->utime = 0;
+    tmp->stime = 0;
+    tmp->suiv = av;
+    tmp->prev = av->prev;
+    av->prev = tmp;
+    tmp->prev->suiv = tmp;
+    tmp->kernel = kernel;
+    tmp->fifo = NULL;
+    tmp->error_desc = NULL;
+    /* Scheduler data: no timeout and full ttl */
+    tmp->timeout = 0;
+    tmp->tts = 0;
+    tmp->ttl = tmp->priority;
+    tmp->stack = ((unsigned long) kalloc(KSTACK_SZ)) + KSTACK_SZ;
+
+    irq_restore(flags);
+
     return tmp;
 }
 
-void process_exit()
+/*
+ * process_exit()
+ *
+ * Terminates a given process
+ */
+
+void process_exit(struct process *p)
 {
-    free_process(current);
-    current = NULL;
-    reschedule=1;
-    __asm__("int $0x68");
+    unsigned long flags;
+ 
+    printk("process_exit(): terminating PID %d\n", p->pid);
+ 
+    /* Move process out of process list */
+    flags = irq_disable();
+    p->state = MORT;
+    p->prev->suiv = p->suiv;
+    p->suiv->prev = p->prev;
+    irq_restore(flags);
+
+    /* Free process ressources */
+    if (p->fifo != NULL)
+        file_remove(p->fifo, p);
+    if (p->error_desc != NULL)
+        kfree(p->error_desc);
+    if (p->kernel == 0)
+        detruire_fichier(p);
+    
+    /* Signal parent */
+    if (p->signal_parent)
+        p->parent->state = RUNNING;
+    
+    /* Put process on reaper's list */
+    p->prev = NULL;
+    flags = irq_disable();
+    p->suiv = reapers_list;
+    if (p->suiv)
+        p->suiv->prev = p;
+    reapers_list = p;
+    irq_restore(flags);
+
+    /* Wake up the serial killer */
+/*    wake_up(reaper_proc); */
+
+    /* If we are terminating current, force a schedule */
+    if (p == current)
+        kschedule();
 }
 
-static file file_process;
-
-int do_delete_process(struct process * p);
-
-void process_garbage()
-{
-    struct process * tmp;
-    file_process = creer_file(ONE_READ,0);
-
-    while(1)
-    {
-        tmp = get_process((int)file_read(file_process));
-        do_delete_process(tmp);
-    }
-
-}
-
-int delete_process(int i)
-{
-    //file_write(file_process,(void*) i);
-    struct process * tmp;
-    tmp = get_process(i);
-    do_delete_process(tmp);
-
-    return 0;
-}
-
-int do_delete_process(struct process * tmp)
-{
-    struct process * prev, *suiv;
-    int state;
-    prev = tmp->prev;
-    suiv = tmp->suiv;
-    if(tmp!=current) tmp->state = STOPPED;
-    if(tmp->signal_parent)
-        tmp->parent->state=RUNNING;
-    if(tmp->kernel == 0)
-    {
-        detruire_fichier(tmp);
-        free_mem_process(mm_get_cr3(tmp->space), (unsigned int)tmp->meminfo);
-        mm_delete_space(tmp->space);
-    }
-
-    if(tmp->fifo!=NULL) file_remove(tmp->fifo,tmp);
-    if (tmp->pilesave!=NULL) kfree(tmp->pilesave);
-    if (tmp->error_desc!=NULL) kfree(tmp->error_desc);
-
-    if(tmp != current)
-    {
-        state = current->state;
-    }
-    current->state = UNINTERRUPTIBLE;
-
-    kfree(tmp->context);
-    if(tmp == current) current = PROCESS_EXITING;
-    kfree(tmp);
-
-    prev->suiv=suiv;
-    suiv->prev=prev;
-
-    if(current !=PROCESS_EXITING) current->state=state;
-    return 0;
-}
-
-int free_process(struct process * p)
-{
-    do_delete_process(p);
-    return 0;
-}
+/*
+ * proc0_init()
+ *
+ * Handcraft the process 0 struct
+ */
 
 void proc0_init()
 {
-    proc0=&_proc0;
-    proc0->context=&_proc0_context;
-    current=proc0;
-    proc0->kernel =1;
-    proc0->uid=0;
-    proc0->pid=0;
-    proc0->priority=1;
-    proc0->time=0;
-    proc0->ttl=1;
-    proc0->systeme=1;
-    proc0->semaphore=0;
-    proc0->state=RUNNING;
-    proc0->prev=proc0;
-    proc0->suiv=proc0;
-    proc0->fichier = NULL;
-    proc0->wait_fils=0;
-    proc0->wait_for_wait=0;
-    proc0->nb_fils=0;
-    proc0->fils_waiting=NULL;
-    mutex_init(&(proc0->mutex_wait),UNLOCKED);
-    mutex_init(&(proc0->mutex_wait2),LOCKED);
-    mutex_init(&(proc0->mutex_wait3),LOCKED);
+    proc0 = &_proc0;
+    current = proc0;
 
+    memset(proc0, 0, sizeof(struct process));
+    
+    proc0->kernel = 1;
+    proc0->uid = 0;
+    proc0->pid = 0;
+    proc0->priority = 1;
+    proc0->utime = 0;
+    proc0->stime = 0;
+    proc0->ttl = 1;
+    proc0->semaphore = 0;
+    proc0->state = RUNNING;
+    proc0->prev = proc0;
+    proc0->suiv = proc0;
+    proc0->fichier = NULL;
+    proc0->wait_fils = 0;
+    proc0->wait_for_wait = 0;
+    proc0->nb_fils = 0;
+    proc0->fils_waiting = NULL;
+    mutex_init(&(proc0->mutex_wait), UNLOCKED);
+    mutex_init(&(proc0->mutex_wait2), LOCKED);
+    mutex_init(&(proc0->mutex_wait3), LOCKED);
+    proc0->space = init_proc0_space();
 }
+
+/*
+ * kernel_thread()
+ *
+ * Create a new kernel thread
+ */
 
 int kernel_thread(void(*func)(void))
 {
     struct process * p;
-    cli();
-    //    outb(inb_p(0x21)|0x01,0x21); // pas de timer pendant un kernel_thread
-    //    printk("entre dans create_process");
-    p=create_process(1);
+    unsigned long flags;
 
-    void * thread_stack_beg = kalloc(0x4000);
-    // We let place on the stack to have the saved esp/ss/eflags/eip/cs
-    int thread_stack_end = (int)thread_stack_beg + 0x3FEC;
+    flags = irq_disable();
 
-    //    printk("process %d : %x\n",p->pid,p);
-    p->context->eip=(int)func;
-    p->context->esp=(int)thread_stack_end;
-    p->context->ebp=(int)thread_stack_end;
-    p->context->ss=0x18;
-    p->context->ds=0x18;
-    p->context->es=0x18;
-    p->context->fs=0x18;
-    p->context->gs=0x18;
-    p->context->cs=0x10;
+    p = create_process(1);
 
-    p->pilesave=NULL;
     p->parent = current;
     p->signal_parent = 0;
-
     p->semaphore = 0;
-    p->priority=50;
+    p->priority = 50;
     p->fichier = NULL;
-    //    printk("creation de process: pile=%x\n",p->context->esp);
-    //    printk("sortie de create_process\n");
-    p->wait_fils=0;
-    p->wait_for_wait=0;
-    p->nb_fils=0;
-    p->fils_waiting=NULL;
-    mutex_init(&(p->mutex_wait),UNLOCKED);
-    mutex_init(&(p->mutex_wait2),LOCKED);
-    mutex_init(&(p->mutex_wait3),LOCKED);
+    p->wait_fils = 0;
+    p->wait_for_wait = 0;
+    p->nb_fils = 0;
+    p->fils_waiting = NULL;
+    mutex_init(&p->mutex_wait,UNLOCKED);
+    mutex_init(&p->mutex_wait2,LOCKED);
+    mutex_init(&p->mutex_wait3,LOCKED);
+    /* Same address space for all kernel threads */
+    p->space = proc0->space;
 
     current->nb_fils++;
+    
+    /* Let arch-dep code init the low level stuff */
+    init_hardware_context(p, (vaddr_t) func, 0);
 
-    //    outb(inb_p(0x21)&~0x01,0x21); // c bon, on peut autoriser le timer
-    printk("Process nb %d is alive...\n",p->pid,p);
-    sti();
+    p->state = RUNNING;
+    printk("Process nb %d is alive...\n", p->pid);
+
+    irq_restore(flags);
+    
     return p->pid;
 }
 
-int go_to_sleep_value(int timeout, void ** p_value)
+/*
+ * reaper_init()
+ *
+ * Create the Grim Reaper
+ */
+
+void reaper_init(void)
+{
+    /* Empty list */
+    reapers_list = NULL;
+    /* Defer creation until kalloc() is up */
+    reaper_proc = NULL;
+    /* .... well, later */
+}
+
+/*
+ * go_to_sleep()
+ *
+ * put current in sleep state until wake_up() is called or timeout
+ */
+
+int go_to_sleep(int timeout)
+{
+    return sleep(timeout, SLEEPING);
+}
+
+/*
+ * go_to_sleep_value()
+ *
+ * Put current in sleep state, return p->value
+ */
+
+int go_to_sleep_value(int timeout, void **p_value)
 {
     int i;
-    i=go_to_sleep(timeout);
+
+    i = go_to_sleep(timeout);
     *p_value = current->value;
     return i;
 }
 
-int go_to_sleep(int timeout)
+
+/*
+ * sleep()
+ *
+ * Put current in given sleep state for a delay (0 = until something wake it up)
+ */
+
+static int sleep(int timeout, int state)
 {
-    static int i;
+    unsigned long flags;
+    int ret;
 
-    //if(timeout) printk("go_to_sleep : current->kernel %d , timeout %d \n",current->kernel,timeout);
+    flags = irq_disable();
 
-    if(current->kernel==1)
-    {
-        if(timeout == 0)
-        {
-            current->state = STOPPED;
-            current->ttl = 0;
-            __asm__("sti;int $0x68");
-            return 0;
-        } else
-        {
-            current->state = SLEEPING;
-            current->ttl = 0;
-            current->tts = jiffies + (unsigned long) timeout;
-            __asm__("sti;int $0x68");
-            return((current->tts == 0)?-1:0);
-        }
-    }
+    if (current == proc0)
+        panic("sleep(): idle process trying to sleep!");
+    if (current->tts != 0)
+        panic("sleep(): tts of running process should be 0! (current->tts = %d)", current->tts);
 
-    //    printk("hum, je vais bientot aller me coucher %x %d, %d\n",current ,current->pid, current->state);
+    current->state = state;
+    if (timeout > 0)
+        current->tts = jiffies + ((timeout * HZ) / 1000);
+    current->timeout = 0;
 
-    if(current->pilesave==NULL)
-    {
-        //    printk("allocation de current->pilesave\n");
-        current->pilesave=kalloc(4096*sizeof(int));
-    }
-    memcpy(current->pilesave,piletss,4096*sizeof(int));
-    if(current->system_context==NULL)
-    {
-        //    printk("allocation de current->system_context\n");
-        current->system_context=kalloc(sizeof(struct process_context));
-    }
-    memcpy(current->system_context, current->context ,sizeof(struct process_context));
+    irq_restore(flags);
 
-    current->systeme = 1;
-    current->state = SYSTEM_SLEEP;
-    current->ttl = 0;
-    if (timeout) current->tts = jiffies + (unsigned long)timeout;
-    else current->tts = 0;
+    /* current is now sleeping, force a reschedule */
+    kschedule();
 
-    //    printk("bientot dodo !!\n");
-
-    __asm__("sti;int $0x68");  // c'est ici que le process s'endors
-
-    if (current->state==SYSTEM_TIMEOUT)
-    {
-        current->state = UNINTERRUPTIBLE;
-        for(i=0;i<4096;i++)
-        {
-            ((int *)piletss)[i]=((int*)current->pilesave)[i];
-        }
-
-
-        memcpy(current->context, current->system_context, sizeof(struct process_context));
-        current->systeme = 0;
-
-        current->state = RUNNING;
-        //     printk("finit dodo , timeout ...\n");
-
-        return -1;
-    } else
-    {
-        current->state = UNINTERRUPTIBLE;
-        for(i=0;i<4096;i++)
-        {
-            ((int *)piletss)[i]=((int*)current->pilesave)[i];
-        }
-        memcpy(current->context, current->system_context, sizeof(struct process_context));
-        current->systeme = 0;
-        current->state = RUNNING;
-        //      printk("finit dodo !!\n");
-        return 0;
-    }
-
+    flags = irq_disable();
+    ret = current->timeout;
+    current->timeout = 0;
+    irq_restore(flags);
+    
+    return ret;
 }
 
-void interruptible_sleep_on(struct process * p)
+/*
+ * uninterruptible_sleep()
+ *
+ * Put current in sleep for a delay, do not wake up until timeout
+ */
+
+void uninterruptible_sleep(int timeout)
 {
-    p->state = STOPPED;
+    if (timeout <= 0)
+        panic("uninterruptible_sleep(): 0 or less value would make process sleep forever!");
+    
+    sleep(timeout, UNINTERRUPTIBLE);
 }
+
+/*
+ * wake_up()
+ *
+ * Wake up a sleeping process
+ */
 
 void wake_up(struct process * p)
 {
-    //    text(0," wake_up !!!\n");
-    if(p->state == SYSTEM_SLEEP) p->state = SYSTEM_WAKE;
-    else p->state = RUNNING;
+    unsigned long flags;
+    
+    flags = irq_disable();
+
+    /* If process is dead, running or uninterruptible, bail out */
+    if (p->state != SLEEPING) 
+        goto out;
+
+    p->state = RUNNING;
+    p->tts = 0;
+out:
+    irq_restore(flags);
 }
 
-void wake_up_value(struct process * p,void * value)
+/*
+ * wake_up_value()
+ *
+ * Wake up a process, pass him a given value
+ */
+
+void wake_up_value(struct process * p, void * value)
 {
+    unsigned long flags;
+ 
+    flags = irq_disable();
+
+    /* If process is dead, running or uninterruptible, bail out */
+    if (p->state != SLEEPING)  {
+        goto out;
+    }
+
     p->value = value;
-    if(p->state == SYSTEM_SLEEP) p->state = SYSTEM_WAKE;
-    else p->state = RUNNING;
+    p->state = RUNNING;
+    p->tts = 0;
+out:
+    irq_restore(flags);
 }
+
+
+/*
+ * wake()
+ *
+ * Wake up a process given his PID
+ */
 
 void wake(int pid)
 {
-    struct process * p;
-    p=get_process(pid);
-    if(p->state == SYSTEM_SLEEP) p->state = SYSTEM_WAKE;
-    else p->state = RUNNING;
-}
-
-void add_timer(long jiffies, void (*fn)(void)){};
-
-void sleep_on(struct process **p)
-{
-    struct process *tmp;
-
-    if (!p)
-        return;
-    if (current == proc0)
-        panic("Idle process trying to sleep!");
-    tmp = *p;
-    *p = current;
-    current->state = STOPPED;
-    //    schedule();
-    if (tmp)
-        tmp->state=0;
-}
-
-void k_msleep(int msec)
-{
-    current->state = SLEEPING;
-    current->tts = jiffies + ((msec*HZ)/1000);
-    current->ttl = 0;
-    //    printk("Appel de ksleep %d %d %d\n",current->tts,jiffies,current->ttl);
-
-    __asm__("int $0x68");
+    wake_up(get_process(pid));
 }
 
 static unsigned long loops_per_sec = 1 << 12;
@@ -451,10 +427,10 @@ void arch_loop_delay(unsigned loop)
             :"0"(loop));
 }
 
-
 void udelay(unsigned long usecs)
 {
     return;
     usecs = (usecs * loops_per_sec) / 1000000;
     arch_loop_delay(usecs);
 }
+

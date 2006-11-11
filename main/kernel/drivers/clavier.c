@@ -1,4 +1,4 @@
-/* $Id: clavier.c,v 1.5 2006/10/24 19:16:42 rmp91 Exp $ */
+/* $Id: clavier.c,v 1.6 2006/11/11 16:50:43 rmp91 Exp $ */
 
 #include <io.h>
 #include <process.h>
@@ -11,7 +11,7 @@
 
 int __debug=0;
 
-void do_clavier(unsigned int interrupt, struct process_context * context);
+void do_clavier(unsigned int interrupt, struct trap_frame *tf);
 
 static int ctrl,alt,shift;
 
@@ -118,12 +118,12 @@ void wait_for_clavier(struct process * ask)
 {
     set_pending(ask->console,ask);
 }
-void do_clavier(unsigned int interrupt, struct process_context * context)
+void do_clavier(unsigned int interrupt, struct trap_frame *tf)
 {
     char a,ascii;
     int i ;
 
-    unsigned long cr3 = get_current_cr3();
+    unsigned long cr3 = get_cr3();
 
     get_system_cr3();
     i = get_current_console();
@@ -137,7 +137,7 @@ void do_clavier(unsigned int interrupt, struct process_context * context)
         }
     }
 
-    get_cr3(cr3);
+    set_cr3(cr3);
 
     pic_ack_interrupt(interrupt);
 }

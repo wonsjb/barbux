@@ -1,4 +1,4 @@
-/* $Id: syms.c,v 1.4 2006/10/10 21:59:30 rmp91 Exp $ */
+/* $Id: syms.c,v 1.5 2006/11/11 16:50:44 rmp91 Exp $ */
 
 /*
  * syms.c
@@ -13,6 +13,9 @@
 #include <string.h>
 #include <module.h>
 #include <syms.h>
+
+extern void stext(void);
+extern void ebss(void);
 
 static void symtable_module_init(void);
 static int symtable_module_match(struct bmodule_header *);
@@ -29,10 +32,11 @@ struct bmodule_handler symtable_bmh = {
 
 #define N_SYMS_ADDR_ENTRIES	128
 
-static struct list_head syms_by_name[128];			/* Syms indexed by name (1 list / ASCII char) */
-static struct list_head syms_by_addr;				/* Syms indexed by address */
-static vaddr_t syms_first_va;					/* VA of the start symbol */
-static int n_syms;						/* # of loaded syms */
+static struct list_head syms_by_name[128];		/* Syms indexed by name (1 list / ASCII char) */
+static struct list_head syms_by_addr;           /* Syms indexed by address */
+static vaddr_t syms_first_va;					/* VA of the first symbol */
+static vaddr_t syms_last_va;					/* VA of the last symbol */
+static int n_syms = 0;  						/* # of loaded syms */
 
 static int syms_fetch(struct bmodule *);
 static void syms_mk_name_index(void);
@@ -169,6 +173,11 @@ static int syms_fetch(struct bmodule *bm)
 	if (!end_found)
 		printk("syms_fetch(): warning: end symbol not found\n");
 
+    if (count > 0) {
+       syms_first_va = ((struct symbol *) LIST_HEAD(&syms_by_addr))->addr;
+       syms_last_va = ((struct symbol *) LIST_TAIL(&syms_by_addr))->addr;
+    }
+
 	return count;
 }
 
@@ -237,4 +246,17 @@ struct symbol *symbol_lookup_by_addr(vaddr_t va)
 	return s;
 }
 
+/*
+ * symbol_in_kernel_range()
+ *
+ * Tell if an address belongs to kernel space
+ */
+
+int symbol_in_kernel_range(vaddr_t va)
+{
+    if (n_syms == 0)
+        return (va >= (vaddr_t) stext && va <= (vaddr_t) ebss);
+    else
+        return (va >= syms_first_va && va <= syms_last_va);
+}
 

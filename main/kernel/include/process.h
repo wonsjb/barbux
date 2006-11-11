@@ -1,8 +1,10 @@
-/* $Id: process.h,v 1.8 2006/10/24 21:43:01 barbux Exp $ */
+/* $Id: process.h,v 1.9 2006/11/11 16:50:43 rmp91 Exp $ */
 
 
 #ifndef PROCESS_H
 #define PROCESS_H
+
+#ifndef __ASSEMBLY__
 
 #include<sched.h>
 #include<fichier.h>
@@ -77,25 +79,10 @@ struct TSS
     char base3;
 };
 
+/* Saved process context. Only need %esp on i386, the rest is pushed on the stack */
 struct process_context
 {
-    int ebx;
-    int ecx;
-    int edx;
-    int edi;
-    int esi;
-    int cr3;
-    int eax;
-    int ebp;
-    int gs;
-    int fs;
-    int es;
-    int ds;
-    int eip;
-    int cs;
-    int eflags;
-    int esp;
-    int ss;
+    unsigned long esp;
 };
 
 struct procmem
@@ -111,19 +98,19 @@ struct procmem
 
 struct process
 {
-    int systeme;
-    int kernel;
+    struct process_context context;
+    vaddr_t stack;  /* Points on the top of the stack */
+    int kernel;     /* Kernel thread? */
     int pid;
     int uid;
     int priority;
-    struct process_context * context;
-    struct process_context * system_context;
     struct process * prev;
     struct process * suiv;
     int state;
-    unsigned long time;
     long ttl;
     unsigned long tts;
+    unsigned long utime, stime;
+    int timeout;
     int console;
     void * meminfo;
     struct fichier ** fichier;
@@ -132,8 +119,6 @@ struct process
     struct process * parent;
     int signal_parent;
     struct procmem implant;
-    void * pilesys;
-    void * pilesave;
     int nb_fils;
     struct process * fils_waiting;
     int wait_fils;
@@ -160,15 +145,6 @@ struct procinfo
   int state;
 };
 
-#define RUNNING 0
-#define STOPPED 1
-#define SLEEPING 2
-#define MORT 4
-#define SYSTEM_SLEEP 5
-#define SYSTEM_WAKE 6
-#define SYSTEM_TIMEOUT 7
-#define UNINTERRUPTIBLE 8
-
 extern int pilesys[];
 extern struct tss tss_systeme[] ;
 extern struct process _init;
@@ -180,28 +156,39 @@ extern int scheduling;
 void wake(int pid);
 void wake_up(struct process * p);
 void wake_up_value(struct process * p,void * value);
-void get_system_cr3();
-
-void udelay(unsigned long usecs);
-void k_msleep(int msec);
-
-void get_user_cr3();
-
-void get_cr3(unsigned long cr3);
-unsigned long get_current_cr3();
 int go_to_sleep(int timeout);
 int go_to_sleep_value(int timeout, void ** p_value);
+void uninterruptible_sleep(int timeout);
+void udelay(unsigned long usecs);
 
-void init_scheduling();
-void init_scheduling2();
+void init_scheduling(void);
+void proc0_init(void);
+void reaper_init(void);
 int kernel_thread(void(*func)(void));
 int fork_exec(const char * name, int console);
-
-void affiche_process(struct process_context *p);
-
-int free_process(struct process * p);
-void process_exit();
 struct process * create_process(int kernel);
-int delete_process(int i);
-void proc0_init();
+void process_exit(struct process *p);
+void init_hardware_context(struct process *p, vaddr_t code_addr, vaddr_t stack_addr);
+
+struct process * get_process(int pid);
+
+#endif  /* __ASSEMBLY__ */
+
+/* Process kernel stack size */
+#define KSTACK_SZ   0x4000  /* 4 pages (16k) */
+
+/* Process state */
+#define RUNNING 0
+#define STOPPED 1
+#define SLEEPING 2
+#define UNINTERRUPTIBLE 3
+#define MORT 4
+
+/* Saved hardware context access */
+#define PROC_CTX_ESP    0
+/* Stack vaddr offset in process struct */
+#define PROC_STACK      4
+/* ESP0 offset in a TSS */
+#define TSS_ESP0        4
+
 #endif

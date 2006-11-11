@@ -1,4 +1,4 @@
-/* $Id: mutex.c,v 1.3 2006/09/11 18:06:24 barbux Exp $ */
+/* $Id: mutex.c,v 1.4 2006/11/11 16:50:44 rmp91 Exp $ */
 
 #include <stdio.h>
 #include <process.h>
@@ -202,17 +202,18 @@ int mutex_lock(mutex_t mutex)
     
     if(mutex->state==UNLOCKED)
     {
-	mutex->state=LOCKED;
-    } else
+    	mutex->state=LOCKED;
+    }
+    else
     {
-	enfiler_mutex(current,mutex->wait);
-	if(mutex->mode==FREE_BY_UNLOCK) go_to_sleep(0);
-	else if (mutex->mode==FREE_BY_LOCK)
-	{
-	    void * mem;
-	    go_to_sleep_value(0,&mem);
-	    kfree(mem);
-	}
+    	enfiler_mutex(current,mutex->wait);
+    	if(mutex->mode==FREE_BY_UNLOCK) go_to_sleep(0);
+    	else if (mutex->mode==FREE_BY_LOCK)
+    	{
+    	    void * mem;
+    	    go_to_sleep_value(0,&mem);
+    	    kfree(mem);
+    	}
     }
     current->state=state;
     return 0;

@@ -1,4 +1,4 @@
-/* $Id: memzone.c,v 1.7 2006/10/24 20:55:03 barbux Exp $ */
+/* $Id: memzone.c,v 1.8 2006/11/11 16:50:44 rmp91 Exp $ */
 
 ////////////////
 // MemZone.c
@@ -48,6 +48,8 @@ struct Space
         struct DSection * first;
     };
 };
+
+static struct Space proc0_space;
 
 struct SSection
 {
@@ -102,17 +104,10 @@ struct Space * mm_create_space(int max_section)
         s->cr3place = max_free;
         max_free++;
     }
-    /*    
-          s->cr3 = s->cr3place*0x2000 + DYNAMIC_RAM_OFFSET;
-          */  
-#ifndef MM_NG
-    /*  
-        if (page_alloc2 ((pg_entry_t **) KERNEL_PG_DIR, (void *) s->cr3, (void **) &(s->phys_cr3)))
-        panic ("mm_create_space(): unable to alloc process page directory");
-        */
+
     if (!(s->cr3 = (unsigned long) page_alloc_any ((pg_entry_t **) KERNEL_PG_DIR, (void **) &s->phys_cr3)))
         panic ("mm_create_space(): unable to alloc process page directory");
-#endif
+
     return s;
 }
 
@@ -364,4 +359,14 @@ unsigned long mm_get_phys_cr3(struct Space * uspace)
 unsigned long mm_get_phys_meminfo(struct Space * uspace)
 {
     return uspace->phys_meminfo;
+}
+
+struct Space *init_proc0_space(void)
+{
+    memset(&proc0_space, 0, sizeof(struct Space));
+    proc0_space.max_section = -1;
+    proc0_space.cr3 = (unsigned long) KERNEL_PG_DIR;
+    proc0_space.phys_cr3 = (unsigned long) KERNEL_PG_DIR;
+
+    return &proc0_space;
 }
