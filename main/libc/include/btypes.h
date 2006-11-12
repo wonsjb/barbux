@@ -1,4 +1,4 @@
-/* $Id: btypes.h,v 1.3 2006/10/03 22:52:55 barbux Exp $ */
+/* $Id: btypes.h,v 1.4 2006/11/12 11:34:06 barbux Exp $ */
 
 
 #ifndef BTYPES_H
@@ -11,6 +11,8 @@ typedef unsigned char uchar;
 typedef unsigned short ushort;
 typedef unsigned long ulong;
 typedef unsigned int uint;
+
+typedef unsigned int socklen_t;
 
 typedef unsigned int size_t;
 #define _SIZE_T

@@ -14,6 +14,17 @@ extern struct _IO_FILE *stderr;     /* Standard error output stream.  */
 #define stdout stdout
 #define stderr stderr
 
+/* Values for the WHENCE argument to lseek.  */
+#define SEEK_SET   0   /* Seek from beginning of file.  */
+#define SEEK_CUR   1   /* Seek from current position.  */
+#define SEEK_END   2   /* Seek from end of file.  */
+
+/* The possibilities for the third argument to `setvbuf'.  */
+#define _IOFBF 0        /* Fully buffered.  */
+#define _IOLBF 1        /* Line buffered.  */
+#define _IONBF 2        /* No buffering.  */
+
+
 /* End of file character.
  *    Some things throughout the library rely on this being -1.  */
 #ifndef EOF

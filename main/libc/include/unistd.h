@@ -14,5 +14,7 @@ int dup2(int oldfd, int newfd);
 int getopt(int argc, char * const argv[], const char *optstring);
 int getsubopt(char **optionp, char * const *tokens, char **valuep);
 off_t tell(int fd);
-	 
+
+#define _POSIX_VERSION 199506L
+
 #endif

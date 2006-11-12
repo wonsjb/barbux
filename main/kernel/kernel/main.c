@@ -1,4 +1,4 @@
-/* $Id: main.c,v 1.19 2006/11/11 16:50:43 rmp91 Exp $ */
+/* $Id: main.c,v 1.20 2006/11/12 11:34:06 barbux Exp $ */
 
 #include <string.h>
 #ifndef BVM
@@ -154,8 +154,8 @@ void init_start()
 
 static void print_banner(void)
 {
-	printk("\033\006Barbux\033\007 version \033\005%d.%d.%d\033\007\n", BARBUX_MAJOR_VERSION,
-		BARBUX_MINOR_VERSION, BARBUX_PATCH_VERSION);
-	printk("Copyright (c) 2003-2006 The Barbux Team\n\n");
+    printk("\033\006Barbux\033\007 version \033\005%d.%d.%d\033\007\n", BARBUX_MAJOR_VERSION,
+           BARBUX_MINOR_VERSION, BARBUX_PATCH_VERSION);
+    printk("Copyright (c) 2003-2006 The Barbux Team\n\n");
 }
 

@@ -10,12 +10,12 @@
 
 
 // Permet de monter ou démonter la disquette
-int mount(int mnt)
+int mount(const char * fs, const char * device, const char * destination, const char * options)
 {
 #ifdef FAKE
-  fakemount(mnt);
+  fakemount(0);
 #else
-  return sys_mount(mnt);
+  return sys_mount(fs, device, destination, options);
 #endif
 }
 

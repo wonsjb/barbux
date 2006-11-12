@@ -31,15 +31,13 @@ section mount
     subsection devfs
     {
         path = /devfs;
-        module = devfs;
-        option = standard;
     }
-    subsection floppy
-    {
-        path = /floppy;
-        module = /devfs/fd0;
-        option = standard;
-    }
+#    subsection floppy
+#    {
+#        path = /floppy;
+#        module = /devfs/fd0;
+#        option = standard;
+#    }
 }
 
 section console

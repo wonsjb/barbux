@@ -2,6 +2,7 @@
 #define __STAT_BARBUX_HEADER_FILE_
 
 #include <btypes.h>
+#include <bits/stat.h>
 
 struct stat 
 {

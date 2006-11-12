@@ -100,7 +100,7 @@ typedef struct vfs_fichier
 /*******************************/
 
 // Permet de monter ou démonter la disquette
-int mount(int mnt); // Appel système n°10
+int mount(const char * fs, const char * device, const char * destination, const char * option); // Appel système n°10
 
 // Ouvre un fichier
 int open(char * file, int type); // Appel système n°11

@@ -27,10 +27,10 @@ int end_exec()
     int ret;
     if (saved_ordre != NULL)
     {
-//	printf("Executing %s on console %d\n",saved_ordre->prog,saved_ordre->console);
-	if ((ret = exec(saved_ordre->prog,saved_ordre->console,0)) < 0)
-		printf("init: execution of %s failed: %d\n", saved_ordre->prog, ret);
-	free(saved_ordre);
+        //printf("Executing %s on console %d\n",saved_ordre->prog,saved_ordre->console);
+        if ((ret = exec(saved_ordre->prog,saved_ordre->console,0)) < 0)
+            printf("init: execution of %s failed: %d\n", saved_ordre->prog, ret);
+        free(saved_ordre);
     }
     return 0;
 }
@@ -45,9 +45,9 @@ int end_sub_exec(char * subsection)
 {
     if(curr_ordre->console!=0)
     {
-	//printf("execution de %s sur %d\n",curr_ordre->prog,curr_ordre->console);
-	exec(curr_ordre->prog,curr_ordre->console,0);
-	free(curr_ordre);
+        //printf("execution de %s sur %d\n",curr_ordre->prog,curr_ordre->console);
+        exec(curr_ordre->prog,curr_ordre->console,0);
+        free(curr_ordre);
     } else saved_ordre = curr_ordre;
     return 0;
 }

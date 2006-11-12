@@ -62,7 +62,6 @@ int assign_nombre(char * section, char * subsection,char * nom,int a)
     if(!strcmp(section,"console")) {assign_nombre_console(nom,a); return 0;}
     if(!strcmp(section,"exec")) {assign_nombre_exec(nom,a); return 0;}
     if(!strcmp(section,"mount")) {assign_nombre_mount(nom,a); return 0;}
-   
     return 0;
 }
 
@@ -72,7 +71,6 @@ int assign_path(char * section, char * subsection,char * nom,char * path)
     if(!strcmp(section,"console")) {assign_path_console(nom,path); return 0;}
     if(!strcmp(section,"exec")) {assign_path_exec(nom,path); return 0;}
     if(!strcmp(section,"mount")) {assign_path_mount(nom,path); return 0;}
-   
     return 0;
 }
 
@@ -82,6 +80,5 @@ int assign_chaine(char * section, char * subsection,char * nom,char * chaine)
     if(!strcmp(section,"console")) {assign_chaine_console(nom,chaine); return 0;}
     if(!strcmp(section,"exec")) {assign_chaine_exec(nom,chaine); return 0;}
     if(!strcmp(section,"mount")) {assign_chaine_mount(nom,chaine); return 0;}
-   
     return 0;
 }

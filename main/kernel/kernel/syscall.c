@@ -1,4 +1,4 @@
-/* $Id: syscall.c,v 1.13 2006/11/11 16:50:44 rmp91 Exp $ */
+/* $Id: syscall.c,v 1.14 2006/11/12 11:34:06 barbux Exp $ */
 
 #include <process.h>
 #include <erreur.h>
@@ -20,6 +20,7 @@
 #include <stat.h>
 #include <features.h>
 #include <process.h>
+#include <fs.h>
 
 #define SYSTEM 3
 
@@ -212,9 +213,29 @@ int do_addpriority(int incr)
     return 0;
 }
 
-int do_mount(int mount)
+int do_mount(const char * fs, const char * device, const char * destination, const char * options)
 {
-    return 0;
+    int i;
+    char fs_local[255];
+    char dest_local[255];
+    strncpy(fs_local,fs,254);
+    strncpy(dest_local,destination,254);
+
+    get_system_cr3();
+    SYSENTRY;
+
+    struct fs_driver * fs_mounted = get_fs_by_name(fs_local);
+
+    struct block_dev * block_device = NULL;
+    if (device!=NULL)
+    {
+        // TODO: find the block_device with the device name
+    }
+
+    i=vfs_mount(dest_local, fs_mounted, block_device);
+
+    get_user_cr3();
+    return i;
 }
 
 int do_socket(int type, unsigned short port)
