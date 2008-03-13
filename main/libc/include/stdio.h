@@ -2,6 +2,7 @@
 #define __STDIO_BARBUX_LIBC_HEADER_
 
 #include <btypes.h>
+#include <dirent.h>
 
 typedef struct _IO_FILE FILE;
 
@@ -29,6 +30,13 @@ extern struct _IO_FILE *stderr;     /* Standard error output stream.  */
  *    Some things throughout the library rely on this being -1.  */
 #ifndef EOF
 # define EOF (-1)
+#endif
+
+#define _IO_BUFSIZ 8192
+
+/* Default buffer size.  */
+#ifndef BUFSIZ
+# define BUFSIZ _IO_BUFSIZ
 #endif
 
 

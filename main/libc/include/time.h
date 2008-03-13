@@ -1,6 +1,9 @@
 #ifndef __TIME_BARBUX_LIBC_HEADER_
 #define __TIME_BARBUX_LIBC_HEADER_
 
+#include <bits/types.h>
+#include <asm/types.h>
+
 struct tm
 {
   int tm_sec;           /* Seconds. [0-60] (1 leap second) */
@@ -16,8 +19,6 @@ struct tm
   const char *tm_zone;    /* Timezone abbreviation.  */
 };
 
-
-typedef time_t __clock_t;
 typedef __clock_t clock_t;
 typedef time_t suseconds_t;
 

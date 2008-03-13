@@ -21,5 +21,9 @@ struct stat
     time_t    st_ctime;   /* time of last status change */
 };
 
+int stat(const char *path, struct stat *buf);
+int fstat(int fd, struct stat *buf);
+int lstat(const char *path, struct stat *buf);
+
 
 #endif

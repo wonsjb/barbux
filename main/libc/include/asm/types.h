@@ -1,4 +1,4 @@
-/* $Id: types.h,v 1.2 2006/10/03 22:52:55 barbux Exp $
+/* $Id: types.h,v 1.3 2008/03/13 14:02:10 barbux Exp $
  *
  * Machine dependent types definitions for i386
  *
@@ -7,6 +7,7 @@
 #ifndef _ASM_TYPES_H_
 #define _ASM_TYPES_H_
 
+#include <bits/types.h>
 
 typedef long off_t;
 
@@ -23,9 +24,7 @@ typedef int dev_t;
 typedef int ino_t;
 typedef int mode_t;
 typedef int nlink_t;
-typedef int __uid_t;
 typedef __uid_t uid_t;
-typedef int __gid_t;
 typedef __gid_t gid_t;
 typedef int blksize_t;
 typedef int blkcnt_t;

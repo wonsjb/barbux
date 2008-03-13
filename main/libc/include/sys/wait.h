@@ -3,6 +3,7 @@
 
 #include <btypes.h>
 #include <bits/waitstatus.h>
+#include <bits/waitflags.h>
 #include <sys/resource.h>
 #include <bits/siginfo.h>
 

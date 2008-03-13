@@ -207,5 +207,32 @@ extern struct protoent *getprotobyname (const char *__name);
    marked with __THROW.  */
 extern struct protoent *getprotobynumber (int __proto);
 
+/* Structure to contain information about address of a service provider.  */
+struct addrinfo
+{
+  int ai_flags;         /* Input flags.  */
+  int ai_family;        /* Protocol family for socket.  */
+  int ai_socktype;      /* Socket type.  */
+  int ai_protocol;      /* Protocol for socket.  */
+  socklen_t ai_addrlen; /* Length of socket address.  */
+  struct sockaddr *ai_addr; /* Socket address for socket.  */
+  char *ai_canonname;       /* Canonical name for service location.  */
+  struct addrinfo *ai_next; /* Pointer to next in list.  */
+};
+
+/* Error values for `getaddrinfo' function.  */
+# define EAI_BADFLAGS     -1    /* Invalid value for `ai_flags' field.  */
+# define EAI_NONAME   -2    /* NAME or SERVICE is unknown.  */
+# define EAI_AGAIN    -3    /* Temporary failure in name resolution.  */
+# define EAI_FAIL     -4    /* Non-recoverable failure in name res.  */
+# define EAI_NODATA   -5    /* No address associated with NAME.  */
+# define EAI_FAMILY   -6    /* `ai_family' not supported.  */
+# define EAI_SOCKTYPE     -7    /* `ai_socktype' not supported.  */
+# define EAI_SERVICE      -8    /* SERVICE not supported for `ai_socktype'.  */
+# define EAI_ADDRFAMILY   -9    /* Address family for NAME not supported.  */
+# define EAI_MEMORY   -10   /* Memory allocation failure.  */
+# define EAI_SYSTEM   -11   /* System error returned in `errno'.  */
+# define EAI_OVERFLOW     -12   /* Argument buffer overflow.  */
+
 
 #endif

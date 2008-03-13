@@ -42,6 +42,6 @@
 #define SIGPWR        30    /* Power failure restart (System V).  */
 #define SIGSYS        31    /* Bad system call.  */
 #define SIGUNUSED     31
-
+#define NSIG          32
 
 #endif    /* <signal.h> included.  */

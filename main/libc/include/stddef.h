@@ -3,4 +3,6 @@
 
 #include <btypes.h>
 
+#define offsetof(T,F) ((unsigned int)((char *)&((T *)0L)->F - (char *)0L))
+
 #endif

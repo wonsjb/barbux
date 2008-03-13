@@ -30,4 +30,8 @@
 #define F_GETFL     3   /* Get file status flags.  */
 #define F_SETFL     4   /* Set file status flags.  */
 
+/* For F_[GET|SET]FD.  */
+#define FD_CLOEXEC  1   /* actually anything with low bit set goes */
+
+
 #endif

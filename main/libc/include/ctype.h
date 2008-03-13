@@ -18,5 +18,6 @@ int isascii(int c);
 int toascii(int c);
 int tolower(int c);
 int toupper(int c);
+int isblank(int c);
 
 #endif
