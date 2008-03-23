@@ -1,10 +1,10 @@
-FLAGS = -O2 -W -nostdinc -I../../lib/LibB/include -I../../include -fno-builtin
+FLAGS = -m32 -O2 -W -nostdinc -I../../lib/LibB/include -I../../include -fno-builtin
 
 
 all: initbin
 
 initbin: start.o main.o init.lex.o init.y.o utils.o network.o mount.o exec.o console.o
-	ld -m elf_i386 -Ttext 0x1000000 -N -e stext start.o init.y.o init.lex.o main.o utils.o network.o mount.o exec.o console.o ../../lib/LibB/obj/LibB.a  -ll -o main
+	ld -m elf_i386 -Ttext 0x1000000 -N -e stext start.o init.y.o init.lex.o main.o utils.o network.o mount.o exec.o console.o ../../lib/LibB/obj/LibB.a -L../../contrib -ll -o main
 	objcopy -O binary -R .note -R .comment -R .stab -R .stabstr main initbin
 	cp initbin ..
 

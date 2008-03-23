@@ -10,7 +10,7 @@ OBJPATH=../../obj/
 
 # Suitably paranoid flags to avoid bugs in gcc-2.7
 BIGFILES=-D_FILE_OFFSET_BITS=64
-CFLAGS=-I../../include/ -DBZ_NO_STDIO -Wall -Winline -O2 -fomit-frame-pointer -fno-strength-reduce $(BIGFILES)
+CFLAGS=-I../../include/ -m32 -DBZ_NO_STDIO -Wall -Winline -O2 -fomit-frame-pointer -fno-strength-reduce $(BIGFILES)
 
 OBJS= $(OBJPATH)blocksort.o  \
       $(OBJPATH)huffman.o    \

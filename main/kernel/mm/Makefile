@@ -1,9 +1,12 @@
-# $Id: Makefile,v 1.2 2004/07/17 21:51:01 rmp91 Exp $
+# $Id: Makefile,v 1.3 2008/03/23 05:26:53 barbux Exp $
 
 TOPDIR=..
+include ${TOPDIR}/config/Makefile.conf
 TARGET=mm.o
-OBJECTS=asm.S.o mem.o memprocess.o memzone.o pagination.o rbmap.o
-OBJECTS+=mem_map.o
+ifeq (${ARCH},x86_32)
+SOURCES=${ARCH}/asm.S ${ARCH}/mem.c ${ARCH}/memprocess.c ${ARCH}/memzone.c ${ARCH}/pagination.c ${ARCH}/rbmap.c
+SOURCES+=${ARCH}/mem_map.c
+endif
 
 include ${TOPDIR}/../mk/kern.vars.mk
 include ${TOPDIR}/../mk/rules.mk

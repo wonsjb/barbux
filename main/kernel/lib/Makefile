@@ -1,10 +1,12 @@
-# $Id: Makefile,v 1.4 2006/09/11 18:06:23 barbux Exp $
+# $Id: Makefile,v 1.5 2008/03/23 05:26:52 barbux Exp $
 
 TOPDIR=..
+include ${TOPDIR}/config/Makefile.conf
 TARGET=lib.a
-SUBDIRS=libbz2
-OBJECTS=file.o memset.S.o mutex.o vsprintf.o vartab.o memcpy.o string.o ctype.o
-OBJECTS+=$(foreach module,${SUBDIRS},${module}/${module}.a)
+SOURCES=file.c mutex.c vsprintf.c vartab.c memcpy.c string.c ctype.c
+ifeq (${ARCH},x86_32)
+SOURCES+=${ARCH}/memset.S
+endif
 
 include ${TOPDIR}/../mk/kern.vars.mk
 include ${TOPDIR}/../mk/rules.mk

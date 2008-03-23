@@ -1,14 +1,19 @@
-# $Id: Makefile,v 1.11 2006/10/24 17:57:34 barbux Exp $
+# $Id: Makefile,v 1.12 2008/03/23 05:26:52 barbux Exp $
 
 TOPDIR=..
+
+include ${TOPDIR}/config/Makefile.conf
+
 TARGET=kernel.o
 # head.S must be the FIRST object file of the kernel image
-OBJECTS=head.S.o
+SOURCES=${ARCH}/head.S
 # "Generic" code
-OBJECTS+=cpu.o erreur.o kalloc.o main.o process.o syscall.o error.o io.o panic.o core.o
-OBJECTS+=module.o syms.o bkdb.o exec.o scheduler.o
-# i386 specific code
-OBJECTS+=cpuid.S.o debug.S.o entry.S.o features.S.o i386.o i386_cpu.o interrupt.o traps.o
+SOURCES+=cpu.c erreur.c kalloc.c main.c process.c syscall.c error.c io.c panic.c core.c
+SOURCES+=module.c syms.c bkdb.c exec.c scheduler.c
+# arch specific code
+ifeq (${ARCH},x86_32)
+SOURCES+=${ARCH}/cpuid.S ${ARCH}/debug.S ${ARCH}/entry.S ${ARCH}/features.S ${ARCH}/i386.c ${ARCH}/i386_cpu.c ${ARCH}/interrupt.c ${ARCH}/traps.c
+endif
 
 include ${TOPDIR}/../mk/kern.vars.mk
 include ${TOPDIR}/../mk/rules.mk

@@ -1,8 +1,9 @@
-# $Id: Makefile,v 1.1 2004/07/10 23:22:42 rmp91 Exp $
+# $Id: Makefile,v 1.2 2008/03/23 05:26:52 barbux Exp $
 
 TOPDIR=../..
+include ${TOPDIR}/config/Makefile.conf
 TARGET=ext2.o
-OBJECTS=ext2fs.o
+SOURCES=ext2fs.c
 
 include ${TOPDIR}/../mk/kern.vars.mk
 include ${TOPDIR}/../mk/rules.mk

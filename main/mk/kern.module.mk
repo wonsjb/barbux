@@ -1,5 +1,8 @@
-# $Id: kern.module.mk,v 1.1 2004/07/10 23:22:44 rmp91 Exp $
+# $Id: kern.module.mk,v 1.2 2008/03/23 05:26:54 barbux Exp $
+
+OBJECTS+=$(patsubst %,obj/%.o,${SOURCES})
 
 ${TARGET}: ${OBJECTS}
-	${LD} ${LDFLAGS} -r ${OBJECTS} -o ${TARGET}
+	@echo "Linking ${TARGET}"
+	${LD} ${LD_FLAGS} -r ${OBJECTS} -o ${TARGET}
 

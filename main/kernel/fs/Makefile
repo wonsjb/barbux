@@ -1,10 +1,11 @@
-# $Id: Makefile,v 1.2 2006/09/11 18:06:22 barbux Exp $
+# $Id: Makefile,v 1.3 2008/03/23 05:26:52 barbux Exp $
 
 TOPDIR=..
+include ${TOPDIR}/config/Makefile.conf
 TARGET=fs.o
 SUBDIRS=ext2 fat
 
-OBJECTS=fichier.o vfs.o fs_utils.o
+SOURCES=fichier.c vfs.c fs_utils.c
 OBJECTS+=$(foreach module,${SUBDIRS},${module}/${module}.o)
 
 include ${TOPDIR}/../mk/kern.vars.mk

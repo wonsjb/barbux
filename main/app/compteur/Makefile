@@ -1,4 +1,4 @@
-FLAGS = -O2 -W
+FLAGS = -m32 -O2 -W
 
 
 all: bin

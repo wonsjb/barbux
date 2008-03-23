@@ -1,5 +1,5 @@
 CC=gcc
-CFLAGS=-O2 -W -Wall -Werror -fno-builtin -Wno-unused
+CFLAGS=-m32 -O2 -W -Wall -Werror -fno-builtin -Wno-unused
 INCLUDE=-nostdinc -I./include/ -I../LibB/include/
 OBJECTS=$(patsubst src/%.c, obj/%.o, $(wildcard src/*.c))
 LIB=bcurses.a

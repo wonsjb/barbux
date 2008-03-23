@@ -1,4 +1,4 @@
-# $Id: Makefile,v 1.9 2006/10/09 22:00:45 rmp91 Exp $
+# $Id: Makefile,v 1.10 2008/03/23 05:26:51 barbux Exp $
 
 TOPDIR=.
 BABO=babo
@@ -32,14 +32,23 @@ KERN_OBJECTS+=$(foreach lib,${KERN_LIBS},${lib}/${lib}.a)
 LDFLAGS+=-T ${LD_SCRIPT}
 
 include ${TOPDIR}/../mk/flags.mk
+include ${TOPDIR}/config/Makefile.conf
 
 .PHONY: all ${BOOT} ${MODULES} modules
 
+all: config all2
+
 ifeq (${BVM},yes)
-all: ${BABO} ${VMBARBUX} ${KERNEL_MAP}
+all2: ${BABO} ${VMBARBUX} ${KERNEL_MAP}
 else
-all: ${VMBARBUX} ${KERNEL_MAP}
+all2: ${VMBARBUX} ${KERNEL_MAP}
 endif
+
+config: config/Makefile.conf
+
+config/Makefile.conf: .config config/master.config
+	${MAKE} -C config/src
+	config/src/parse config/master.config .config config/Makefile.conf
 
 ${BABO}: ${BOOT}
 	cp ${BOOT}/${BABO} ${BABO}

@@ -1,8 +1,9 @@
-# $Id: Makefile,v 1.2 2006/09/11 18:06:23 barbux Exp $
+# $Id: Makefile,v 1.3 2008/03/23 05:26:52 barbux Exp $
 
 TOPDIR=../..
+include ${TOPDIR}/config/Makefile.conf
 TARGET=fat.o
-OBJECTS=vfat.o
+SOURCES=vfat.c
 
 include ${TOPDIR}/../mk/kern.vars.mk
 include ${TOPDIR}/../mk/rules.mk

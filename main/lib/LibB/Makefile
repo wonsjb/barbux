@@ -1,4 +1,4 @@
-FLAGS = -O2 -W -fno-builtin -nostdinc
+FLAGS = -m32 -O2 -W -fno-builtin -nostdinc
 
 
 all: obj obj/console.o obj/file.o obj/mem.o obj/misc.o obj/process.o obj/syst.o obj/string.o obj/vsprintf.o obj/malloc.o obj/fichier.o obj/net.o obj/error.o obj/stdlib.o libbbz2
