@@ -23,13 +23,6 @@ int tty_open(int param,struct process * p,int type);
 
 int console_initialized = 0;
 
-#ifdef BVM
-/* Until kalloc() is working, we rely on static allocation */
-static console initial_console;
-static char initial_console_video[2000];
-static char initial_console_color[2000];
-#endif
-
 int set_owner(int i,int pid)
 {
     console * c;
@@ -153,15 +146,9 @@ int set_current_console(int i)
 void init_console()
 {
     mutex_init(&mutex_printk,UNLOCKED);
-#ifdef BVM
-    Console = (console*) &initial_console;
-    Console->couleur = (char*) initial_console_color;
-    Console->video = (char*) initial_console_video;
-#else
     Console = (console*) kalloc(sizeof(console));
     Console->couleur = (char*) kalloc(2000);
     Console->video = (char*) kalloc(2000);
-#endif
     Console->x = 1;
     Console->y = 1;
     Console->prev = Console;

@@ -8,7 +8,6 @@
 .text
 .globl _start,idtstore,gdt_barbux_real,early_trap
 
-#ifndef BVM
 /* Align 32 bits boundary. */
 .align 4
 /* Multiboot header. */
@@ -19,26 +18,11 @@ multiboot_header:
 .long MULTIBOOT_HEADER_FLAGS
 /* checksum */
 .long -(MULTIBOOT_HEADER_MAGIC + MULTIBOOT_HEADER_FLAGS)
-#endif
 
 _start:
 
     movl %eax, multiboot_eax
     movl %ebx, multiboot_ebx
-
-#ifdef BVM
-    call setup_i386
-    call main
-    call panic
-
-    # just to evade errors...
-.align 4
-idtstore:
-    .fill 256,8,0           # idt is uninitialized
-    .align 4
-    .word 0
-
-#else
 
     call pic_init
 
@@ -347,8 +331,6 @@ gdt_barbux_real:
 .word 0x0067,0,0x8901,0x0010    # 0x30 TSS Systeme
 .word 0,0,0
 tss_barbux:
-
-#endif
 
 multiboot_eax:
 .long 0

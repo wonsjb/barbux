@@ -11,15 +11,9 @@
 
 #include <cpuid.h>
 #include <cpudata.h>
-#ifdef BVM
-#include <pmap.h>
-#endif
 
 struct cpu {
 	int id;			/* software id (hardware id is in arch-dep structs) */
-#ifdef BVM	
-	struct pmap *pmap;	/* currently active pmap on this cpu */
-#endif
 	int flags;
 	struct cpuinfo infos;	/* arch-dependent infos (vendor, model, features....) */
 	arch_cpu_t data;	/* arch-dependent data */

@@ -1,7 +1,6 @@
 # $Id: Makefile,v 1.24 2006/10/09 22:00:44 rmp91 Exp $
 
 include mk/build.mk
-include mk/bvm.mk
 
 SUBDIRS=utils lib app kernel
 IMAGE=${BUILD_DIR}/barbux.img
@@ -23,9 +22,6 @@ ${IMAGE}: barbux
 barbux: subdirs
 	mkdir -p ${BUILD_DIR}
 	cp -f utils/d7 ${BUILD_DIR}/d7
-ifeq (${BVM},yes)
-	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/kernel/babo ::babo
-endif	
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/kernel/vmbarbux ::vmbarbux
 	${BUILD_DIR}/utils/mk_bsyms ${BUILD_DIR}/kernel/system.map ${BUILD_DIR}/vmbarbux.sym
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/vmbarbux.sym ::vmbarbux.sym

@@ -7,9 +7,7 @@
 #include <fichier.h>
 #include <fat12.h>
 #include <floppy.h>
-#ifndef BVM
 #include <mem.h>
-#endif
 #include <string.h>
 #include <memzone.h>
 #include <socket.h>
@@ -484,7 +482,6 @@ void * do_page_alloc(void * dest)
 
     SYSENTRY;
 
-#ifndef BVM
     if (page_alloc((pg_entry_t **) mm_get_cr3 (current->space), dest) != 0)
     {
         addr = (void *) 2;    /* Compat with kpage_alloc() */
@@ -494,7 +491,6 @@ void * do_page_alloc(void * dest)
         addr = dest;
         page_add_flags((pg_entry_t **) mm_get_cr3 (current->space), dest, PG_TABLE_US);
     }
-#endif
 
 #ifdef STRACE
     printk("do_page_alloc(0x%x) returned : 0x%x\n",dest,addr);
@@ -512,10 +508,8 @@ void do_page_free(void * dest)
 
     get_system_cr3();
     SYSENTRY;
-#ifndef BVM
     if (page_used((pg_entry_t **) mm_get_cr3(current->space), dest))
         page_free((pg_entry_t **) mm_get_cr3(current->space), dest);
-#endif
     get_user_cr3();
 }
 
@@ -647,11 +641,7 @@ int do_get_used_mem()
 {
     int Used;
     get_system_cr3();
-#ifndef BVM
     Used = (int) minfo.used_pages;
-#else
-    Used = 0;
-#endif
     get_user_cr3();
     return Used;
 }

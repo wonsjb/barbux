@@ -1,9 +1,7 @@
 /* $Id: main.c,v 1.20 2006/11/12 11:34:06 barbux Exp $ */
 
 #include <string.h>
-#ifndef BVM
 #include <mem.h>
-#endif
 #include <process.h>
 #include <cpu.h>
 #include <console.h>
@@ -58,12 +56,8 @@ void main(void)
 
     /* Print CPUs */
     cpus_print();
-#ifndef BVM
     /* Print memory statistics */
     print_mem_infos();
-#else
-    for(;;);
-#endif
 
     /* Initialize the scheduler */
     init_scheduling();
@@ -133,9 +127,7 @@ void init_start()
 
     printk("Looking for init binary : %s\n",aInitFileName);
 
-#ifndef BVM 
     printk ("Kernel Heap usage: %d pages\n", minfo.heap_pages);
-#endif
 
     int pid = fork_exec(aInitFileName, 0, 0);
 

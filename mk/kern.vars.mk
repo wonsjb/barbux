@@ -5,7 +5,4 @@ include ${TOPDIR}/../mk/vars.mk
 CFLAGS+=-Werror -ffreestanding
 AS_FLAGS+=-Werror
 CPP_FLAGS+=-DKERNEL -DDIAGNOSTIC
-ifeq ($(BVM),yes)
-	CPP_FLAGS+=-DBVM
-endif
 

@@ -69,7 +69,6 @@ All generated build artifacts (`.o`, `.a`, host utilities, bison/flex intermedia
 ├── .gitignore              # Ignores build/
 ├── mk/                     # Shared Makefile fragments & linker scripts
 │   ├── build.mk            # Out-of-tree BUILD_DIR and per-subdir OBJ_DIR resolution
-│   ├── bvm.mk              # BVM experimental virtual-memory toggle (BVM=no by default)
 │   ├── flags.mk            # Toolchain & freestanding compiler flags
 │   ├── vars.mk / kern.vars.mk
 │   ├── rules.mk            # Generic .c / .S -> ${OBJ_DIR} compilation rules
@@ -78,17 +77,14 @@ All generated build artifacts (`.o`, `.a`, host utilities, bison/flex intermedia
 │   ├── clean.mk            # Shared clean rules
 │   └── user.lds            # User flat-binary linker script (pins stext at 0x1000000)
 ├── kernel/                 # Monolithic i486 kernel
-│   ├── .config             # Active build config (ARCH=x86_32, FLOPPY=Y, NE2000=Y, BVM=N)
+│   ├── .config             # Active build config (ARCH=x86_32, FLOPPY=Y, NE2000=Y)
 │   ├── config/             # master.config and host config parser (config/src/parse.c)
 │   ├── barbux.lds          # Standard kernel linker script (load/run at 0x100000)
-│   ├── barbux_bvm.lds      # Experimental higher-half kernel linker script (0xC0000000)
 │   ├── kernel/             # Core kernel: main, proc/sched, syscall, exec, bkdb, x86_32/
 │   ├── mm/x86_32/          # Physical bitmap (rbmap), paging, kernel/process address spaces
 │   ├── drivers/            # VGA video, console, PS/2 kbd, PIC, devfs, floppy, ide/, net/
 │   ├── fs/                 # VFS, file descriptors (fichier), fat/ (VFAT), ext2/ (stub)
 │   ├── lib/                # Kernel mutexes, vsprintf, vartab, string, memcpy, memset
-│   ├── boot/               # Experimental BVM Multiboot stage-1 loader (babo)
-│   ├── bvm/                # Experimental Mach/BSD-style pmap stubs (BVM=yes)
 │   └── include/            # Kernel headers
 ├── lib/
 │   ├── LibB/               # Native userland C/syscall runtime + bundled bzip2 (bz2/)
@@ -194,8 +190,6 @@ The first 2 MB of physical RAM (`KERNEL_ID_PAGES = 512` pages up to `DYNAMIC_RAM
   - `user_text_addr` (`0x01000000`): 10 pages (40 KB) for flat binary code, data, and BSS
   - `user_stack_addr` (`0x10000000`): 10 pages (40 KB); initial `ESP = 0x10009FEC`
   - `0x20000000` onward: user heap grown on demand by `LibB`'s `malloc()` via `sys_page_alloc`
-
-> **Experimental `BVM` mode (`BVM=yes`)**: [`kernel/boot/babo.c`](kernel/boot/babo.c), [`kernel/boot/bootstrap.S`](kernel/boot/bootstrap.S), [`kernel/bvm/pmap.c`](kernel/bvm/pmap.c), and [`kernel/barbux_bvm.lds`](kernel/barbux_bvm.lds) contain an unfinished higher-half (`0xC0000000`) Mach/BSD-style `pmap` rewrite where GRUB boots `/babo` with `/vmbarbux` as a Multiboot module. The default config builds with `BVM=no`.
 
 ---
 

@@ -8,9 +8,7 @@
 
 #include <process.h>
 #include <console.h>
-#ifndef BVM
 #include <mem.h>
-#endif
 #include <features.h>
 #include <idt.h>
 #include <traps.h>

@@ -2,9 +2,7 @@
 
 #include <string.h>
 
-#ifndef BVM
 #include <mem.h>
-#endif
 #include <barbux.h>
 #include <cpu.h>
 #include <multiboot.h>
@@ -103,10 +101,8 @@ void setup_i386(unsigned long magic, multiboot_info_t * _mbi)
     mbi = _mbi;
     mb_parse_cmdline();
 
-#ifndef BVM
     /* Initialize the MMU */
     mm_init ();
-#endif
 
     /* Initialize traps and IRQs */
     idt = (idt_entry_t *) &idtstore;

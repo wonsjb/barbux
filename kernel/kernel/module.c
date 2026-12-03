@@ -151,7 +151,6 @@ int bmodule_load(paddr_t pa, size_t sz)
 	if (sz < sizeof (struct bmodule_header))
 		return -1;
 	
-	/* XXX BVM: use pmap_kenter() or something */
 	bh = (struct bmodule_header *) pa;
 
 	/* Check magic */
@@ -210,7 +209,6 @@ int mb_load_modules(struct multiboot_info *mbi)
 	if (!(mbi->flags & 0x8) || mbi->mods_count == 0)
 		return 0;
 
-	/* XXX: will probably need to be fixed for BVM */
 	m = (struct module *) mbi->mods_addr;
 
 	for (i = 0; i < mbi->mods_count; i++)

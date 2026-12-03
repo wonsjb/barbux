@@ -10,9 +10,6 @@
 #include <stdio.h>
 #include <panic.h>
 #include <interrupt.h>
-
-#ifndef BVM
-
 #include <mem.h>
 
 struct kalloc_header {
@@ -270,14 +267,4 @@ void do_kfree (void *addr, int flags)
 
 	irq_restore(irq_flags);
 }
-
-#else
-
-int kalloc_init () {return 0;}
-void *kalloc (int size) {return NULL;}
-void *kalloc_mutex (int size) {return NULL;}
-void kfree (void *p) {}
-void kfree_mutex (void *p) {}
-
-#endif	/* !BVM */
 
