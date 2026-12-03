@@ -67,6 +67,8 @@ pub const UNLOCKED: c_int = 1;
 pub const O_RDONLY: c_int = 1;
 pub const O_WRONLY: c_int = 2;
 pub const O_RDWR: c_int = O_RDONLY | O_WRONLY;
+pub const NB_FICHIER: usize = 10;
+pub const BLOCK_FLAG: c_int = 0x0000_0001;
 
 pub const ENOMEM: c_int = 10;
 pub const ENOENT: c_int = 11;
@@ -76,6 +78,11 @@ pub const EBUSY: c_int = 14;
 pub const EIO: c_int = 15;
 pub const ENOPERM: c_int = 20;
 pub const ENOFILE: c_int = 21;
+
+pub const ERR_NONE: c_int = 0;
+pub const ERR_BAD_FILE_TYPE: c_int = 50;
+pub const ERR_BAD_FS: c_int = 51;
+pub const ERR_FILE_NOT_FOUND: c_int = 52;
 
 pub const IOCTL_ECHO: c_int = 10;
 pub const IOCTL_NOECHO: c_int = 11;
@@ -111,7 +118,41 @@ pub const CORE_NOT_INIT: c_uint = 0;
 pub const CORE_SUCCES: c_uint = 1;
 pub const CORE_FAILED: c_uint = 2;
 
-pub enum Stat {}
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct Stat {
+    pub st_dev: c_int,
+    pub st_ino: c_int,
+    pub st_mode: c_int,
+    pub st_nlink: c_int,
+    pub st_uid: c_int,
+    pub st_gid: c_int,
+    pub st_rdev: c_int,
+    pub st_size: c_long,
+    pub st_blksize: c_int,
+    pub st_blocks: c_int,
+    pub st_atime: c_int,
+    pub st_mtime: c_int,
+    pub st_ctime: c_int,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct Semaphore {
+    pub mutex: c_int,
+    pub sid: c_int,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct ProcInfo {
+    pub pid: c_int,
+    pub uid: c_int,
+    pub priority: c_int,
+    pub time: c_int,
+    pub console: c_int,
+    pub state: c_int,
+}
 
 #[repr(C)]
 #[derive(Copy, Clone)]
@@ -1093,6 +1134,14 @@ const _: () = {
     assert!(size_of::<UdpRequest>() == 16);
     assert!(size_of::<PaquetUdp>() == 12);
     assert!(size_of::<UdpCksum>() == 20);
+    assert!(size_of::<Stat>() == 52);
+    assert!(offset_of!(Stat, st_size) == 28);
+    assert!(offset_of!(Stat, st_ctime) == 48);
+    assert!(size_of::<Semaphore>() == 8);
+    assert!(offset_of!(Semaphore, sid) == 4);
+    assert!(size_of::<ProcInfo>() == 24);
+    assert!(offset_of!(ProcInfo, state) == 20);
+    assert!(size_of::<Fichier>() == 56);
     assert!(size_of::<VaList<'_>>() == size_of::<*mut c_char>());
 };
 
@@ -1122,17 +1171,8 @@ unsafe extern "C" {
     pub static mut char_drivers_end: CharDriver;
     pub static mut net_drivers_beg: NetworkDriver;
     pub static mut net_drivers_end: NetworkDriver;
-
-    pub fn vfs_init() -> c_int;
-    pub fn init_all_fs_drivers();
-    pub fn get_fs_by_name(name: *const c_char) -> *mut FsDriver;
-    pub fn vfs_mount(dest: *const c_char, fs: *mut FsDriver, device: *mut BlockDev) -> c_int;
-    pub fn vfs_open(fich: *mut Fichier, name: *const c_char, open_type: c_int) -> c_int;
-
-    pub fn create_fichier(proc_p: *mut Process) -> c_int;
-    pub fn detruire_fichier(dest: *mut Process) -> c_int;
-    pub fn get_file_descriptor(p: *mut Process) -> *mut Fichier;
-    pub fn get_first_libre(dest: *mut *mut Fichier) -> c_int;
+    pub static mut fs_drivers_beg: FsDriver;
+    pub static mut fs_drivers_end: FsDriver;
 
     pub fn do_cpuid(fn_id: u32, regs: *mut u32);
     pub fn cpuid_probe() -> c_int;

@@ -4,9 +4,11 @@ use core::ptr;
 
 use crate::arch::x86_32::{init_hardware_context, irq_disable, irq_restore};
 use crate::ffi::{
-    create_fichier, user_const_data_addr, user_data_addr, user_env_addr, user_stack_addr,
-    user_text_addr, vfs_open, Fichier, MemProc, LOCKED, O_RDONLY, PAGE_SIZE, RUNNING, UNLOCKED,
+    user_const_data_addr, user_data_addr, user_env_addr, user_stack_addr, user_text_addr, Fichier,
+    MemProc, LOCKED, O_RDONLY, PAGE_SIZE, RUNNING, UNLOCKED,
 };
+use crate::fs::fichier::create_fichier;
+use crate::fs::vfs::vfs_open;
 use crate::klib::mem::memset;
 use crate::klib::mutex::mutex_init;
 use crate::mm::memprocess::{create_mem_process, kernel_clean};

@@ -3,7 +3,8 @@ use core::mem::size_of;
 use core::ptr;
 
 use crate::drivers::net::udp::open_sock_udp;
-use crate::ffi::{get_first_libre, Fichier, SOCK_UDP};
+use crate::ffi::{Fichier, SOCK_UDP};
+use crate::fs::fichier::get_first_libre;
 use crate::klib::mem::memset;
 use crate::mm::kalloc::{kalloc, kfree};
 use crate::scheduler::current;

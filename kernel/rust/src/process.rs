@@ -6,9 +6,10 @@ use core::ptr;
 use crate::arch::x86_32::{init_hardware_context, irq_disable, irq_restore};
 use crate::drivers::console::printk;
 use crate::ffi::{
-    c_ulong, detruire_fichier, Process, ProcMem, ProcessContext, HZ, KSTACK_SZ, LOCKED, MORT,
-    PAGE_SIZE, RUNNING, SLEEPING, STOPPED, UNINTERRUPTIBLE, UNLOCKED,
+    c_ulong, Process, ProcMem, ProcessContext, HZ, KSTACK_SZ, LOCKED, MORT, PAGE_SIZE, RUNNING,
+    SLEEPING, STOPPED, UNINTERRUPTIBLE, UNLOCKED,
 };
+use crate::fs::fichier::detruire_fichier;
 use crate::klib::file::file_remove;
 use crate::klib::mem::{memcpy, memset};
 use crate::klib::mutex::{mutex_destroy, mutex_init};

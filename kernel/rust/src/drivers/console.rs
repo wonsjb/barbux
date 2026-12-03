@@ -5,10 +5,11 @@ use core::ptr;
 use crate::arch::x86_32::{get_system_cr3, get_user_cr3, irq_disable, irq_restore};
 use crate::drivers::video::{copy2video, cursorxy, early_console_init, early_print, printxy};
 use crate::ffi::{
-    get_file_descriptor, Console, Fichier, MutexStruct, Process, ALL_READ, CONSOLE_BUFFER_SIZE,
-    IOCTL_BLOCK, IOCTL_ECHO, IOCTL_NOBLOCK, IOCTL_NOECHO, IOCTL_NOSCROLL, IOCTL_SCROLL, O_RDONLY,
-    O_WRONLY, UNLOCKED, WRITE_NO_BLOC,
+    Console, Fichier, MutexStruct, Process, ALL_READ, CONSOLE_BUFFER_SIZE, IOCTL_BLOCK,
+    IOCTL_ECHO, IOCTL_NOBLOCK, IOCTL_NOECHO, IOCTL_NOSCROLL, IOCTL_SCROLL, O_RDONLY, O_WRONLY,
+    UNLOCKED, WRITE_NO_BLOC,
 };
+use crate::fs::fichier::get_file_descriptor;
 use crate::klib::file::{creer_file, destroy_file, file_read, file_read_nobloc, file_write};
 use crate::klib::mutex::mutex_init;
 use crate::klib::vsprintf::{sprintf, vsprintf};

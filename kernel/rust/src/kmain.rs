@@ -11,10 +11,9 @@ use crate::drivers::clavier::init_clavier;
 use crate::drivers::console::{init_console, printk};
 use crate::drivers::net::net_utils::init_all_network_drivers;
 use crate::drivers::video::{clear, init_video};
-use crate::ffi::{
-    get_fs_by_name, init_all_fs_drivers, vfs_init, vfs_mount, BARBUX_MAJOR_VERSION,
-    BARBUX_MINOR_VERSION, BARBUX_PATCH_VERSION,
-};
+use crate::ffi::{BARBUX_MAJOR_VERSION, BARBUX_MINOR_VERSION, BARBUX_PATCH_VERSION};
+use crate::fs::fs_utils::{get_fs_by_name, init_all_fs_drivers};
+use crate::fs::vfs::{vfs_init, vfs_mount};
 use crate::mm::kalloc::kalloc_init;
 use crate::mm::mem::{minfo, print_mem_infos};
 use crate::module::bmodules_init;
