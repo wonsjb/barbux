@@ -31,11 +31,11 @@ void e820_map_init (multiboot_info_t * mbi)
 	minfo.map.n_entries = 0;
 
 	for (mmap = (memory_map_t *) mbi->mmap_addr;
-			(unsigned long) mmap < mbi->mmap_addr + mbi->mmap_length;
+			(unsigned long) mmap < mbi->mmap_addr + mbi->mmap_length && i < MAX_E820_ENTRIES;
 			mmap = (memory_map_t *) ((unsigned long) mmap + mmap->size + sizeof (mmap->size)))
 	{
-		minfo.map.entries[i].start = (mmap->base_addr_high << 16) + mmap->base_addr_low;
-		minfo.map.entries[i].size = (mmap->length_high << 16) + mmap->length_low;
+		minfo.map.entries[i].start = ((uint64_t) mmap->base_addr_high << 32) | mmap->base_addr_low;
+		minfo.map.entries[i].size = ((uint64_t) mmap->length_high << 32) | mmap->length_low;
 		minfo.map.entries[i].type = mmap->type;
 		++i;
 	}

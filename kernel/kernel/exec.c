@@ -11,6 +11,7 @@
 #include <memzone.h>
 #include <panic.h>
 #include <interrupt.h>
+#include <mem.h>
 #include <vfs.h>
 
 #define LATCH (1193180/HZ)
@@ -24,7 +25,7 @@ extern char user_stack_addr[];
 extern char user_env_addr[];
 
 
-int fork_exec(const char * name, int console)
+int fork_exec(const char * name, int console, int block)
 {
     struct process * p;
     struct MemProc m;
@@ -32,14 +33,36 @@ int fork_exec(const char * name, int console)
     int pid;
     int res;
     ssize_t aSize;
+    int nb_code_pages;
+    unsigned long flags;
 
-    cli();
+    memset(&aBinaryFile, 0, sizeof(struct fichier));
+    aBinaryFile.owner = proc0;
+
+    res = vfs_open(&aBinaryFile, name, O_RDONLY);
+    if (res != 0) return -1;
+
+    aSize = aBinaryFile.size;
+    if (aSize <= 0) {
+        if (aBinaryFile.close)
+            aBinaryFile.close(&aBinaryFile);
+        return -1;
+    }
+
     p = create_process(0);
-    sti();
+    if (p == NULL) {
+        if (aBinaryFile.close)
+            aBinaryFile.close(&aBinaryFile);
+        return -1;
+    }
     pid = p->pid;
 
+    nb_code_pages = (aSize + PAGE_SIZE - 1) / PAGE_SIZE + 4;
+    if (nb_code_pages < 10)
+        nb_code_pages = 10;
+
     m.In.NumProcess=pid;
-    m.In.NbCodePage=10;
+    m.In.NbCodePage=nb_code_pages;
     m.In.CodeEntry=(void*) user_text_addr;
     m.In.NbDataPages=0;
     m.In.DataEntry=(void*) user_data_addr;
@@ -58,7 +81,7 @@ int fork_exec(const char * name, int console)
 
     p->semaphore = 0;
     p->parent = current;
-    p->signal_parent = 0;
+    p->signal_parent = block ? 1 : 0;
     p->priority=5;
     p->console = console;
     p->wait_fils=0;
@@ -66,16 +89,14 @@ int fork_exec(const char * name, int console)
     p->nb_fils=0;
     p->fils_waiting=NULL;
 
-    aBinaryFile.owner = proc0;
-
-    res = vfs_open(&aBinaryFile,name,O_RDONLY);
-    if (res!=0) goto clean_and_return;
-
-    aSize = aBinaryFile.size;
-    if (aSize<0) goto close_clean_and_return;
-
     res = aBinaryFile.read((void*) m.Out.CodeEntry, aSize ,&aBinaryFile);
     if (res!=aSize) goto close_clean_and_return;
+
+    if ((size_t)(nb_code_pages * PAGE_SIZE) > (size_t)aSize)
+        memset((char *) m.Out.CodeEntry + aSize, 0, (nb_code_pages * PAGE_SIZE) - aSize);
+
+    if (aBinaryFile.close)
+        aBinaryFile.close(&aBinaryFile);
 
     create_fichier(p);
     kernel_clean(&m);
@@ -84,15 +105,19 @@ int fork_exec(const char * name, int console)
     mutex_init(&(p->mutex_wait2),LOCKED);
     mutex_init(&(p->mutex_wait3),LOCKED);
 
+    flags = irq_disable();
     current->nb_fils++;
+    p->state = RUNNING;
+    if (block)
+        go_to_sleep(0);
+    irq_restore(flags);
 
-    p->state=RUNNING;
     return pid;
 
 close_clean_and_return:
-    aBinaryFile.close(&aBinaryFile);
+    if (aBinaryFile.close)
+        aBinaryFile.close(&aBinaryFile);
 
-clean_and_return:
     kernel_clean(&m);
     process_exit(p);
     return -1;

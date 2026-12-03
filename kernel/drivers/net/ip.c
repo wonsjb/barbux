@@ -14,6 +14,7 @@
 #include <tcp.h>
 #include <udp.h>
 #include <icmp.h>
+#include <interrupt.h>
 
 // Pile des appels IP
 struct demande_ip
@@ -105,7 +106,7 @@ int is_ip(unsigned char* buf)
 int taille_ip(unsigned char* buf)
 {
 	unsigned short i;
-	i = (buf[20]<<8) + buf[20];
+	i = (buf[20]<<8) + buf[21];
 	i += 6+6+2+4;
 	return i;
 }
@@ -127,7 +128,8 @@ unsigned int ip_str_to_int(unsigned char * ip)
 int is_attached(struct eth_dev * dev,int ip)
 {
 	// TODO:gerer les multiple ip par eth
-	if (dev->ip->ip == ip) return 1;
+	if (dev == NULL || dev->ip == NULL) return 0;
+	if (dev->ip->ip == (unsigned int)ip) return 1;
 	else return 0;
 }
 
@@ -190,6 +192,8 @@ int ip_new(struct eth_dev * hdev, unsigned char* buf)
 	taille = res_to_intel(buf_ip->lg_totale);
 	taille_ip = (unsigned short) buf_ip->lg_entete;
 
+	if (taille_ip < 5 || taille < taille_ip * 4) return 0;
+
 	csav = buf_ip->checksum;
 	buf_ip->checksum=0;
 	csap = ip_fast_csum(buf,taille_ip);
@@ -229,17 +233,21 @@ int ip_new(struct eth_dev * hdev, unsigned char* buf)
 #define MAX(a,b) ((a>b)?a:b)
 #define MIN(a,b) ((a<b)?a:b)
 
-static struct adresse_mac mac_hack = {0xfe,0xfd,0,0,0,0};
-
 int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip)
 {
 	struct paquet_ip tmp;
-	//    static unsigned short i=200;
+	struct adresse_mac dest_mac;
+	int copy_len;
+
+	if (dev == NULL || dev->eth == NULL || taille <= 0)
+		return -1;
+
+	copy_len = MIN(1000, taille);
 
 	tmp.version = 4;
 	tmp.lg_entete = 5;
 	tmp.type = 0;
-	tmp.lg_totale = res_to_intel(MIN(1000,taille)+sizeof(struct paquet_ip));
+	tmp.lg_totale = res_to_intel(copy_len+sizeof(struct paquet_ip));
 	tmp.id = 0;
 	tmp.frag = 0x0040;
 	tmp.ttl = 200;
@@ -251,11 +259,11 @@ int send_over_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protoc
 	tmp.checksum = ip_fast_csum((unsigned char *)&tmp,tmp.lg_entete);
 
 	memcpy(buffer_ip, &tmp, sizeof(struct paquet_ip));
-	memcpy(buffer_ip+sizeof(struct paquet_ip),buf, 0x0800);
-	ip2mac(ip,dev->eth);
+	memcpy(buffer_ip+sizeof(struct paquet_ip), buf, copy_len);
+	dest_mac = ip2mac(ip,dev->eth);
 
-	send_paquet(dev->eth,buffer_ip, MIN(1000,taille)+sizeof(struct paquet_ip),mac_hack,0x0800);
-	return MIN(1000,taille);
+	send_paquet(dev->eth,buffer_ip, copy_len+sizeof(struct paquet_ip), dest_mac, 0x0800);
+	return copy_len;
 }
 
 int add_to_ip(struct ip_dev * dev,int taille, unsigned char * buf, int protocole, unsigned int ip)
@@ -324,29 +332,35 @@ int init_ip_buffer(int nb)
 unsigned char * get_ip_buffer(struct ip_recv ** str)
 {
 	int i;
+	unsigned long flags = irq_disable();
 	for(i=0;i<_nb_ip_buffer;i++)
 	{
 		if (_state_ip_buffer[i]==IP_FREE)
 		{
 			_state_ip_buffer[i]=IP_USED;
 			*str = &(_ip_recv[i]);
+			irq_restore(flags);
 			return _ip_buffer[i];
 		}
 	}
+	irq_restore(flags);
 	return NULL;
 }
 
 int free_ip_buffer(unsigned char* buff)
 {
 	int i;
+	unsigned long flags = irq_disable();
 	for(i=0;i<_nb_ip_buffer;i++)
 	{
 		if (_ip_buffer[i]==buff)
 		{
 			_state_ip_buffer[i]=IP_FREE;
+			irq_restore(flags);
 			return 0;
 		}
 	}
+	irq_restore(flags);
 	return -1;
 }
 
@@ -361,10 +375,14 @@ void gestion_ip_recv()
 	}
 }
 
-int ip_new_safe(struct eth_dev * hdev, unsigned char* buf)
+int ip_new_safe(struct eth_dev * hdev, unsigned char* buf, int len)
 {
 	struct ip_recv * recv;
 	unsigned char * buff;
+	int copy_len;
+
+	if (len <= 0) return 0;
+	copy_len = MIN(len, 0x10000);
 
 	buff = get_ip_buffer(&recv);
 
@@ -372,7 +390,7 @@ int ip_new_safe(struct eth_dev * hdev, unsigned char* buf)
 
 	recv->hdev=hdev;
 
-	memcpy(buff,buf,0x10000);
+	memcpy(buff,buf,copy_len);
 
 	recv->buf = buff;
 
@@ -416,24 +434,22 @@ int do_add_ip(char * namedev, char * nameip, int id, unsigned int ip)
 void gestion_ip()
 {
 	struct demande_ip * demande;
+	unsigned long flags;
 	while(1)
 	{
-		current->state = UNINTERRUPTIBLE;
+		flags = irq_disable();
 		while (file_vide(file_ip))
 		{
 			go_to_sleep(0);
 		}
 
 		// Il y a quelque chose dans la file IP, envoyons tout ça
-		current->state = UNINTERRUPTIBLE;
 		demande = dernier(file_ip);
 		defiler(file_ip);
-		current->state=RUNNING;
+		irq_restore(flags);
 		send_over_ip(demande->dev, demande->taille, demande->buf, demande->protocole, demande->ip);
-		current->state=UNINTERRUPTIBLE;
 		kfree(demande->buf);
 		kfree(demande);
-		current->state=RUNNING;
 	}
 }
 

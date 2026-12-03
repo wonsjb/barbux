@@ -88,8 +88,8 @@ int special(char a)
         return 1;
     }
 
-    if(ctrl && alt && min[(int)a]=='0') __debug=0;
-    if(ctrl && alt && min[(int)a]=='1') __debug=1;
+    if(make && ctrl && alt && min[ua]=='0') __debug=0;
+    if(make && ctrl && alt && min[ua]=='1') __debug=1;
 
     switch (ua)
     {
@@ -123,9 +123,6 @@ void do_clavier(unsigned int interrupt, struct trap_frame *tf)
     char a,ascii;
     int i ;
 
-    unsigned long cr3 = get_cr3();
-
-    get_system_cr3();
     i = get_current_console();
     a=inb(0x60);
     if(!special(a))
@@ -136,8 +133,6 @@ void do_clavier(unsigned int interrupt, struct trap_frame *tf)
             putchar_clavier(ascii,i);
         }
     }
-
-    set_cr3(cr3);
 
     pic_ack_interrupt(interrupt);
 }

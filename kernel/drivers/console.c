@@ -10,6 +10,7 @@
 #include <devfs.h>
 #include <console.h>
 #include <features.h>
+#include <interrupt.h>
 
 extern int __debug;
 
@@ -95,14 +96,20 @@ char getchar_clavier(int i)
 int putchar_clavier(char car,int i)
 {
     console * c;
+    unsigned long flags = irq_disable();
     c=get_console(i);
-    int ival = (int) car;
+    if (c == NULL) {
+        irq_restore(flags);
+        return -1;
+    }
+    int ival = (int) (unsigned char) car;
 
     //    if(__debug==1)    printk("putchar %d dans %d => %x\n",ival,i,c);
     if (c->echo==1) putchar(i,car);
 
     file_write(c->clavier,(void*)ival);
 
+    irq_restore(flags);
     return 0;
 
     /*
@@ -129,14 +136,17 @@ int get_current_console()
 int set_current_console(int i)
 {
     console * c;
+    unsigned long flags = irq_disable();
     c=get_console(i);
     if (c==NULL)
     {
+        irq_restore(flags);
         return -1;
     }
 
     current_console=i;
     flush_console(c);
+    irq_restore(flags);
     return 0;
 }
 
@@ -175,7 +185,7 @@ void init_console()
 
 int video_close(struct fichier * file)
 {
-    free_file_descriptor(file);
+    (void) file;
     return 0;
 }
 
@@ -207,6 +217,7 @@ int tty_open(int param,struct process * p,int type)
 {
     struct fichier * file;
     file = get_file_descriptor(p);
+    if (file == NULL) return -1;
     if((type & O_RDONLY) != 0)
     {
         file->read = user_console_read;
@@ -254,17 +265,30 @@ int add_console()
     console * curr;
     console * prev;
     console * suiv;
+    unsigned long flags;
+
+    curr=(console*)kalloc(sizeof(console));
+    if (curr == NULL) return -1;
+    curr->video=(char*)kalloc(2000);
+    curr->couleur=(char*)kalloc(2000);
+    curr->clavier = creer_file(ALL_READ | WRITE_NO_BLOC,10);
+    if (curr->video == NULL || curr->couleur == NULL || curr->clavier == NULL) {
+        if (curr->video) kfree(curr->video);
+        if (curr->couleur) kfree(curr->couleur);
+        if (curr->clavier) destroy_file(curr->clavier);
+        kfree(curr);
+        return -1;
+    }
+
+    flags = irq_disable();
     i=get_first_libre_console(&prev);
     suiv=prev->suiv;
-    curr=(console*)kalloc(sizeof(console));
     curr->x=1;
     curr->y=1;
     curr->current_couleur = 0x07;
     curr->touche_in_buffer=0;
     curr->pos_lire=0;
     curr->pos_ecrire=0;
-    curr->video=(char*)kalloc(2000);
-    curr->couleur=(char*)kalloc(2000);
     curr->prev=prev;
     curr->suiv=suiv;
     curr->numero=i;
@@ -274,9 +298,10 @@ int add_console()
     suiv->prev=curr;
     curr->echo=0;
     curr->scroll=1;
-    curr->clavier = creer_file(ALL_READ | WRITE_NO_BLOC,10);
     clear_console(i);
+    irq_restore(flags);
     sprintf(buf,"tty%d",i);
+    (void) buf;
     //devfs_register(buf,tty_open,i);
     return i;
 }
@@ -301,14 +326,24 @@ console * get_console(int i)
 int del_console(int i)
 {
     console * c;
+    unsigned long flags;
     if (i==0) return -1;
+    flags = irq_disable();
     c=get_console(i);
-    if (c==0) return -1;
-    kfree(c->video);
-    kfree(c->couleur);
+    if (c==0) {
+        irq_restore(flags);
+        return -1;
+    }
     (c->prev->suiv)=c->suiv;
     (c->suiv->prev)=c->prev;
     if (derniere_console_utilisee==c) derniere_console_utilisee = c->suiv;
+    if (current_console == i) {
+        current_console = 0;
+        flush_console(Console);
+    }
+    irq_restore(flags);
+    kfree(c->video);
+    kfree(c->couleur);
     destroy_file(c->clavier);
     kfree(c);
     return 0;
@@ -319,9 +354,13 @@ int clear_console(int i)
     console * c;
     int j;
     char coul;
+    unsigned long flags = irq_disable();
     c=get_console(i);
+    if (c==0) {
+        irq_restore(flags);
+        return -1;
+    }
     coul=c->current_couleur;
-    if (c==0) return -1;
     derniere_console_utilisee = c;
     for(j=0;j<2000;j++)
     {
@@ -331,6 +370,7 @@ int clear_console(int i)
     c->x=1;
     c->y=1;
     if (c->numero==get_current_console()) flush_console(c);
+    irq_restore(flags);
     return 0;
 }
 
@@ -349,11 +389,20 @@ int get_console_xy(int i,int *x,int *y)
 int set_console_xy(int i,int x,int y)
 {
     console * c;
+    unsigned long flags = irq_disable();
     c=get_console(i);
-    if (c==0) return -1;
+    if (c==0) {
+        irq_restore(flags);
+        return -1;
+    }
+    if (x < 1) x = 1;
+    if (x > 80) x = 80;
+    if (y < 1) y = 1;
+    if (y > 25) y = 25;
     derniere_console_utilisee = c;
     c->x=x;
     c->y=y;
+    irq_restore(flags);
     return 0;
 }
 
@@ -388,6 +437,7 @@ int _putchar(console * c, char ch,int j)
 {
     int i;
     i=(c->y-1)*80+(c->x-1);
+    if (i < 0 || i >= 2000) return -1;
     c->video[i]=ch;
     c->couleur[i]=c->current_couleur;
     if (j==get_current_console())
@@ -401,8 +451,12 @@ int _putchar(console * c, char ch,int j)
 int putchar(int i,char ch)
 {
     console * c;
+    unsigned long flags = irq_disable();
     c=get_console(i);
-    if (c==0) return -1;
+    if (c==0) {
+        irq_restore(flags);
+        return -1;
+    }
     derniere_console_utilisee = c;
 
     if(c->wait!=0)
@@ -412,9 +466,11 @@ int putchar(int i,char ch)
                 {
                     c->current_couleur=ch;
                     c->wait = 0;
+                    irq_restore(flags);
                     return 1;
                 }
             default:
+                irq_restore(flags);
                 return -1;
         }
 
@@ -428,19 +484,22 @@ int putchar(int i,char ch)
                 else decale(c);
                 c->x=1;
                 if(i==current_console) cursorxy(c->x,c->y);
+                irq_restore(flags);
                 return 1;
             }
         case 127:
             {
-                if ((c->x)<80) (c->x)--;
+                if ((c->x)>1) (c->x)--;
                 _putchar(c,' ',i);
                 if(i==current_console) cursorxy(c->x,c->y);
+                irq_restore(flags);
                 return 1;
             }
         case 27:
             {
                 c->current_couleur=ch;
                 c->wait = 1;
+                irq_restore(flags);
                 return 1;
             }
 
@@ -457,9 +516,11 @@ int putchar(int i,char ch)
                     if(i==current_console) cursorxy(c->x,c->y);
                 }
 
+                irq_restore(flags);
                 return 1;
             }
     }
+    irq_restore(flags);
     return 0;
 }
 
@@ -585,7 +646,7 @@ int user_console_ioctl(int call, void * param,struct fichier * fich)
 
 int user_console_close(struct fichier * fich)
 {
-    free_file_descriptor(fich);
+    (void) fich;
     return 0;
 }
 
@@ -596,15 +657,14 @@ int printk(const char *fmt, ...)
 
     va_list args;
     int i;
-
-    mutex_lock(mutex_printk);
+    unsigned long flags = irq_disable();
 
     va_start(args, fmt);
     i = vsprintf(buf, fmt, args);
     va_end(args);
 
     text(get_current_console(),buf);
-    mutex_unlock(mutex_printk);
+    irq_restore(flags);
     return i;
 }
 
@@ -613,15 +673,14 @@ int tprintk(const char *fmt, ...)
 
     va_list args;
     int i;
-
-    mutex_lock(mutex_printk);
+    unsigned long flags = irq_disable();
 
     va_start(args, fmt);
     i = vsprintf(buf, fmt, args);
     va_end(args);
 
     text(super_cons,buf);
-    mutex_unlock(mutex_printk);
+    irq_restore(flags);
     return i;
 }
 
@@ -629,13 +688,15 @@ int printk_r(const char *fmt, ...)
 {
     va_list args;
     int i;
-    char buf[512];
+    char lbuf[512];
+    unsigned long flags = irq_disable();
 
     va_start(args, fmt);
-    i = vsprintf(buf, fmt, args);
+    i = vsprintf(lbuf, fmt, args);
     va_end(args);
 
-    text(get_current_console(),buf);
+    text(get_current_console(),lbuf);
+    irq_restore(flags);
     return i;
 }
 
@@ -644,7 +705,7 @@ int printk_r(const char *fmt, ...)
 // consoles are not configured
 // This is useful for debugging the memory management or the start
 // of the kernel, when bios is no longer accessible
-static char buf[512];
+static char early_buf[512];
 static int early_printk_called = 0;
 
 int early_printk (const char *fmt, ...)
@@ -653,7 +714,7 @@ int early_printk (const char *fmt, ...)
     int ret;
 
     va_start(args, fmt);
-    ret = vsprintf(buf, fmt, args);
+    ret = vsprintf(early_buf, fmt, args);
     va_end(args);
 
     if (early_printk_called == 0) {
@@ -661,7 +722,7 @@ int early_printk (const char *fmt, ...)
 	early_printk_called = 1;
     }
 
-    early_print (buf);
+    early_print (early_buf);
     return ret;
 }
 

@@ -8,6 +8,7 @@
 #include <kalloc.h>
 #include <barbux.h>
 #include <features.h>
+#include <interrupt.h>
 /*
 static unsigned short cksum(unsigned short * addr, int len)
 {
@@ -92,35 +93,34 @@ int init_list_udp_request()
 
 int add_udp_request(struct udp_request * token)
 {
-    // insertion en tête
-    
+    unsigned long flags = irq_disable();
     token->next = list_udp_request;
     list_udp_request = token;
-
-    /* FIXME: unused return value */
+    irq_restore(flags);
     return 0;
 }
 
 int remove_udp_request(struct udp_request * token)
 {
+    unsigned long flags = irq_disable();
     struct udp_request * tmp = list_udp_request;
     struct udp_request * tmp2 = NULL;
     while(tmp!=NULL)
     {
-	if (tmp==token)  //trouvé!
+	if (tmp==token)
 	{
-	    if(tmp2==NULL)   // c'est le premier que l'on enlève
-	    {
+	    if(tmp2==NULL)
 		list_udp_request = tmp->next;
-		return 0;
-	    }		// sinon, tmp2 pointe sur celui avant tmp
-	    tmp2->next = tmp->next;
+	    else
+		tmp2->next = tmp->next;
+	    irq_restore(flags);
 	    return 0;
 	}
 	tmp2=tmp;
 	tmp = tmp->next;
     }
-    return -1;  // not found
+    irq_restore(flags);
+    return -1;
 }
 
 static struct udp_request * get_udp_request(unsigned short port)
@@ -128,13 +128,13 @@ static struct udp_request * get_udp_request(unsigned short port)
     struct udp_request * tmp = list_udp_request;
     while(tmp!=NULL)
     {
-	if (tmp->port==port)  //trouvé!
+	if (tmp->port==port)
 	{
 	    return tmp;
 	}
 	tmp = tmp->next;
     }
-    return NULL; // pas trouvé
+    return NULL;
 }
 
 static int nb_udp_drop;
@@ -182,29 +182,42 @@ int new_udp(unsigned char * buf, int taille,struct ip_dev * dev, unsigned int ip
 
 //    printk("t %d from %d to %d cksum %x\n",htons(entete->longueur)-8,htons(entete->port_source),htons(entete->port_dest),entete->checksum);
 
-    req = get_udp_request(htons(entete->port_dest));
-    
-    if (req==NULL) 
+    if (taille < 8)
+        return -1;
+
+    unsigned short ulen = htons(entete->longueur);
+    if (ulen < 8 || ulen > taille)
+        return -1;
+
     {
-	nb_udp_drop++;
-	printk("dropped ... (%d times)\n",nb_udp_drop);
-	return -1; // drop si le port n'est pas connu
+        unsigned long flags = irq_disable();
+        req = get_udp_request(htons(entete->port_dest));
+        if (req == NULL)
+        {
+            nb_udp_drop++;
+            irq_restore(flags);
+            printk("dropped ... (%d times)\n",nb_udp_drop);
+            return -1;
+        }
+
+        paquet = (struct paquet_udp *) kalloc(sizeof(struct paquet_udp) + ulen - 8);
+        if (paquet == NULL)
+        {
+            irq_restore(flags);
+            return -1;
+        }
+
+        paquet->taille = ulen - 8;
+        paquet->port = htons(entete->port_source);
+        paquet->ip = ipsource;
+
+        memcpy(paquet->data, buf + 8, ulen - 8);
+        file_write(req->sock->file_udp, paquet);
+        irq_restore(flags);
+        return 0;
     }
-    
-    paquet = (struct paquet_udp *) kalloc(sizeof(struct paquet_udp) + htons(entete->longueur)-8);
-    
-    
-    paquet->taille = htons(entete->longueur)-8;
-    paquet->port = htons(entete->port_source);
-    paquet->ip = ipsource;
-    
-    memcpy(paquet->data,buf+8,htons(entete->longueur)-8);
 
 //    printk("je vais writer");
-    file_write(req->sock->file_udp,paquet);
-//    printk("   fait !!!\n");
-    
-    
     return 0;
 }
 
@@ -220,29 +233,28 @@ int kill_udp()
     return 0;
 }
 
-static char rw_buffer[256];
-#define MIN(a,b) (a<b)?a:b
+#define MIN(a,b) (((a)<(b))?(a):(b))
 
 ssize_t read_udp(char * dest, ssize_t nb, struct fichier * fich)
 {
     struct udp_socket * sock;
     struct paquet_udp * paquet;
+    char rw_buffer[256];
     char * buf;
     int i,j,pos;
     sock = (struct udp_socket *) fich->data;
 
     paquet = file_read(sock->file_udp);
+    if (paquet == NULL)
+        return 0;
 
-    
-
-    i=MIN(nb,sizeof(struct paquet_udp) - 4 + paquet->taille);
+    i=MIN(nb, (int)(sizeof(struct paquet_udp) - 4 + paquet->taille));
     buf = (char *) paquet;
     pos=0;
     
     while(i>0)
     {
 	j=MIN(i,256);
-//	printk("j: %d\n",j);
 	memcpy(rw_buffer,buf+pos,j);
 	set_cr3(mm_get_phys_cr3(current->space));
 	memcpy(dest+pos,rw_buffer,j);
@@ -251,22 +263,26 @@ ssize_t read_udp(char * dest, ssize_t nb, struct fichier * fich)
 	pos+=j;
     }
 
-    return j;
-
+    kfree(paquet);
+    return pos;
 }
 
 ssize_t write_udp(const char * dest, ssize_t nb, struct fichier * fich)
 {
     struct udp_socket * sock;
     struct paquet_udp * paquet;
-
+    char rw_buffer[256];
     unsigned char * buffer;
     struct entete_udp * entete;
+    struct ip_dev * ipdev;
 
     unsigned short port,ck;
     unsigned int ip;
     int i,j,pos;
-    
+
+    if (nb < 0 || nb > (int)(0x10000 - sizeof(struct entete_udp)))
+        return -1;
+
     paquet = (struct paquet_udp *) dest;
 
     sock = (struct udp_socket *) fich->data;
@@ -278,7 +294,7 @@ ssize_t write_udp(const char * dest, ssize_t nb, struct fichier * fich)
     (void)ck;
     get_system_cr3();
     
-    buffer = sock->buffer;//(unsigned char *)kalloc(0x10000);
+    buffer = sock->buffer;
 
     entete = (struct entete_udp *) buffer;
 
@@ -287,12 +303,12 @@ ssize_t write_udp(const char * dest, ssize_t nb, struct fichier * fich)
     entete->longueur=htons(nb+8);
     entete->checksum=0;
     
-    i=sizeof(struct entete_udp)+nb;
+    i=nb;
     pos=0;
     while(i>0)
     {
 	j=MIN(256,i);
-    set_cr3(mm_get_phys_cr3(current->space));
+	set_cr3(mm_get_phys_cr3(current->space));
 	memcpy(rw_buffer,paquet->data+pos,j);
 	get_system_cr3();
 	memcpy(buffer + sizeof(struct entete_udp) + pos,rw_buffer,j);
@@ -300,11 +316,10 @@ ssize_t write_udp(const char * dest, ssize_t nb, struct fichier * fich)
 	pos+=j;
     }
 
-//    add_to_ip(sock->request->dev,nb,buffer, UDP_PROTOCOL, ip);
-  
-//    udp_dump(buffer);
-    send_over_ip(get_ip_dev(ip),nb+8,buffer, UDP_PROTOCOL, ip);
-//    kfree(buffer);
+    ipdev = get_ip_dev(ip);
+    if (ipdev == NULL)
+        return -1;
+    send_over_ip(ipdev,nb+8,buffer, UDP_PROTOCOL, ip);
     return nb;
 }
 

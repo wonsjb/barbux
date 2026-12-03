@@ -189,12 +189,9 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
     }
 
     data->device = dev;
-    racine->data = data;
-    racine->open = fat_open;
-    racine->label = fat_label;
 
     /* Read the BPB.  */
-    int res = dev->read(dev, current, &bpb, 0, 0, sizeof (bpb));
+    int res = dev->read(dev, proc0, &bpb, 0, 0, sizeof (bpb));
     if (res != sizeof (bpb))
     {
         error = "I/O error";
@@ -295,7 +292,7 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
             /* Get an active FAT.  */
             unsigned active_fat = flags & 0xf;
 
-            if (active_fat > bpb.num_fats)
+            if (active_fat >= bpb.num_fats)
             {
                 goto fail;
             }
@@ -333,7 +330,7 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
         goto fail;
     }
 
-    if (dev->read(dev,current,&first_fat,
+    if (dev->read(dev, proc0, &first_fat,
                   data->fat_sector,
                   0,
                   sizeof (first_fat)) != sizeof (first_fat))
@@ -369,6 +366,10 @@ static int fat_mount (struct vfs_rep * racine, struct block_dev * dev,struct fs_
         goto fail;
     }
 
+    racine->data = data;
+    racine->open = fat_open;
+    racine->label = fat_label;
+
     return 0;
 
 fail:
@@ -397,6 +398,8 @@ static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, s
        in clusters.  */
     if (fich->file_cluster == ~0UL)
     {
+        if ((uint32_t) offset >= (data->num_root_sectors << dev->bloc_size_bit))
+            return 0;
         size = (data->num_root_sectors << dev->bloc_size_bit) - offset;
         if (size > len)
         {
@@ -428,7 +431,7 @@ static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, s
         while (logical_cluster > fich->cur_cluster_num)
         {
             /* Find next cluster.  */
-            uint32_t next_cluster;
+            uint32_t next_cluster = 0;
             unsigned long fat_offset;
 
             switch (data->fat_size)
@@ -446,7 +449,7 @@ static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, s
             }
 
             /* Read the FAT.  */
-            int res = dev->read(dev,p,&next_cluster, data->fat_sector, fat_offset, (data->fat_size + 7) >> 3);
+            int res = dev->read(dev, proc0, &next_cluster, data->fat_sector, fat_offset, (data->fat_size + 7) >> 3);
             if (res!=((data->fat_size + 7) >> 3))
             {
                 return -1;
@@ -454,6 +457,9 @@ static ssize_t fat_read_data (struct fat_file *fich, off_t offset, size_t len, s
             next_cluster = le_to_cpu32 (next_cluster);
             switch (data->fat_size)
             {
+            case 32:
+                next_cluster &= 0x0FFFFFFF;
+                break;
             case 16:
                 next_cluster &= 0xFFFF;
                 break;
@@ -546,12 +552,15 @@ static char * fat_find_dir (struct fat_file *data, const char *path)
         dirname[len] = '\0';
     }
     else
+    {
         /* This is actually a file.  */
         dirname = strdup (path);
+        if (! dirname)
+            return 0;
+    }
 
     /* Allocate space enough to hold a long name.  */
     filename = kalloc (0x40 * 13 * 4 + 1);
-    // TODO: this is probably a leak !!!
     unibuf = (uint16_t *) kalloc (0x40 * 13 * 2);
     if (! filename || ! unibuf)
     {
@@ -569,7 +578,7 @@ static char * fat_find_dir (struct fat_file *data, const char *path)
         offset += sizeof (dir);
 
         /* Read a directory entry.  */
-        int res = fat_read_data (data, offset, sizeof (dir), current, (char *) &dir);
+        int res = fat_read_data (data, offset, sizeof (dir), proc0, (char *) &dir);
         if (res    != sizeof(dir) || dir.name[0] == 0)
         {
 
@@ -663,6 +672,7 @@ static char * fat_find_dir (struct fat_file *data, const char *path)
     }
 
 
+    kfree (unibuf);
     kfree (filename);
     kfree (dirname);
 
@@ -769,6 +779,8 @@ static int fat_open (struct fichier * fich,const char * name,int type,struct vfs
 
     fich->data = aFile;
     fich->read = fat_read;
+    fich->write = NULL;
+    fich->ioctl = NULL;
     fich->close = fat_close;
     fich->fstat = fat_fstat;
     fich->size = aFile->file_size;
@@ -780,16 +792,19 @@ fail2:
 
 fail:
 
-    return -errno;
+    return (errno != ERR_NONE) ? -errno : -1;
 }
 
 static ssize_t fat_read (char * dest,ssize_t nb,struct fichier * fich)
 {
-    if (nb > fich->size)
-    {
-        nb = fich->size;
-    }
-    int res = fat_read_data ((struct fat_file*) fich->data, fich->pos, nb, fich->owner, dest);
+    int res;
+    if (fich->pos >= fich->size)
+        return 0;
+    if (nb > fich->size - fich->pos)
+        nb = fich->size - fich->pos;
+    res = fat_read_data ((struct fat_file*) fich->data, fich->pos, nb, fich->owner, dest);
+    if (res > 0)
+        fich->pos += res;
     return res;
 }
 
@@ -797,7 +812,7 @@ static err_t fat_close (struct fichier * fich)
 {
     kfree (fich->data);
 
-    return errno;
+    return 0;
 }
 
 static err_t fat_label (char *label, struct vfs_rep * vfs)
@@ -819,7 +834,7 @@ static err_t fat_label (char *label, struct vfs_rep * vfs)
         offset += sizeof (dir);
 
         /* Read a directory entry.  */
-        if ((fat_read_data (&aFile, offset, sizeof (dir), current, (char *) &dir) != sizeof (dir)) || dir.name[0] == 0)
+        if ((fat_read_data (&aFile, offset, sizeof (dir), proc0, (char *) &dir) != sizeof (dir)) || dir.name[0] == 0)
         {
             if (errno != ERR_NONE)
                 goto fail;

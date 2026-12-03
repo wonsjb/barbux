@@ -16,7 +16,6 @@
 #include <process.h>
 
 struct early_trap_frame {
-	uint32_t eax;
 	uint32_t ebx;
 	uint32_t ecx;
 	uint32_t edx;
@@ -27,6 +26,7 @@ struct early_trap_frame {
 	uint32_t es;
 	uint32_t fs;
 	uint32_t gs;
+	uint32_t eax;
 	uint32_t vector;
 	uint32_t code;
 	uint32_t eip;

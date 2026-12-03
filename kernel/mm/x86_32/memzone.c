@@ -15,6 +15,7 @@
 #include <process.h>
 #include <rbmap.h>
 #include <panic.h>
+#include <interrupt.h>
 
 struct cr3stack
 {
@@ -91,18 +92,25 @@ struct Space * mm_create_space(int max_section)
     }
     s->max_section = max_section;
     s->cur_section = 0;
+    s->phys_meminfo = 0;
+    s->numprocess = 0;
     // Allocate the cr3
-    if(free_stack != 0)
     {
-        struct cr3stack * f = free_stack;
-        s->cr3place = free_stack->cr3place;
-        free_stack = free_stack->next;
-        kfree(f);
-    }
-    else
-    {
-        s->cr3place = max_free;
-        max_free++;
+        unsigned long flags = irq_disable();
+        if(free_stack != 0)
+        {
+            struct cr3stack * f = free_stack;
+            s->cr3place = free_stack->cr3place;
+            free_stack = free_stack->next;
+            irq_restore(flags);
+            kfree(f);
+        }
+        else
+        {
+            s->cr3place = max_free;
+            max_free++;
+            irq_restore(flags);
+        }
     }
 
     if (!(s->cr3 = (unsigned long) page_alloc_any ((pg_entry_t **) KERNEL_PG_DIR, (void **) &s->phys_cr3)))
@@ -113,9 +121,40 @@ struct Space * mm_create_space(int max_section)
 
 int mm_delete_space(struct Space * uspace)
 {
+    if (uspace == NULL || uspace == &proc0_space)
+        return 0;
+
 #ifndef MM_NG
+    page_flush ((pg_entry_t **) uspace->cr3);
     page_free ((pg_entry_t **) KERNEL_PG_DIR, (void *) (uspace->cr3));
 #endif
+    if (uspace->max_section > 0 && uspace->mem != NULL)
+    {
+        kfree(uspace->mem);
+    }
+    else if (uspace->max_section == -1)
+    {
+        struct DSection * d = uspace->first;
+        while (d != NULL)
+        {
+            struct DSection * next = d->next;
+            kfree(d);
+            d = next;
+        }
+    }
+
+    {
+        struct cr3stack * f = (struct cr3stack *)kalloc(sizeof(struct cr3stack));
+        if (f != NULL)
+        {
+            unsigned long flags = irq_disable();
+            f->cr3place = uspace->cr3place;
+            f->next = free_stack;
+            free_stack = f;
+            irq_restore(flags);
+        }
+    }
+
     kfree(uspace);
     return 0;
 }
@@ -160,19 +199,22 @@ int mm_add_section(struct Space * uspace, void * base, int size, void * shared)
     {
         int i;
         struct DSection * d = (struct DSection *)kalloc(sizeof(struct DSection));
+        if (d == NULL)
+            return -1;
         d->base = base;
         d->size = size;
         for(i = 0; i < size; i++)
         {
 #ifndef MM_NG
-            printk ("NEWMM: mm_add_section(): Using strange uspace->numprocess as cr3, may crash ;-)\n");
-            if (page_alloc_flags ((pg_entry_t **) uspace->numprocess, base + (i * PAGE_SIZE), (void **) &m, PG_TABLE_US))
+            if (page_alloc_flags ((pg_entry_t **) uspace->cr3, base + (i * PAGE_SIZE), (void **) &m, PG_TABLE_US))
             {
+                kfree(d);
                 return -1;
             }
             else if(shared != 0)
             {
-                page_map ((pg_entry_t **) KERNEL_PG_DIR, (void *) m, shared);
+                if (page_map ((pg_entry_t **) KERNEL_PG_DIR, (void *) m, shared))
+                    panic ("mm_add_section(): unable to map allocated pages in kernel address space");
                 shared += 0x1000;
             }
 #endif
@@ -211,17 +253,13 @@ int mm_remove_section(struct Space * uspace, void * base)
         for(i = 0; i < uspace->mem[found].size; i++)
         {
 #ifndef MM_NG
-            page_free ((pg_entry_t **) uspace->numprocess, uspace->mem[found].base + (i * PAGE_SIZE));
+            page_free ((pg_entry_t **) uspace->cr3, uspace->mem[found].base + (i * PAGE_SIZE));
 #endif
         }
         // And we copy everything back
-        if(found != uspace->cur_section - 1)
+        for(i = found; i < uspace->cur_section - 1; i++)
         {
-            int nbcopy = uspace->cur_section - 1 - found;
-            struct SSection * zonemem = (struct SSection *)kalloc(nbcopy*sizeof(struct SSection));
-            memcpy(zonemem, uspace->mem[found + 1].base, nbcopy*sizeof(struct SSection));
-            memcpy(uspace->mem[found].base, zonemem, nbcopy*sizeof(struct SSection));
-            kfree(zonemem);
+            uspace->mem[i] = uspace->mem[i + 1];
         }
         uspace->cur_section--;
     }
@@ -229,7 +267,7 @@ int mm_remove_section(struct Space * uspace, void * base)
     {
         // Search for the section, keep the previous section to link
         struct DSection * d = uspace->first;
-        struct DSection * p = d;
+        struct DSection * p = NULL;
         while(d != 0)
         {
             if(d->base != base)
@@ -244,11 +282,11 @@ int mm_remove_section(struct Space * uspace, void * base)
                 for(i = 0; i < d->size; i++)
                 { 
 #ifndef MM_NG
-                    page_free ((pg_entry_t **) uspace->numprocess, d->base + (i * PAGE_SIZE));
+                    page_free ((pg_entry_t **) uspace->cr3, d->base + (i * PAGE_SIZE));
 #endif
                 }
                 // And we link back.
-                if(d == p) // Fist...
+                if(p == NULL) // First...
                 {
                     uspace->first = d->next;
                 }
@@ -256,10 +294,12 @@ int mm_remove_section(struct Space * uspace, void * base)
                 {
                     p->next = d->next;
                 }
-                break;
+                kfree(d);
+                uspace->cur_section--;
+                return 0;
             }
         }
-        uspace->cur_section--;
+        return -1;
     }
     return 0;
 }

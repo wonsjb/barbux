@@ -128,7 +128,7 @@ void ne2k_pci_reset_8390(long base)
 
     printk("net0: Resetting the 8390 t=%ld...\n", jiffies);
 
-    outb(inb(base + NE_RESET), NE_BASE + NE_RESET);
+    outb(inb(base + NE_RESET), base + NE_RESET);
 
     //        ei_status.txing = 0;
     //        ei_status.dmaing = 0;
@@ -446,6 +446,13 @@ void network_interrupt(unsigned int interrupt, struct trap_frame *tf)
     outb(E8390_NODMA+E8390_PAGE0+E8390_STOP, ioaddr + E8390_CMD);
     outb(curr_page, ioaddr + EN0_BOUNDARY);
 
+    if (curr_page == old_curr_page || curr_page < 0x50 || curr_page >= 0xa0)
+    {
+        outb_p(0xff, ioaddr + EN0_ISR);
+        pic_ack_interrupt(interrupt);
+        return;
+    }
+
     if(curr_page>old_curr_page)
     {
         taille = curr_page-old_curr_page;
@@ -456,7 +463,13 @@ void network_interrupt(unsigned int interrupt, struct trap_frame *tf)
         coupe = 1;
     }
 
-    // printk("Paquet recut, taille: %d curr: 0x%x old : 0x%x coupe: %d\n",taille,curr_page,old_curr_page,coupe);
+    if (taille <= 0 || taille * 256 > 0x10000)
+    {
+        old_curr_page = curr_page;
+        outb_p(0xff, ioaddr + EN0_ISR);
+        pic_ack_interrupt(interrupt);
+        return;
+    }
 
     buf = (unsigned char *) get_net_buffer();
 
@@ -466,8 +479,8 @@ void network_interrupt(unsigned int interrupt, struct trap_frame *tf)
     }
     else
     {
-        ne2k_pci_block_input(dev,(0xa0-old_curr_page)*256,buf,curr_page*256);
-        ne2k_pci_block_input(dev,(curr_page-0x50)*256,buf + (0xa0-old_curr_page)*256,curr_page*256);
+        ne2k_pci_block_input(dev,(0xa0-old_curr_page)*256,buf,old_curr_page*256);
+        ne2k_pci_block_input(dev,(curr_page-0x50)*256,buf + (0xa0-old_curr_page)*256,0x50*256);
     }
 
     decode_paquet(dev,buf, taille*256);

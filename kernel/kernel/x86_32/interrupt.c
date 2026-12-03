@@ -118,10 +118,15 @@ void register_irq(unsigned int number, void (*callback)(unsigned int interrupt, 
 
 void irq_dispatcher(unsigned int number, struct trap_frame *tf)
 {
+    unsigned long old_cr3 = get_cr3();
+
+    if (old_cr3 != (unsigned long) KERNEL_PG_DIR)
+        get_system_cr3();
+
 #ifdef INTERRUPT_DEBUG
     printk_r("IRQ %d detected\n", number);
 #endif
-    if (c_irq_entries[number] == NULL)
+    if (number >= 32 || c_irq_entries[number] == NULL)
     {
      //   printk("Spurious IRQ...\n");
     }
@@ -129,5 +134,8 @@ void irq_dispatcher(unsigned int number, struct trap_frame *tf)
     {
         c_irq_entries[number](number, tf);
     }
+
+    if (old_cr3 != (unsigned long) KERNEL_PG_DIR)
+        set_cr3(old_cr3);
 }
 

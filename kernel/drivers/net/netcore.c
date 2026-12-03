@@ -41,13 +41,13 @@ void decode_paquet(struct eth_dev * dev,unsigned char * buf, int taille)
     int ptr=0;
     int i;
 
-    pack = (struct paquet_eternet *) (buf+4);
-    
     while(nb>255)
     {
+	pack = (struct paquet_eternet *) (buf+ptr+4);
 	if(pack->protocol == 0x0608)
 	{
 	    i=((taille_arp(buf+ptr)&0xff00)+0x100);
+	    if (i <= 0 || i > nb) break;
 	    arp_new(dev,buf+ptr+4+6+6+2);
 	    nb-=i;
 	    ptr+=i;
@@ -56,7 +56,8 @@ void decode_paquet(struct eth_dev * dev,unsigned char * buf, int taille)
 	if(pack->protocol == 0x0008)
 	{
 	    i=((taille_ip(buf+ptr)&0xff00)+0x100);
-	    ip_new_safe(dev, buf+ptr+4+6+6+2);
+	    if (i <= 0 || i > nb) break;
+	    ip_new_safe(dev, buf+ptr+4+6+6+2, nb - 18);
 	    nb-=i;
 	    ptr+=i;
 	    continue;

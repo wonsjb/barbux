@@ -4,6 +4,7 @@
 #include <process.h>
 #include <mutex.h>
 #include <kalloc.h>
+#include <interrupt.h>
 
 int file_vide_mutex(file_mutex f);
 struct process * dernier_mutex(file_mutex f);
@@ -22,11 +23,12 @@ file_mutex creer_file_mutex()
 int destroy_file_mutex(file_mutex f)
 {
     struct process * proc;
+    if (f == NULL) return 0;
     while(!file_vide_mutex(f))
     {
 	proc = dernier_mutex(f);
 	defiler_mutex(f,NULL);
-	wake(proc->pid);
+	wake_up_value(proc, NULL);
     }
     kfree_mutex(f);
     return 0;
@@ -48,17 +50,17 @@ int enfiler_mutex(struct process * elt,file_mutex f)
     {
         return -1;
     }
+    ptr->tete = elt;
+    ptr->corps = NULL;
     if ((f->deb)==NULL)
     {
         (f->fin)=ptr;
-        ptr->corps = NULL;
     }
     else
     {
         (f->deb->corps)=ptr;
     }
 
-    (ptr->tete)=elt;
     (f->deb)=ptr;
     return 0;
 }
@@ -66,46 +68,27 @@ int enfiler_mutex(struct process * elt,file_mutex f)
 int remove_mutex(struct process * elt,file_mutex f)
 {
     filet_mutex *ptr;
-    filet_mutex *ptr2;
-    ptr = f->deb;
-    if(ptr == NULL) return 0;
-//    printk("passed 1\n");
-    if(ptr == f->deb && ptr == f->fin)
+    filet_mutex *prev = NULL;
+
+    if (f == NULL) return 0;
+    ptr = f->fin;
+    while (ptr != NULL)
     {
-	f->deb = NULL;
-	f->fin = NULL;
-//	printk("c la!!!\n");
-	kfree(ptr);
-	return 1;
-    }
-    while(ptr!=f->fin)
-    {
-	if(ptr->tete == elt)
+	if (ptr->tete == elt)
 	{
-	    if(ptr == f->deb && ptr == f->fin)
-	    {
-		f->deb = NULL;
-		f->fin = NULL;
-		kfree(ptr);
-		return 1;
-	    } 
-	    if(ptr == f->deb)
-	    {
-		f->deb = ptr->corps;
-		kfree(ptr);
-		return 1;
-	    }
-	    ptr2->corps = ptr;
-	    kfree(ptr);
+	    if (prev == NULL)
+		f->fin = ptr->corps;
+	    else
+		prev->corps = ptr->corps;
+
+	    if (ptr == f->deb)
+		f->deb = prev;
+
+	    kfree_mutex(ptr);
 	    return 1;
 	}
-	ptr2=ptr;
-	ptr=ptr->corps;
-    }
-    if(ptr->tete == elt)
-    {
-	f->fin = ptr2;
-	return 1;
+	prev = ptr;
+	ptr = ptr->corps;
     }
     return 0;
 }
@@ -146,29 +129,25 @@ int defiler_mutex(file_mutex f,mutex_t mutex)
 
 int mutex_init(mutex_t * mutex,int m_state)
 {
-	if (current == NULL)
-	{
-		*mutex=(mutex_t)kalloc_mutex(sizeof(struct mutex_struct));
-		(*mutex)->state=m_state;
-		(*mutex)->wait = creer_file_mutex();
-		(*mutex)->mode = FREE_BY_LOCK;
-	} else
-	{
-		int state = current->state;
-		current->state=UNINTERRUPTIBLE;
-		*mutex=(mutex_t)kalloc_mutex(sizeof(struct mutex_struct));
-		//      printk("process %d: creation %x\n",current->pid,*mutex);
-		(*mutex)->state=m_state;
-		(*mutex)->wait = creer_file_mutex();
-		(*mutex)->mode = FREE_BY_LOCK;
-		current->state=state;
-
+	unsigned long flags;
+	if (mutex == NULL) return -1;
+	flags = irq_disable();
+	*mutex=(mutex_t)kalloc_mutex(sizeof(struct mutex_struct));
+	if (*mutex == NULL) {
+		irq_restore(flags);
+		return -1;
 	}
+	(*mutex)->state=m_state;
+	(*mutex)->wait = creer_file_mutex();
+	(*mutex)->mode = FREE_BY_LOCK;
+	(*mutex)->free = NULL;
+	irq_restore(flags);
 	return 0;
 }
 
 int mutex_mode(mutex_t mutex,int mode)
 {
+    if (mutex == NULL) return -1;
     if (mode == 0) return mutex->mode;
     mutex->mode = mode;
     return 0;
@@ -176,27 +155,25 @@ int mutex_mode(mutex_t mutex,int mode)
 
 int mutex_destroy(mutex_t mutex)
 {
-    int state;
+    unsigned long flags;
     
-    if (current==NULL) return 0;
+    if (mutex == NULL) return 0;
     
-    state=current->state;
-    current->state=UNINTERRUPTIBLE;
+    flags = irq_disable();
     destroy_file_mutex(mutex->wait);
     kfree_mutex(mutex);
-    current->state=state;
+    irq_restore(flags);
     return 0;
     
 }
 
 int mutex_lock(mutex_t mutex)
 {
-    int state;
+    unsigned long flags;
    
-    if (current==NULL) return 0;
+    if (current==NULL || mutex==NULL) return 0;
     
-    state=current->state;
-    current->state=UNINTERRUPTIBLE;
+    flags = irq_disable();
     
 //   printk("process %d: lock %x state %d\n",current->pid,mutex,mutex->state);
     
@@ -210,57 +187,57 @@ int mutex_lock(mutex_t mutex)
     	if(mutex->mode==FREE_BY_UNLOCK) go_to_sleep(0);
     	else if (mutex->mode==FREE_BY_LOCK)
     	{
-    	    void * mem;
+    	    void * mem = NULL;
+    	    current->value = NULL;
     	    go_to_sleep_value(0,&mem);
-    	    kfree(mem);
+    	    if (mem != NULL)
+    		kfree_mutex(mem);
     	}
     }
-    current->state=state;
+    irq_restore(flags);
     return 0;
 	
 }
 
 int mutex_remove(mutex_t mutex,struct process * p)
 {
-    int i, state;
-    state=current->state;
-    current->state=UNINTERRUPTIBLE;
+    int i;
+    unsigned long flags;
+    if (mutex == NULL) return 0;
+    flags = irq_disable();
 
     i=remove_mutex(p,mutex->wait);
 
-    current->state=state;
+    irq_restore(flags);
     return i;
 }
 
 int mutex_try_lock(mutex_t mutex)
 {
-    int state;
+    unsigned long flags;
 
-    if (current==NULL) return 0;
-    state=current->state;
-    current->state=UNINTERRUPTIBLE;
+    if (current==NULL || mutex==NULL) return 0;
+    flags = irq_disable();
     if(mutex->state==UNLOCKED)
     {
 	mutex->state=LOCKED;
-	current->state=state;
+	irq_restore(flags);
 	return 1;
     } else 
     {
-	current->state=state;
+	irq_restore(flags);
 	return 0;
     }
 }
 
 int mutex_unlock(mutex_t mutex)
 {
-    int state;
+    unsigned long flags;
     struct process * proc;
     
-    if (current==NULL) return 0;
+    if (current==NULL || mutex==NULL) return 0;
     
-    
-    state = current->state;
-    current->state=UNINTERRUPTIBLE;
+    flags = irq_disable();
 //    printk("process %d: unlock %x state %d\n",current->pid,mutex,mutex->state);
     
     if(mutex->state==UNLOCKED)
@@ -278,11 +255,17 @@ int mutex_unlock(mutex_t mutex)
 	    else if (mutex->mode == FREE_BY_LOCK) wake_up_value(proc,mutex->free);
 	}
     }
-    current->state=state;
+    irq_restore(flags);
     return 0;
 }
 
 int mutex_wait(mutex_t mutex)
 {
-    return (!file_vide_mutex(mutex->wait));
+    unsigned long flags;
+    int waiting;
+    if (mutex == NULL) return 0;
+    flags = irq_disable();
+    waiting = (!file_vide_mutex(mutex->wait));
+    irq_restore(flags);
+    return waiting;
 }

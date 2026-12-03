@@ -170,7 +170,8 @@ ssize_t devfs_read(char * dest,ssize_t nb,struct fichier * fich)
     {
         rep = getbyint(devfs_root,fich->pos);
         if (rep==NULL) return i;
-        strcpy(send.nom,rep->name);
+        strncpy(send.nom, rep->name, sizeof(send.nom) - 1);
+        send.nom[sizeof(send.nom) - 1] = '\0';
         send.taille = 0;
         send.heuremodif=hp ;
         send.datemodif=dp ;

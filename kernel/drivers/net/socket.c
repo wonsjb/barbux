@@ -5,6 +5,7 @@
 #include <ip.h>
 #include <udp.h>
 #include <kalloc.h>
+#include <string.h>
 
 int socket_create(int type, unsigned short port)
 {
@@ -16,7 +17,13 @@ int socket_create(int type, unsigned short port)
         return -6;
     }
     current->fichier[i]=kalloc(sizeof(struct fichier));
+    if (current->fichier[i] == NULL)
+    {
+        return -1;
+    }
+    memset(current->fichier[i], 0, sizeof(struct fichier));
     current->fichier[i]->nb=i;
+    current->fichier[i]->owner=current;
 
 
     switch(type)
@@ -29,7 +36,8 @@ int socket_create(int type, unsigned short port)
 
 	    break;
 	default:
-
+	    kfree(current->fichier[i]);
+	    current->fichier[i] = NULL;
 	    return -1;
     }
 }

@@ -9,6 +9,7 @@
 #include <process.h>
 #include <stdio.h>
 #include <panic.h>
+#include <interrupt.h>
 
 #ifndef BVM
 
@@ -72,7 +73,7 @@ int kalloc_init (void)
 	heap.end = heap.start;
 	heap.max_free_size = 0;
 
-	return mutex_init (&(heap.mutex), UNLOCKED);
+	return 0;
 }
 
 void *kalloc (int size)
@@ -104,6 +105,12 @@ void *do_kalloc (int size, int flags)
 {
 	struct kalloc_header *kh, *kh2;
 	uint32_t beg_page, end_page;
+	unsigned long irq_flags;
+
+	if (size <= 0)
+	{
+		return NULL;
+	}
 
 	size += sizeof (struct kalloc_header);
 	if (size < KALLOC_MIN_SIZE)
@@ -116,13 +123,10 @@ void *do_kalloc (int size, int flags)
 		size = (size & KALLOC_SIZE_PADDING_MASK) + KALLOC_SIZE_PADDING;
 	}
 
-	if (flags & KALLOC_LOCK)
-	{
-		mutex_lock (heap.mutex);
-	}
+	irq_flags = irq_disable();
 	
 	/* Ok now find a place */
-	if (size > heap.max_free_size)
+	if ((uint32_t) size > heap.max_free_size)
 	{
 		kh = heap.end;
 	}
@@ -136,7 +140,7 @@ void *do_kalloc (int size, int flags)
 				continue;
 			}
 
-			sz = (int) ((uint32_t) (kh->next)) - ((uint32_t) kh);
+			sz = (int) ((uint32_t) (kh->next) - (uint32_t) kh);
 
 			if (sz < size)
 			{
@@ -153,7 +157,7 @@ void *do_kalloc (int size, int flags)
 				kh2->next->prev = kh2;
 				kh->next = kh2;
 
-				kh2->flags &= ~(KALLOC_HEADER_USED);
+				kh2->flags = 0;
 			}
 			else
 			{
@@ -164,13 +168,10 @@ void *do_kalloc (int size, int flags)
 
 			if (flags & KALLOC_ZEROFILL)
 			{
-				memset4 (kh + 1, 0, size - sizeof (struct kalloc_header));
+				memset4 (kh + 1, 0, (size - sizeof (struct kalloc_header)) >> 2);
 			}
 			
-			if (flags & KALLOC_LOCK)
-			{
-				mutex_unlock (heap.mutex);
-			}
+			irq_restore(irq_flags);
 
 			return (void *) (kh + 1);
 		}
@@ -205,13 +206,10 @@ void *do_kalloc (int size, int flags)
 
 	if (flags & KALLOC_ZEROFILL)
 	{
-		memset4 (kh + 1, 0, size - sizeof (struct kalloc_header));
+		memset4 (kh + 1, 0, (size - sizeof (struct kalloc_header)) >> 2);
 	}
 		
-	if (flags & KALLOC_LOCK)
-	{
-		mutex_unlock (heap.mutex);
-	}
+	irq_restore(irq_flags);
 
 	return (void *) (kh + 1);
 }
@@ -221,14 +219,18 @@ void do_kfree (void *addr, int flags)
 {
 	struct kalloc_header *kh;
 	int size;
+	unsigned long irq_flags;
 
+	(void) flags;
+
+	if (addr == NULL)
+	{
+		return;
+	}
 	
 	kh = (struct kalloc_header *) (((uint32_t) addr) - sizeof (struct kalloc_header));
 
-	if (flags & KALLOC_LOCK)
-	{
-		mutex_lock (heap.mutex);
-	}
+	irq_flags = irq_disable();
 
 	if (!(kh->flags & KALLOC_HEADER_USED))
 	{
@@ -238,13 +240,13 @@ void do_kfree (void *addr, int flags)
 	/* Entry seems ok */
 	kh->flags &= ~(KALLOC_HEADER_USED);
 
-	size = (int)kh->next - (int)kh;
+	size = (int) ((uint32_t) kh->next - (uint32_t) kh);
 
 
 	if (kh->prev && !(kh->prev->flags & KALLOC_HEADER_USED)) 
 	{
 		/* Previous entry is empty too, merge */
-		size += (int) kh - (int) kh->prev;
+		size += (int) ((uint32_t) kh - (uint32_t) kh->prev);
 		kh->prev->next = kh->next;
 		if (kh->next)
 		{
@@ -256,20 +258,17 @@ void do_kfree (void *addr, int flags)
 	if (kh->next && !(kh->next->flags & KALLOC_HEADER_USED) && kh->next->next) 
 	{
 		/* Next is empty, merge */
-		size += (int) kh->next - (int)kh;
+		size += (int) ((uint32_t) kh->next->next - (uint32_t) kh->next);
 		kh->next = kh->next->next;
-	    kh->next->prev = kh;
+		kh->next->prev = kh;
 	}
 
-	if (size > heap.max_free_size)
+	if ((uint32_t) size > heap.max_free_size)
 	{
-		heap.max_free_size = size;
+		heap.max_free_size = (uint32_t) size;
 	}
 
-	if (flags & KALLOC_LOCK)
-	{
-		mutex_unlock (heap.mutex);
-	}
+	irq_restore(irq_flags);
 }
 
 #else

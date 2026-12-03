@@ -124,28 +124,25 @@ void timer_interrupt(unsigned int irq, struct trap_frame *tf)
 {
     jiffies++;
 
-    if ((tf->cs & 0x3) == 0x3)
-        get_system_cr3();
-    
     /* Update current time and ttl */
-    if ((tf->cs & 0x3) == 0x3)
-        current->utime++;
-    else
-        current->stime++;
+    if (current != NULL) {
+        if ((tf->cs & 0x3) == 0x3)
+            current->utime++;
+        else
+            current->stime++;
 
-    if (current != proc0)
-        current->ttl--;
+        if (current != proc0)
+            current->ttl--;
+
+        /* If current process has eaten all his time, call scheduler before returning to user mode */
+        if (current->ttl <= 0)
+            reschedule = 1;
+    }
 
     pic_ack_interrupt(irq);
 
-    update_timeouts();
-
-    /* If current process has eaten all his time, call scheduler before returning to user mode */
-    if (current->ttl <= 0)
-       reschedule = 1;
-
-    if ((tf->cs & 0x3) == 0x3)
-        get_user_cr3();
+    if (proc0 != NULL)
+        update_timeouts();
 }
 
 /*
@@ -164,7 +161,7 @@ static void update_timeouts(void)
 
     while (p != proc0) {
         if ((p->state == SLEEPING || p->state == UNINTERRUPTIBLE)
-          && p->tts > 0 && p->tts <= jiffies) {
+          && p->tts > 0 && ((long)(jiffies - p->tts) >= 0)) {
             p->state = RUNNING;
             p->timeout = 1;
             p->tts = 0;

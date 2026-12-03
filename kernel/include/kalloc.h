@@ -13,7 +13,7 @@ void kfree(void * p);
 void * kalloc_mutex(int size);
 void kfree_mutex(void * p);
 
-#define HEAP_VIRT_ADDR	0x20000000
+#define HEAP_VIRT_ADDR	0xD0000000
 /* XXX: Should depend of RAM size */
 #define MAX_HEAP_SIZE	(16 << 20)	/* 16 Megs */
 

@@ -165,7 +165,7 @@ void init_scheduling(void);
 void proc0_init(void);
 void reaper_init(void);
 int kernel_thread(void(*func)(void));
-int fork_exec(const char * name, int console);
+int fork_exec(const char * name, int console, int block);
 struct process * create_process(int kernel);
 void process_exit(struct process *p);
 void init_hardware_context(struct process *p, vaddr_t code_addr, vaddr_t stack_addr);

@@ -76,7 +76,7 @@ void early_trap(struct early_trap_frame *tf)
 	int (*printfn)(const char *, ...);
 
 	if (console_initialized)
-		printfn = printk;
+		printfn = printk_r;
 	else
 		printfn = early_printk;
 
@@ -84,7 +84,7 @@ void early_trap(struct early_trap_frame *tf)
 	printfn("Fatal early trap %d at 0x%x:0x%x, code 0x%x\n"
 		"eax 0x%x ebx 0x%x ecx 0x%x edx 0x%x\n"
 		"esi 0x%x edi 0x%x ebp 0x%x\n"
-		"ds %x es %x es %x fs %x\n",
+		"ds %x es %x fs %x gs %x\n",
 		tf->vector,
 		tf->cs, tf->eip, tf->code,
 		tf->eax, tf->ebx, tf->ecx, tf->edx,
@@ -259,7 +259,7 @@ void trap_frame_dump(struct trap_frame *tf)
         "cs:eip 0x%x:0x%x, code 0x%x\n"
 		"eax 0x%x ebx 0x%x ecx 0x%x edx 0x%x\n"
 		"esi 0x%x edi 0x%x ebp 0x%x\n"
-		"ds %x es %x es %x fs %x\n",
+		"ds %x es %x fs %x gs %x\n",
         tf,
 		tf->cs, tf->eip, tf->code,
 		tf->eax, tf->ebx, tf->ecx, tf->edx,

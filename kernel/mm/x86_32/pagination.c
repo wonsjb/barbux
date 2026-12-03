@@ -17,6 +17,7 @@
 #include <panic.h>
 #include <console.h>
 #include <features.h>
+#include <interrupt.h>
 
 #ifndef MM_NG
 
@@ -48,6 +49,7 @@ static pg_entry_t *page_map_cache = NULL;
 void page_add_flags (pg_entry_t **pg_dir, void *page, int flags)
 {
     pg_entry_t *p;
+    unsigned long irq_flags = irq_disable();
 
     p = pg_dir[PAGE_DIR(page)];
 
@@ -59,11 +61,13 @@ void page_add_flags (pg_entry_t **pg_dir, void *page, int flags)
     flush_tlb (page);
 
     page_unmap (pg_get_cr3 (), p);
+    irq_restore(irq_flags);
 }
 
 void pages_add_flags (pg_entry_t **pg_dir, void *start_page, int flags, int count)
 {
     pg_entry_t *p;
+    unsigned long irq_flags = irq_disable();
 
     p = pg_dir[PAGE_DIR(start_page)];
 
@@ -78,12 +82,14 @@ void pages_add_flags (pg_entry_t **pg_dir, void *start_page, int flags, int coun
     flush_all_tlb ();
 
     page_unmap (pg_get_cr3 (), p);
+    irq_restore(irq_flags);
 }
 
 
 void page_rm_flags (pg_entry_t **pg_dir, void *page, int flags)
 {
     pg_entry_t *p;
+    unsigned long irq_flags = irq_disable();
 
     p = pg_dir[PAGE_DIR(page)];
 
@@ -95,17 +101,19 @@ void page_rm_flags (pg_entry_t **pg_dir, void *page, int flags)
     flush_tlb (page);
 
     page_unmap (pg_get_cr3 (), p);
+    irq_restore(irq_flags);
 }
 
 void pages_rm_flags (pg_entry_t **pg_dir, void *start_page, int flags, int count)
 {
     pg_entry_t *p;
+    unsigned long irq_flags = irq_disable();
 
     p = pg_dir[PAGE_DIR(start_page)];
 
     if (! (((pg_entry_t) p) & PG_DIR_PRESENT))
         panic ("pages_rm_flags(): trying to modify attributes of pages with no associated page table");
-    if (PAGE_TABLE (start_page) + count >= PG_TABLE_ENTRIES)
+    if (PAGE_TABLE (start_page) + count > PG_TABLE_ENTRIES)
         panic ("pages_rm_flags(): repeat count will take us out of page table");
 
     p = (pg_entry_t *) page_map_any (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR(p));
@@ -114,6 +122,7 @@ void pages_rm_flags (pg_entry_t **pg_dir, void *start_page, int flags, int count
     flush_all_tlb ();
 
     page_unmap (pg_get_cr3 (), p);
+    irq_restore(irq_flags);
 }
 
 
@@ -122,6 +131,7 @@ void page_table_alloc (pg_entry_t **pg_dir, int table)
     pg_entry_t *entry;
     pg_entry_t *p;
     void *phys_addr;
+    unsigned long irq_flags = irq_disable();
 
     if (((pg_entry_t) pg_dir[table]) & PG_DIR_PRESENT)
         panic ("page_table_alloc(): trying to realloc present table");
@@ -140,12 +150,14 @@ void page_table_alloc (pg_entry_t **pg_dir, int table)
     flush_all_tlb ();
 
     page_unmap (pg_get_cr3 (), entry);
+    irq_restore(irq_flags);
 }
 
 void page_table_free (pg_entry_t **pg_dir, int table)
 {
     void *page;
     pg_entry_t *p;
+    unsigned long irq_flags = irq_disable();
 
     if (! (((pg_entry_t) pg_dir[table]) & PG_DIR_PRESENT))
         panic ("page_table_free(): trying to free non-present page table");
@@ -161,6 +173,7 @@ void page_table_free (pg_entry_t **pg_dir, int table)
     flush_all_tlb ();
 
     rbmap_free (page);
+    irq_restore(irq_flags);
 }
 
 
@@ -169,9 +182,12 @@ int page_table_empty (pg_entry_t **pg_dir, int table)
     int i;
     pg_entry_t *p, *page;
     int empty = 1;
+    unsigned long irq_flags = irq_disable();
 
-    if (!(((pg_entry_t) pg_dir[table]) & PG_DIR_PRESENT))
+    if (!(((pg_entry_t) pg_dir[table]) & PG_DIR_PRESENT)) {
+        irq_restore(irq_flags);
         return 1;
+    }
 
     page = (pg_entry_t *) page_map_any (pg_get_cr3 (), (void *) PG_ENTRY_TO_ADDR (pg_dir[table]));
 
@@ -187,6 +203,7 @@ int page_table_empty (pg_entry_t **pg_dir, int table)
 
 out:
     page_unmap (pg_get_cr3 (), page);
+    irq_restore(irq_flags);
     return empty;
 }
 
@@ -196,6 +213,7 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page, int flags)
     int table = (int) PAGE_DIR(virt_page);
     pg_entry_t *p;
     void *page;
+    unsigned long irq_flags = irq_disable();
 
     p = pg_dir[table];
 
@@ -216,15 +234,15 @@ int page_link (pg_entry_t **pg_dir, void *phys_page, void *virt_page, int flags)
     if ((*p) & PG_TABLE_PRESENT)
     {
         page_unmap (pg_get_cr3 (), page);
+        irq_restore(irq_flags);
         return -1;
     }
 
-    *p = 1;        /* Set present before all */
-    *p |= (pg_entry_t) (((pg_entry_t) phys_page) & PG_TABLE_ADDR);
-    *p |= PG_TABLE_RW | flags;    /* User & RW */
+    *p = (((pg_entry_t) phys_page) & PG_TABLE_ADDR) | PG_TABLE_RW | flags | PG_TABLE_PRESENT;
     flush_tlb (virt_page);
 
     page_unmap (pg_get_cr3 (), page);
+    irq_restore(irq_flags);
 
     return 0;
 }
@@ -236,6 +254,7 @@ void *page_find_free (pg_entry_t **pg_dir)
     pg_entry_t *p;
     void *page;
     void *res;
+    unsigned long irq_flags = irq_disable();
 
     /* Pass 1: check for free addresses in allocated page tables */
     for (i = 0; i < PG_DIR_ENTRIES; i++) 
@@ -275,11 +294,13 @@ void *page_find_free (pg_entry_t **pg_dir)
         goto found;
     }
 
+    irq_restore(irq_flags);
     return NULL;
 
 found:
     *p |= PG_TABLE_ALLOC;
     page_unmap (pg_get_cr3 (), page);
+    irq_restore(irq_flags);
     return res;
 }
 
@@ -288,10 +309,14 @@ int page_bits (pg_entry_t **pg_dir, void *page, int mask)
 {
     void *pg;
     int used = 0;
-    pg_entry_t *p = pg_dir[PAGE_DIR(page)];
+    pg_entry_t *p;
+    unsigned long irq_flags = irq_disable();
+
+    p = pg_dir[PAGE_DIR(page)];
 
     if (!(((pg_entry_t) p) & PG_DIR_PRESENT))
     {
+        irq_restore(irq_flags);
         return 0;
     }
 
@@ -303,6 +328,7 @@ int page_bits (pg_entry_t **pg_dir, void *page, int mask)
     }
 
     page_unmap (pg_get_cr3 (), pg);
+    irq_restore(irq_flags);
     return used;
 }
 
@@ -314,7 +340,10 @@ int page_used (pg_entry_t **pg_dir, void *page)
 void page_dump (pg_entry_t **pg_dir, void *page, char *str)
 {
     void *pg;
-    pg_entry_t *p = pg_dir[PAGE_DIR(page)];
+    pg_entry_t *p;
+    unsigned long irq_flags = irq_disable();
+
+    p = pg_dir[PAGE_DIR(page)];
 
     if (!(((pg_entry_t) p) & PG_DIR_PRESENT))
     {
@@ -333,18 +362,22 @@ void page_dump (pg_entry_t **pg_dir, void *page, char *str)
              (uint32_t) p[PAGE_TABLE(page)]);
 
     page_unmap (pg_get_cr3 (), pg);
+    irq_restore(irq_flags);
 }
 
 void *page_addr (pg_entry_t **pg_dir, void *page)
 {
     pg_entry_t *p;
     void *phys_page;
+    unsigned long irq_flags;
 
     /* First meg is identically mapped */
     if (page < (void *) DYNAMIC_RAM_OFFSET)
     {
         return page;
     }
+
+    irq_flags = irq_disable();
 
     p = pg_dir[PAGE_DIR(page)];
     if (!(((pg_entry_t) p) & PG_DIR_PRESENT))
@@ -363,6 +396,7 @@ void *page_addr (pg_entry_t **pg_dir, void *page)
     phys_page = (void *) (p[PAGE_TABLE(page)] & PG_TABLE_ADDR);
 
     page_unmap (pg_get_cr3 (), p);
+    irq_restore(irq_flags);
 
     return phys_page;
 }
@@ -371,6 +405,7 @@ void page_free (pg_entry_t **pg_dir, void *page)
 {
     pg_entry_t *p;
     void *phys_page;
+    unsigned long irq_flags = irq_disable();
 
     if (! page_used (pg_dir, page))
         panic ("page_free(): trying to free free page");
@@ -384,6 +419,7 @@ void page_free (pg_entry_t **pg_dir, void *page)
     rbmap_free (phys_page);                    /* Free associated physical page */
 
     page_unmap (pg_get_cr3 (), p);
+    irq_restore(irq_flags);
 }
 
 int page_alloc (pg_entry_t **pg_dir, void *virt_page)
@@ -399,9 +435,11 @@ int page_alloc2 (pg_entry_t **pg_dir, void *virt_page, void **phys_page)
 int page_alloc_flags (pg_entry_t **pg_dir, void *virt_page, void **phys_page, int flags)
 {
     void *page = NULL;
+    unsigned long irq_flags = irq_disable();
 
     if (page_bits (pg_dir, virt_page, PG_TABLE_PRESENT) != 0)
     {
+        irq_restore(irq_flags);
         return -1;
     }
 
@@ -410,6 +448,7 @@ int page_alloc_flags (pg_entry_t **pg_dir, void *virt_page, void **phys_page, in
     if (page_link (pg_dir, page, virt_page, flags) != 0)
     {
         rbmap_free (page);
+        irq_restore(irq_flags);
         return -1;
     }
 
@@ -418,6 +457,7 @@ int page_alloc_flags (pg_entry_t **pg_dir, void *virt_page, void **phys_page, in
         *phys_page = page;
     }
 
+    irq_restore(irq_flags);
     return 0;
 }
 
@@ -430,6 +470,7 @@ void *page_alloc_any_flags (pg_entry_t **pg_dir, void **phys_page, int flags)
 {
     void *virt_page = NULL;
     void *new_phys_page = NULL;
+    unsigned long irq_flags = irq_disable();
 
     new_phys_page = rbmap_alloc_any ();
 
@@ -448,6 +489,7 @@ void *page_alloc_any_flags (pg_entry_t **pg_dir, void **phys_page, int flags)
     if (phys_page)
         *phys_page = new_phys_page;
 
+    irq_restore(irq_flags);
     return virt_page;
 }
 
@@ -455,26 +497,36 @@ void *page_id_alloc (pg_entry_t **pg_dir)
 {
     /* XXX: We are using e820 map here. This makes mm arch dependent */
     int i;
+    unsigned long irq_flags = irq_disable();
 
     for (i = 0; i < minfo.map.n_entries; i++) {
+        uint64_t beg64, end64;
         uint32_t beg, end;
 
         if (minfo.map.entries[i].type != E820_RAM)
             continue;
 
-        /* XXX: Casting 64 bit integers to 32 bits integer may no be safe */
-        beg = (uint32_t) minfo.map.entries[i].start;
-        end = beg + (uint32_t) minfo.map.entries[i].size;
+        beg64 = minfo.map.entries[i].start;
+        end64 = beg64 + minfo.map.entries[i].size;
+        if (beg64 >= 0x100000000ULL)
+            continue;
+        if (end64 > 0xFFFFF000ULL)
+            end64 = 0xFFFFF000ULL;
 
-        /* Round up to page size */
-        beg = ((beg / PAGE_SIZE) + 1) * PAGE_SIZE;
-        end = (end / PAGE_SIZE) * PAGE_SIZE;
+        beg = (uint32_t) beg64;
+        end = (uint32_t) end64;
+
+        /* Round up beg, round down end to page size */
+        beg = (beg + PAGE_SIZE - 1) & PAGE_MASK;
+        end = end & PAGE_MASK;
 
         while (beg < end) {
             if (rbmap_is_free ((void *) beg) && !page_used (pg_dir, (void *) beg)) {
                 if (!rbmap_alloc ((void *) beg)) {
-                    if (!page_link (pg_dir, (void *) beg, (void *) beg, 0))
+                    if (!page_link (pg_dir, (void *) beg, (void *) beg, 0)) {
+                        irq_restore(irq_flags);
                         return ((void *) beg);
+                    }
                     else
                         rbmap_free ((void *) beg);
                 }
@@ -483,6 +535,7 @@ void *page_id_alloc (pg_entry_t **pg_dir)
         }
     }
 
+    irq_restore(irq_flags);
     return NULL;
 }
 
@@ -491,6 +544,7 @@ int page_share (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest_pg_di
 {
     void *phys_page;
     pg_entry_t *p;
+    unsigned long irq_flags = irq_disable();
 
     p = src_pg_dir[PAGE_DIR(src_page)];
 
@@ -510,6 +564,7 @@ int page_share (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest_pg_di
     if (page_link (dest_pg_dir, phys_page, dest_page, 0)) {
         rbmap_unshare (phys_page);
         page_unmap (pg_get_cr3 (), p);
+        irq_restore(irq_flags);
         return -1;
     }
 
@@ -518,6 +573,7 @@ int page_share (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest_pg_di
     page_rm_flags (dest_pg_dir, dest_page, PG_TABLE_RW);
 
     page_unmap (pg_get_cr3 (), p);
+    irq_restore(irq_flags);
 
     return 0;
 }
@@ -528,6 +584,7 @@ void *page_share_any (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest
     void *phys_page;
     void *dest_page = NULL;
     pg_entry_t *p;
+    unsigned long irq_flags = irq_disable();
 
     p = src_pg_dir[PAGE_DIR(src_page)];
 
@@ -556,6 +613,7 @@ void *page_share_any (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest
     page_rm_flags (dest_pg_dir, dest_page, PG_TABLE_RW);
 
     page_unmap (pg_get_cr3 (), p);
+    irq_restore(irq_flags);
 
     return dest_page;
 }
@@ -563,11 +621,13 @@ void *page_share_any (pg_entry_t **src_pg_dir, void *src_page, pg_entry_t **dest
 
 void page_unshare (pg_entry_t **pg_dir, void *page)
 {
+    unsigned long irq_flags = irq_disable();
     void *phys_page = page_addr (pg_dir, page);
 
     page_unmap (pg_dir, page);
 
     rbmap_unshare (phys_page);
+    irq_restore(irq_flags);
 }
 
 int page_map (pg_entry_t **pg_dir, void *phys_page, void *virt_page)
@@ -579,17 +639,20 @@ void *page_map_any (pg_entry_t **pg_dir, void *page)
 {
     uint32_t virt_page = (uint32_t) PG_MAP_CACHE_ADDR;
     pg_entry_t *p = NULL;
+    unsigned long irq_flags;
 
     /* First MB is identically mapped */
     if (page < (void *) DYNAMIC_RAM_OFFSET)
         return page;
+
+    irq_flags = irq_disable();
 
     if (!last_mapped_page)  {
         p = page_map_cache;
         *p = 0;
     }
     else {
-        pg_entry_t e, mask, *free = NULL;
+        pg_entry_t e, mask, *free = NULL, *q;
 
         e = ((pg_entry_t) page) | PG_TABLE_CACHE | PG_TABLE_RW | PG_TABLE_PRESENT;
         mask = PG_TABLE_ADDR | PG_TABLE_CACHE | PG_TABLE_RW | PG_TABLE_PRESENT;
@@ -602,7 +665,7 @@ void *page_map_any (pg_entry_t **pg_dir, void *page)
             else if (!free && !(*p & PG_TABLE_PRESENT))
                 free = p;
         }
-        for (p = page_map_cache + PG_TABLE_ENTRIES; p > last_mapped_page; p--) {
+        for (p = page_map_cache + PG_TABLE_ENTRIES - 1; p > last_mapped_page; p--) {
             if ((*p & mask) == e) {
                 virt_page += ((uint32_t) (p - page_map_cache)) << PAGE_SIZE_LOG;
                 goto mark;
@@ -612,10 +675,14 @@ void *page_map_any (pg_entry_t **pg_dir, void *page)
         }
 
         p = free;
-        if (!p)
-            for (p = page_map_cache; p < page_map_cache + PG_TABLE_ENTRIES; p++)
-                if (*p & PG_TABLE_CACHE)
+        if (!p) {
+            for (q = page_map_cache; q < page_map_cache + PG_TABLE_ENTRIES; q++) {
+                if (*q & PG_TABLE_CACHE) {
+                    p = q;
                     break;
+                }
+            }
+        }
         if (!p)
             panic ("page_map_any(): page mapping cache is full");
 
@@ -634,6 +701,7 @@ mark:
     }
 
     last_mapped_page = p;
+    irq_restore(irq_flags);
     return (void *) virt_page;
 }
 
@@ -641,12 +709,15 @@ mark:
 void page_unmap (pg_entry_t **pg_dir, void *page)
 {
     pg_entry_t *p;
+    unsigned long irq_flags;
 
     /* First MB is identically mapped */
     if (page < (void *) DYNAMIC_RAM_OFFSET)
         return;
 
-    if (page >= (void *) PG_MAP_CACHE_ADDR && page < (void *) (PG_MAP_CACHE_ADDR + PAGE_SIZE)) {
+    irq_flags = irq_disable();
+
+    if (page >= (void *) PG_MAP_CACHE_ADDR && page < (void *) ((uint32_t) PG_MAP_CACHE_ADDR + (PG_TABLE_ENTRIES * PAGE_SIZE))) {
         /* Page in cache */
         pg_entry_t *p = page_map_cache;
 
@@ -673,6 +744,8 @@ void page_unmap (pg_entry_t **pg_dir, void *page)
         if (page_table_empty (pg_dir, PAGE_DIR(page)))
             page_table_free (pg_dir, PAGE_DIR(page));
     }
+
+    irq_restore(irq_flags);
 }
 
 
@@ -681,6 +754,7 @@ void page_flush (pg_entry_t **pg_dir)
     int i;
     int j;
     pg_entry_t *p;
+    unsigned long irq_flags = irq_disable();
 
     for (i = 0; i < PG_DIR_ENTRIES; i++) {
         if (! (((pg_entry_t) pg_dir[i]) & PG_DIR_PRESENT))
@@ -697,6 +771,8 @@ void page_flush (pg_entry_t **pg_dir)
         page_unmap (pg_get_cr3(), p);
         page_table_free (pg_dir, i);
     }
+
+    irq_restore(irq_flags);
 }
 
 void paging_init (void)

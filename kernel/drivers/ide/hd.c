@@ -224,7 +224,7 @@ static int _ide_init_controller(ide_controller_t *ctrl)
         if(inb(ctrl->ioaddr + ATA_ERROR) != 0x58 &&
            inb(ctrl->ioaddr + ATA_CYL_LSB) == 0xa5)
         {
-            ctrl->devices[IDE_MASTER].type = IDE_DEV_ATA;
+            ctrl->devices[IDE_SLAVE].type = IDE_DEV_ATA;
         }
     }
 
@@ -241,7 +241,7 @@ static int _ide_init_controller(ide_controller_t *ctrl)
         if(inb(ctrl->ioaddr + ATA_ERROR) != 0x58 &&
            inb(ctrl->ioaddr + ATA_CYL_LSB) == 0xa5)
         {
-            ctrl->devices[IDE_MASTER].type = IDE_DEV_ATA;
+            ctrl->devices[IDE_SLAVE].type = IDE_DEV_ATA;
         }
     }
 
@@ -300,7 +300,7 @@ static int _ide_get_device_info(ide_device_t *dev)
     /* Disable interrupts, set device, and send IDENTIFY command */
     outb(ATA_A_nIEN | ATA_A_4BIT, ioaddr + ATA_DEVICE_CONTROL);
     udelay(1);
-    outb(ATA_D_IBM | (dev->id == IDE_MASTER) ? ATA_D_MASTER : ATA_D_SLAVE, 
+    outb(ATA_D_IBM | ((dev->id == IDE_MASTER) ? ATA_D_MASTER : ATA_D_SLAVE), 
          ioaddr + ATA_DRIVE);
     outb(ATA_C_ATA_IDENTIFY, ioaddr + ATA_CMD);
 
@@ -614,7 +614,7 @@ static int _ide_io_polled_operation(ide_device_t *dev, int op_type,
         sect   = (block_start & 0xff);
         cyl_lo = (block_start >> 8) & 0xff;
         cyl_hi = (block_start >> 16) & 0xff;
-        head   = ((block_start >> 24) & 0x7) | 0x40;
+        head   = ((block_start >> 24) & 0x0f) | 0x40;
     }
     else
     {
@@ -722,7 +722,7 @@ static int _ide_io_polled_operation(ide_device_t *dev, int op_type,
     /* Read the data */
     if(op_type == IDE_READ)
     {
-        if(owner != NULL) set_cr3(mm_get_cr3(owner->space));
+        if(owner != NULL && owner->kernel == 0) set_cr3(mm_get_phys_cr3(owner->space));
 
         int nbread = 0;
         unsigned short w;
@@ -735,7 +735,7 @@ static int _ide_io_polled_operation(ide_device_t *dev, int op_type,
         }
 
         // is there a remaining byte ?
-        if((offset%1)==1 && size > 0)
+        if((offset & 1)==1 && size > 0)
         {
             w = inw(addr);
             nbread++;
@@ -755,7 +755,7 @@ static int _ide_io_polled_operation(ide_device_t *dev, int op_type,
         }
 
         // is there a remaining byte ?
-        if(size%1)
+        if(size & 1)
         {
             w = inw(addr);
             nbread++;
@@ -766,11 +766,11 @@ static int _ide_io_polled_operation(ide_device_t *dev, int op_type,
         // eventually read the remainings data
         for(i = nbread; i < 256; i++) w = inw(addr);
 
-        if(owner != NULL) get_system_cr3();
+        if(owner != NULL && owner->kernel == 0) get_system_cr3();
     }
     else if(op_type == IDE_WRITE)
     {
-        if(owner != NULL) set_cr3(mm_get_cr3(owner->space));
+        if(owner != NULL && owner->kernel == 0) set_cr3(mm_get_phys_cr3(owner->space));
 
         int nbwrite = 0;
         unsigned short w;
@@ -781,7 +781,7 @@ static int _ide_io_polled_operation(ide_device_t *dev, int op_type,
             nbwrite++;
         }
         // is there a remaining byte ?
-        if((offset%1)==1 && size > 0)
+        if((offset & 1)==1 && size > 0)
         {
             unsigned char * pch = (unsigned char *)(&w);
             pch[0] = 0;
@@ -794,14 +794,14 @@ static int _ide_io_polled_operation(ide_device_t *dev, int op_type,
 
         unsigned short * bufferw = (unsigned short *) buffer;
 
-        for(i = 0; i < (size>>2) ; i++)
+        for(i = 0; i < (size>>1) ; i++)
         {
             outw(bufferw[i],addr);
             nbwrite++;
         }
 
         // is there a remaining byte ?
-        if(size%1)
+        if(size & 1)
         {
             unsigned char * pch = (unsigned char *)(&w);
             pch[0] = buffer[size-1];
@@ -813,7 +813,7 @@ static int _ide_io_polled_operation(ide_device_t *dev, int op_type,
         // eventually write 0 paddings
         for(i = nbwrite; i < 256; i++) outw(0,addr);
 
-        if(owner != NULL) get_system_cr3();
+        if(owner != NULL && owner->kernel == 0) get_system_cr3();
 
     }
 
@@ -900,14 +900,13 @@ static ssize_t disk_access_block(struct block_dev* device, struct process * p, v
             return access_byte;
         }
         access_byte += device->bloc_size;
-        a_buffer += a_byte_offset;
+        a_buffer += device->bloc_size;
         ++ a_block_offset;
     }
 
     if(a_last_byte_size!=0)
     {
         mutex_lock(device_ide->mutex);
-        a_buffer[0]=1;
         res = _ide_io_polled_operation(	device_ide, 
                                         op_type,
                                         a_block_offset,

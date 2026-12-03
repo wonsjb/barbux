@@ -142,9 +142,7 @@ int waitfdc(int sensei)
     /* wait for IRQ6 handler to signal command finished */
     flags = irq_disable();
     if (!done) {
-        irq_restore(flags);
         time_out = go_to_sleep(1000); /* set timeout to 1 second */
-        flags = irq_disable();
     }
     if (done)
         time_out = 0;
@@ -243,6 +241,15 @@ void reset(struct floppydev * device)
     /* resetting triggered an interrupt - handle it */
     irq_restore(flags);
     waitfdc(1);
+    {
+        int i;
+        for (i = 0; i < 3; i++) {
+            sendbyte(CMD_SENSEI);
+            sr0 = getbyte();
+            if (sr0 != 0x80)
+                fdc_track = getbyte();
+        }
+    }
 
     /* specify drive timings (got these off the BIOS) */
     sendbyte(CMD_SPECIFY);
@@ -597,7 +604,7 @@ int fdc_rw( int block,
 
     if (!read && blockbuff)
     {
-        kernel = p->kernel;
+        kernel = (p == NULL || p->kernel != 0);
         if (kernel == 0)
             set_cr3(mm_get_phys_cr3(p->space));
 
@@ -673,7 +680,7 @@ int fdc_rw( int block,
 
     if (read && blockbuff)
     {
-        kernel = p->kernel;
+        kernel = (p == NULL || p->kernel != 0);
         if (kernel == 0)
             set_cr3(mm_get_phys_cr3(p->space));
 

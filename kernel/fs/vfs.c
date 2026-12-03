@@ -51,7 +51,8 @@ ssize_t vfs_generic_read(char * dest,ssize_t nb,struct fichier * fich)
     {
         rep = getbyint(fich->data,fich->pos);
         if (rep==NULL) return i;
-        strcpy(send.nom,rep->name);
+        strncpy(send.nom, rep->name, sizeof(send.nom) - 1);
+        send.nom[sizeof(send.nom) - 1] = '\0';
         send.taille = 0;
         send.heuremodif=hp ;
         send.datemodif=dp ;
@@ -149,7 +150,7 @@ static struct vfs_rep * getnbyname(struct vfs_rep * racine,const char * file,int
     tmp=(struct vfs_rep *)racine->fils;
     while(tmp!=NULL)
     {
-        if (!strncmp(file,tmp->name,n)) return tmp;
+        if (!strncmp(file,tmp->name,n) && tmp->name[n] == '\0') return tmp;
         tmp=tmp->next;
     }
     return NULL;
@@ -271,14 +272,14 @@ struct vfs_rep * vfs_get_rep_null(const char * file,struct vfs_rep * racine)
     const char * curr = file;
     struct vfs_rep * tmp,*tmp2;
 
-    tmp=racine->fils;
-    if (tmp==NULL) return racine;
-
     while (*curr == '/') curr ++;
 
+    if (*curr == '\0') return racine;
+
+    tmp=racine->fils;
+    if (tmp==NULL) return NULL;
+
     i=get_size(curr);
-
-
 
     if(i==-1)
     {
@@ -289,7 +290,7 @@ struct vfs_rep * vfs_get_rep_null(const char * file,struct vfs_rep * racine)
     tmp2 = getnbyname(racine,curr,i);
     if(tmp2==NULL) return NULL;
 
-    return vfs_get_rep(curr+i,tmp2);
+    return vfs_get_rep_null(curr+i,tmp2);
 
 }
 
@@ -310,7 +311,13 @@ int vfs_mount(const char * dest, struct fs_driver * fs, struct block_dev * devic
         if (tmp2==NULL)
         {
             tmp2 = (struct vfs_rep *)kalloc(sizeof(struct vfs_rep));
+            if (tmp2 == NULL) return -1;
+            memset(tmp2, 0, sizeof(struct vfs_rep));
             tmp2->name = (char*)kalloc(i+1);
+            if (tmp2->name == NULL) {
+                kfree(tmp2);
+                return -1;
+            }
             memcpy(tmp2->name,curr,i);
             tmp2->name[i]=0;
             //	    printk("creation du noeud %s\n",tmp2->name);
@@ -331,17 +338,27 @@ int vfs_mount(const char * dest, struct fs_driver * fs, struct block_dev * devic
     if (tmp2==NULL)
     {
         tmp2 = (struct vfs_rep *)kalloc(sizeof(struct vfs_rep));
+        if (tmp2 == NULL) return -1;
+        memset(tmp2, 0, sizeof(struct vfs_rep));
         tmp2->name = (char*)kalloc(strlen(curr)+1);
+        if (tmp2->name == NULL) {
+            kfree(tmp2);
+            return -1;
+        }
         strcpy(tmp2->name,curr);
         //	printk("creation de la feuille %s\n",tmp2->name);
         tmp2->pere=tmp;
         tmp2->fils=NULL;
         tmp2->next=NULL;
         tmp2->owner = current->uid;
-        // TODO: clean system if failed
         i=fs->mount(tmp2,device,fs);
+        if (i != 0) {
+            kfree(tmp2->name);
+            kfree(tmp2);
+            return i;
+        }
         add_to_rep(tmp,tmp2);
-        return i;
+        return 0;
     }else if (tmp2->umount==NULL && tmp2->open==vfs_generic_open && ((tmp2->owner == current->uid) || (current->uid == 0)))
     {
         tmp2->owner = current->uid;
@@ -355,11 +372,12 @@ int vfs_mount(const char * dest, struct fs_driver * fs, struct block_dev * devic
 static int clean_up(struct vfs_rep * racine)
 {
     struct vfs_rep * tmp;
+    if (racine == NULL || racine->pere == NULL) return 0;
     tmp = racine->pere;
     remove_from_rep(tmp,racine);
     kfree(racine->name);
     kfree(racine);
-    if(tmp->fils==NULL && tmp->umount==NULL) return clean_up(tmp);
+    if(tmp != root && tmp->fils==NULL && tmp->umount==NULL) return clean_up(tmp);
     else return 0;
 }
 

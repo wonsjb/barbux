@@ -11,6 +11,8 @@
 #include <memzone.h>
 #include <panic.h>
 #include <interrupt.h>
+#include <mem.h>
+#include <paging.h>
 
 #define LATCH (1193180/HZ)
 
@@ -31,6 +33,7 @@ struct process *proc0;
 /* The Grim Reaper */
 static struct process *reaper_proc;
 static struct process *reapers_list;
+static void reaper_thread(void);
 
 /* The real sleep() function */
 static int sleep(int timeout, int state);
@@ -104,31 +107,55 @@ struct process * create_process(int kernel)
     struct process * tmp;
     struct process * av;
     unsigned long flags;
+    void * kstack;
+
+    tmp = (struct process *) kalloc(sizeof(struct process));
+    if (tmp == NULL)
+        return NULL;
+
+    kstack = kalloc(KSTACK_SZ);
+    if (kstack == NULL) {
+        kfree(tmp);
+        return NULL;
+    }
 
     flags = irq_disable();
     if (kernel==1)
         i = get_free_kernel_pid(&av);
     else
         i = get_free_user_pid(&av);
-    tmp = (struct process *) kalloc(sizeof(struct process));
     memcpy((char*) tmp, (char*) current, sizeof(struct process));
     /* Not yet ready to run */
     tmp->state = STOPPED;
     tmp->pid = i;
     tmp->utime = 0;
     tmp->stime = 0;
-    tmp->suiv = av;
-    tmp->prev = av->prev;
-    av->prev = tmp;
-    tmp->prev->suiv = tmp;
+    tmp->prev = av;
+    tmp->suiv = av->suiv;
+    av->suiv->prev = tmp;
+    av->suiv = tmp;
     tmp->kernel = kernel;
     tmp->fifo = NULL;
     tmp->error_desc = NULL;
+    tmp->_errno = 0;
+    tmp->fichier = NULL;
+    tmp->space = NULL;
+    tmp->parent = NULL;
+    tmp->signal_parent = 0;
+    tmp->semaphore = 0;
+    tmp->nb_fils = 0;
+    tmp->fils_waiting = NULL;
+    tmp->wait_fils = 0;
+    tmp->wait_for_wait = 0;
+    tmp->mutex_wait = NULL;
+    tmp->mutex_wait2 = NULL;
+    tmp->mutex_wait3 = NULL;
+    tmp->value = NULL;
     /* Scheduler data: no timeout and full ttl */
     tmp->timeout = 0;
     tmp->tts = 0;
     tmp->ttl = tmp->priority;
-    tmp->stack = ((unsigned long) kalloc(KSTACK_SZ)) + KSTACK_SZ;
+    tmp->stack = ((unsigned long) kstack) + KSTACK_SZ;
 
     irq_restore(flags);
 
@@ -144,43 +171,61 @@ struct process * create_process(int kernel)
 void process_exit(struct process *p)
 {
     unsigned long flags;
+    struct process *child;
+
+    if (p == NULL || p == proc0)
+        return;
  
     printk("process_exit(): terminating PID %d\n", p->pid);
  
-    /* Move process out of process list */
+    /* Move process out of process list and reparent children */
     flags = irq_disable();
     p->state = MORT;
     p->prev->suiv = p->suiv;
     p->suiv->prev = p->prev;
+    child = proc0->suiv;
+    while (child != proc0) {
+        if (child->parent == p) {
+            child->parent = proc0;
+            child->signal_parent = 0;
+            child->wait_for_wait = 0;
+        }
+        child = child->suiv;
+    }
     irq_restore(flags);
 
     /* Free process ressources */
     if (p->fifo != NULL)
         file_remove(p->fifo, p);
-    if (p->error_desc != NULL)
+    if (p->error_desc != NULL) {
         kfree(p->error_desc);
+        p->error_desc = NULL;
+    }
     if (p->kernel == 0)
         detruire_fichier(p);
     
+    flags = irq_disable();
+
     /* Signal parent */
-    if (p->signal_parent)
-        p->parent->state = RUNNING;
+    if (p->signal_parent && p->parent != NULL && p->parent->state != MORT)
+        wake_up(p->parent);
     
     /* Put process on reaper's list */
     p->prev = NULL;
-    flags = irq_disable();
     p->suiv = reapers_list;
     if (p->suiv)
         p->suiv->prev = p;
     reapers_list = p;
-    irq_restore(flags);
 
     /* Wake up the serial killer */
-/*    wake_up(reaper_proc); */
+    if (reaper_proc != NULL)
+        wake_up(reaper_proc);
 
-    /* If we are terminating current, force a schedule */
+    /* If we are terminating current, force a schedule while IF=0 */
     if (p == current)
         kschedule();
+
+    irq_restore(flags);
 }
 
 /*
@@ -267,13 +312,51 @@ int kernel_thread(void(*func)(void))
  * Create the Grim Reaper
  */
 
+static void reaper_thread(void)
+{
+    unsigned long flags;
+    struct process *p;
+
+    while (1) {
+        flags = irq_disable();
+        while (reapers_list == NULL)
+            go_to_sleep(0);
+        p = reapers_list;
+        reapers_list = p->suiv;
+        if (reapers_list)
+            reapers_list->prev = NULL;
+        irq_restore(flags);
+
+        if (p->kernel == 0 && p->space != NULL && p->space != proc0->space) {
+#ifndef MM_NG
+            vaddr_t e = (p->stack - KSTACK_SZ) & 0xfffff000;
+            pg_entry_t **cr3 = (pg_entry_t **) mm_get_cr3(p->space);
+            while (e < p->stack) {
+                if (page_used(cr3, (void *) e))
+                    page_unmap(cr3, (void *) e);
+                e += PAGE_SIZE;
+            }
+#endif
+            mm_delete_space(p->space);
+        }
+        if (p->mutex_wait) mutex_destroy(p->mutex_wait);
+        if (p->mutex_wait2) mutex_destroy(p->mutex_wait2);
+        if (p->mutex_wait3) mutex_destroy(p->mutex_wait3);
+        if (p->stack)
+            kfree((void *)(p->stack - KSTACK_SZ));
+        kfree(p);
+    }
+}
+
 void reaper_init(void)
 {
+    int pid;
+
     /* Empty list */
     reapers_list = NULL;
-    /* Defer creation until kalloc() is up */
     reaper_proc = NULL;
-    /* .... well, later */
+    pid = kernel_thread(reaper_thread);
+    reaper_proc = get_process(pid);
 }
 
 /*
@@ -322,16 +405,19 @@ static int sleep(int timeout, int state)
         panic("sleep(): tts of running process should be 0! (current->tts = %d)", current->tts);
 
     current->state = state;
-    if (timeout > 0)
-        current->tts = jiffies + ((timeout * HZ) / 1000);
+    if (timeout > 0) {
+        unsigned long ticks = ((unsigned long) timeout * HZ + 999) / 1000;
+        if (ticks == 0)
+            ticks = 1;
+        current->tts = jiffies + ticks;
+        if (current->tts == 0)
+            current->tts = 1;
+    }
     current->timeout = 0;
 
-    irq_restore(flags);
-
-    /* current is now sleeping, force a reschedule */
+    /* current is now sleeping, force a reschedule with IF=0 to prevent wakeup races */
     kschedule();
 
-    flags = irq_disable();
     ret = current->timeout;
     current->timeout = 0;
     irq_restore(flags);
@@ -362,6 +448,9 @@ void uninterruptible_sleep(int timeout)
 void wake_up(struct process * p)
 {
     unsigned long flags;
+
+    if (p == NULL)
+        return;
     
     flags = irq_disable();
 
@@ -384,6 +473,9 @@ out:
 void wake_up_value(struct process * p, void * value)
 {
     unsigned long flags;
+
+    if (p == NULL)
+        return;
  
     flags = irq_disable();
 
@@ -408,7 +500,9 @@ out:
 
 void wake(int pid)
 {
-    wake_up(get_process(pid));
+    struct process *p = get_process(pid);
+    if (p != NULL)
+        wake_up(p);
 }
 
 static unsigned long loops_per_sec = 1 << 12;

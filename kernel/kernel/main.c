@@ -137,7 +137,7 @@ void init_start()
     printk ("Kernel Heap usage: %d pages\n", minfo.heap_pages);
 #endif
 
-    int pid = fork_exec(aInitFileName,0);
+    int pid = fork_exec(aInitFileName, 0, 0);
 
     if(pid==-1) panic("fork_exec failed");
 
