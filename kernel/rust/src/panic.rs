@@ -5,7 +5,7 @@ use core::ptr;
 
 use crate::arch::x86_32::{cli, get_system_cr3, hlt};
 use crate::bkdb::print_call_trace;
-use crate::ffi::{console_initialized, early_printk, printk_r};
+use crate::drivers::console::{console_initialized, early_printk, printk_r};
 use crate::klib::vsprintf::vsprintf;
 use crate::scheduler::current;
 

@@ -8,6 +8,7 @@ pub mod arch;
 pub mod bkdb;
 pub mod core_drivers;
 pub mod cpu;
+pub mod drivers;
 pub mod error;
 pub mod exec;
 pub mod ffi;

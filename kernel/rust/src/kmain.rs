@@ -5,11 +5,15 @@ use crate::arch::x86_32::{bmodules_startup, hlt};
 use crate::core_drivers::init_all_core_drivers;
 use crate::cpu::cpus_print;
 use crate::exec::fork_exec;
+use crate::drivers::block::{get_block_driver_by_name, init_all_block_drivers};
+use crate::drivers::char_dev::init_all_char_drivers;
+use crate::drivers::clavier::init_clavier;
+use crate::drivers::console::{init_console, printk};
+use crate::drivers::net::net_utils::init_all_network_drivers;
+use crate::drivers::video::{clear, init_video};
 use crate::ffi::{
-    clear, get_block_driver_by_name, get_fs_by_name, init_all_block_drivers, init_all_char_drivers,
-    init_all_fs_drivers, init_all_network_drivers, init_clavier, init_console, init_video,
-    printk, vfs_init, vfs_mount, BARBUX_MAJOR_VERSION, BARBUX_MINOR_VERSION,
-    BARBUX_PATCH_VERSION,
+    get_fs_by_name, init_all_fs_drivers, vfs_init, vfs_mount, BARBUX_MAJOR_VERSION,
+    BARBUX_MINOR_VERSION, BARBUX_PATCH_VERSION,
 };
 use crate::mm::kalloc::kalloc_init;
 use crate::mm::mem::{minfo, print_mem_infos};

@@ -112,6 +112,84 @@ pub unsafe fn outb_p(val: u8, port: u16) {
 }
 
 #[inline(always)]
+pub unsafe fn inb(port: u16) -> u8 {
+    let val: u8;
+    unsafe {
+        asm!(
+            "inb %dx, %al",
+            out("al") val,
+            in("dx") port,
+            options(att_syntax, nomem, nostack, preserves_flags)
+        );
+    }
+    val
+}
+
+#[inline(always)]
+pub unsafe fn inb_p(port: u16) -> u8 {
+    let val: u8;
+    unsafe {
+        asm!(
+            "inb %dx, %al\n\tjmp 1f\n1:\tjmp 1f\n1:",
+            out("al") val,
+            in("dx") port,
+            options(att_syntax, nomem, nostack, preserves_flags)
+        );
+    }
+    val
+}
+
+#[inline(always)]
+pub unsafe fn outw(val: u16, port: u16) {
+    unsafe {
+        asm!(
+            "outw %ax, %dx",
+            in("ax") val,
+            in("dx") port,
+            options(att_syntax, nomem, nostack, preserves_flags)
+        );
+    }
+}
+
+#[inline(always)]
+pub unsafe fn inw(port: u16) -> u16 {
+    let val: u16;
+    unsafe {
+        asm!(
+            "inw %dx, %ax",
+            out("ax") val,
+            in("dx") port,
+            options(att_syntax, nomem, nostack, preserves_flags)
+        );
+    }
+    val
+}
+
+#[inline]
+pub unsafe fn insw(port: u16, addr: *mut c_void, count: u32) {
+    let dst = addr as *mut u16;
+    let mut i = 0;
+    unsafe {
+        while i < count as usize {
+            ptr::write_unaligned(dst.add(i), inw(port));
+            i += 1;
+        }
+    }
+}
+
+#[inline]
+pub unsafe fn outsw(port: u16, addr: *const c_void, count: u32) {
+    let src = addr as *const u16;
+    let mut i = 0;
+    unsafe {
+        while i < count as usize {
+            outw(ptr::read_unaligned(src.add(i)), port);
+            i += 1;
+        }
+    }
+}
+
+#[inline(always)]
 pub unsafe fn ltr(sel: u16) {
     unsafe {
         asm!("ltr {0:x}", in(reg) sel, options(att_syntax, nomem, nostack, preserves_flags));
@@ -148,6 +226,16 @@ pub unsafe fn get_system_cr3() {
     unsafe {
         let dir = &raw const barbux_pg_dir_addr as usize as u32;
         set_cr3(dir);
+    }
+}
+
+#[inline(always)]
+pub unsafe fn get_user_cr3() {
+    unsafe {
+        let cur = crate::scheduler::current;
+        if !cur.is_null() && !(*cur).space.is_null() {
+            set_cr3(mm_get_phys_cr3((*cur).space));
+        }
     }
 }
 

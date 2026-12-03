@@ -1,8 +1,9 @@
 use core::ffi::c_char;
 use core::ptr;
 
+use crate::drivers::console::printk;
 use crate::ffi::{
-    core_drivers_beg, core_drivers_end, printk, CoreDriver, CORE_FAILED, CORE_NOT_INIT, CORE_SUCCES,
+    core_drivers_beg, core_drivers_end, CoreDriver, CORE_FAILED, CORE_NOT_INIT, CORE_SUCCES,
 };
 use crate::list::{c_strcmp, c_strncmp};
 

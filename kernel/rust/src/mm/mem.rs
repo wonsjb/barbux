@@ -1,9 +1,10 @@
 use core::ffi::{c_char, c_void};
 use core::mem::size_of;
 
+use crate::drivers::console::printk;
 use crate::ffi::{
-    ebss, printk, sbss, E820Entry, E820Map, MemInfo, MemoryMap, MultibootInfo, E820_ACPI,
-    E820_NVS, E820_RAM, E820_RESERVED, MAX_E820_ENTRIES, PAGE_SIZE,
+    ebss, sbss, E820Entry, E820Map, MemInfo, MemoryMap, MultibootInfo, E820_ACPI, E820_NVS,
+    E820_RAM, E820_RESERVED, MAX_E820_ENTRIES, PAGE_SIZE,
 };
 use crate::klib::mem::memset;
 use crate::panic::panic;

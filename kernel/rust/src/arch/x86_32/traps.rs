@@ -3,9 +3,8 @@ use core::ffi::c_void;
 use crate::arch::x86_32::entry::system_call;
 use crate::arch::x86_32::{get_cr2, get_system_cr3, set_system_gate, set_trap_gate};
 use crate::bkdb::print_call_trace;
-use crate::ffi::{
-    console_initialized, early_printk, printk, printk_r, EarlyTrapFrame, PrintFn, TrapFrame,
-};
+use crate::drivers::console::{console_initialized, early_printk, printk, printk_r};
+use crate::ffi::{EarlyTrapFrame, PrintFn, TrapFrame};
 use crate::panic::panic;
 use crate::process::process_exit;
 use crate::scheduler::current;

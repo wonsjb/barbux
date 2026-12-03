@@ -3,8 +3,9 @@ use core::mem::size_of;
 use core::ptr;
 
 use crate::cpu::cpu_add;
+use crate::drivers::console::printk;
 use crate::ffi::{
-    cpuid_probe, do_cpuid, printk, Cpu, CpuInfo, AMD_FEAT2_MASK, AMD_FEAT_MASK, CPUID_FEAT_HTT,
+    cpuid_probe, do_cpuid, Cpu, CpuInfo, AMD_FEAT2_MASK, AMD_FEAT_MASK, CPUID_FEAT_HTT,
     CPU_VENDOR_AMD, CPU_VENDOR_INTEL, INTEL_FEAT2_MASK, INTEL_FEAT_MASK,
 };
 use crate::klib::mem::{memcpy, memset};

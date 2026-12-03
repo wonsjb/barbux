@@ -2,9 +2,9 @@ use core::ffi::{c_char, c_int};
 use core::mem::size_of;
 use core::ptr;
 
+use crate::drivers::console::printk;
 use crate::ffi::{
-    printk, Bmodule, BmoduleHandler, BmoduleHeader, MultibootInfo, MultibootModule,
-    BMODULE_MAGIC,
+    Bmodule, BmoduleHandler, BmoduleHeader, MultibootInfo, MultibootModule, BMODULE_MAGIC,
 };
 use crate::list::{list_empty, list_head, list_init, list_insert_tail, list_move_tail, list_remove, ListHead};
 use crate::mm::kalloc::kalloc;

@@ -2,7 +2,8 @@ use core::ffi::{c_char, c_int};
 use core::mem::size_of;
 use core::ptr;
 
-use crate::ffi::{ebss, printk, stext, Bmodule, BmoduleHeader, Symbol, BM_SYMTABLE_MAGIC};
+use crate::drivers::console::printk;
+use crate::ffi::{ebss, stext, Bmodule, BmoduleHeader, Symbol, BM_SYMTABLE_MAGIC};
 use crate::list::{c_strcmp, list_head, list_init, list_insert_tail, list_tail, ListHead};
 use crate::mm::kalloc::kalloc;
 

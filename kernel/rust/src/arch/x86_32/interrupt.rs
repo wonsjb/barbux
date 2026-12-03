@@ -1,7 +1,9 @@
 use core::ffi::c_uint;
 
 use crate::arch::x86_32::{get_cr3, get_system_cr3, set_cr3, set_intr_gate, sti};
-use crate::ffi::{barbux_pg_dir_addr, pic_enable_interrupt, pic_get_base, printk, TrapFrame};
+use crate::drivers::console::printk;
+use crate::drivers::pic::{pic_enable_interrupt, pic_get_base};
+use crate::ffi::{barbux_pg_dir_addr, TrapFrame};
 
 pub type IrqCallback = unsafe extern "C" fn(c_uint, *mut TrapFrame);
 

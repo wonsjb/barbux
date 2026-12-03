@@ -143,6 +143,34 @@ pub unsafe fn c_strncmp(a: *const core::ffi::c_char, b: *const core::ffi::c_char
     0
 }
 
+pub unsafe fn c_strcpy(dst: *mut core::ffi::c_char, src: *const core::ffi::c_char) -> usize {
+    let mut i = 0;
+    unsafe {
+        while *src.add(i) != 0 {
+            *dst.add(i) = *src.add(i);
+            i += 1;
+        }
+        *dst.add(i) = 0;
+    }
+    i
+}
+
+pub unsafe fn c_strncpy(
+    dst: *mut core::ffi::c_char,
+    src: *const core::ffi::c_char,
+    n: usize,
+) -> usize {
+    let mut i = 0;
+    unsafe {
+        while i < n && *src.add(i) != 0 {
+            *dst.add(i) = *src.add(i);
+            i += 1;
+        }
+        *dst.add(i) = 0;
+    }
+    i
+}
+
 pub unsafe fn cast_void<T>(p: *mut T) -> *mut c_void {
     p as *mut c_void
 }

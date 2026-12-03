@@ -4,9 +4,11 @@ use core::ptr;
 
 use crate::arch::x86_32::interrupt::register_irq;
 use crate::arch::x86_32::{irq_disable, irq_restore, ltr, outb, outb_p};
+use crate::drivers::console::printk;
+use crate::drivers::pic::pic_ack_interrupt;
 use crate::ffi::{
-    c_ulong, piletss_end, printk, tss_systeme, Process, TrapFrame, HZ, KERNEL_DS, RUNNING,
-    SLEEPING, UNINTERRUPTIBLE,
+    c_ulong, piletss_end, tss_systeme, Process, TrapFrame, HZ, KERNEL_DS, RUNNING, SLEEPING,
+    UNINTERRUPTIBLE,
 };
 use crate::panic::panic;
 use crate::process::{proc0, proc0_init, reaper_init};
@@ -163,7 +165,7 @@ pub unsafe extern "C" fn timer_interrupt(irq: c_uint, tf: *mut TrapFrame) {
             }
         }
 
-        crate::ffi::pic_ack_interrupt(irq);
+        pic_ack_interrupt(irq);
 
         if !proc0.is_null() {
             update_timeouts();
