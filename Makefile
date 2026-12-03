@@ -53,6 +53,7 @@ barbux: subdirs
 	mcopy -i ${BUILD_DIR}/d7 app/keymaps/latin1.us ::latin1.us
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/compteur/compteurbin ::compteur
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/compteur/compteurbin ::data/test/compteur
+	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/pagetest/testpag ::testpag
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/e2info/e2infobin ::e2info
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/fdisk/fdiskbin ::fdisk
 

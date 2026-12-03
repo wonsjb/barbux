@@ -77,6 +77,13 @@ pub unsafe extern "C" fn compute_block_offset(
     olast_byte_size: *mut c_int,
 ) {
     unsafe {
+        if device.is_null() || (*device).bloc_size == 0 {
+            *olast_byte_size = 0;
+            *oblock_number = 0;
+            *obyte_offset = 0;
+            *oblock_offset = block_offset;
+            return;
+        }
         let blk_size = (*device).bloc_size as c_int;
         let blk_bits = (*device).bloc_size_bit;
         let a_byte_offset = byte_offset % blk_size;

@@ -35,9 +35,9 @@ macro_rules! entry {
         #[unsafe(no_mangle)]
         #[unsafe(link_section = ".text.start")]
         pub extern "C" fn stext() -> ! {
-            let _rc = $main_fn();
+            let rc: i32 = $main_fn();
             unsafe {
-                $crate::process::quit();
+                $crate::process::exit(rc);
             }
             loop {}
         }

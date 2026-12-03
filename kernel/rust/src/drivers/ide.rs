@@ -223,7 +223,7 @@ unsafe fn ide_init_controller(ctrl: *mut IdeController) -> c_int {
             outb(0x58, ioaddr + ATA_ERROR);
             outb(0xa5, ioaddr + ATA_CYL_LSB);
             if inb(ioaddr + ATA_ERROR) != 0x58 && inb(ioaddr + ATA_CYL_LSB) == 0xa5 {
-                (*ctrl).devices[IDE_SLAVE as usize].typ = IDE_DEV_ATA;
+                (*ctrl).devices[IDE_MASTER as usize].typ = IDE_DEV_ATA;
             }
         }
 
@@ -639,6 +639,9 @@ unsafe fn ide_io_polled_operation(
             head = (((block_start >> 24) & 0x0f) | 0x40) as u16;
         } else {
             let tracks_per_cyl = ((*dev).head_nb as c_int) * ((*dev).sector_per_track as c_int);
+            if tracks_per_cyl == 0 || (*dev).sector_per_track == 0 {
+                return -ENXIO;
+            }
             let cylinder = block_start / tracks_per_cyl;
             let temp = block_start % tracks_per_cyl;
             cyl_lo = (cylinder & 0xff) as u16;
@@ -722,8 +725,9 @@ unsafe fn ide_io_polled_operation(
             return -EIO;
         }
 
+        let is_user = !owner.is_null() && (*owner).kernel == 0;
         if op_type == IDE_READ {
-            if !owner.is_null() && (*owner).kernel == 0 {
+            if is_user {
                 set_cr3(mm_get_phys_cr3((*owner).space));
             }
 
@@ -763,11 +767,11 @@ unsafe fn ide_io_polled_operation(
                 i += 1;
             }
 
-            if !owner.is_null() && (*owner).kernel == 0 {
+            if is_user {
                 get_system_cr3();
             }
         } else {
-            if !owner.is_null() && (*owner).kernel == 0 {
+            if is_user {
                 set_cr3(mm_get_phys_cr3((*owner).space));
             }
 
@@ -807,7 +811,7 @@ unsafe fn ide_io_polled_operation(
                 i += 1;
             }
 
-            if !owner.is_null() && (*owner).kernel == 0 {
+            if is_user {
                 get_system_cr3();
             }
         }
@@ -832,14 +836,26 @@ unsafe fn disk_access_block(
     let mut a_last_byte_size: c_int = 0;
 
     unsafe {
+        if device.is_null() {
+            return -ENXIO;
+        }
         let device_ide = if partition != 0 {
             let part_device = (*device).data as *mut IdePartDevice;
+            if part_device.is_null() {
+                return -ENXIO;
+            }
             let sect_sb: c_ulong = (*part_device).partition_info.sect_sb;
             block_offset += sect_sb as c_int;
             (*part_device).device_ide
         } else {
             (*device).data as *mut IdeDevice
         };
+        if device_ide.is_null()
+            || (*device).bloc_size == 0
+            || (*device_ide).typ != IDE_DEV_ATA
+        {
+            return -ENXIO;
+        }
 
         compute_block_offset(
             block_offset,

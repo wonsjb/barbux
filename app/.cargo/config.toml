@@ -1,0 +1,10 @@
+[build]
+target = "../lib/LibB/i486-unknown-none.json"
+rustflags = [
+  "-C", "link-arg=-T../mk/user.lds",
+  "-C", "link-arg=--gc-sections",
+]
+
+[unstable]
+build-std = ["core"]
+json-target-spec = true
