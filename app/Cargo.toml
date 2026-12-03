@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 barbux_libb = { path = "../lib/LibB" }
+barbux_bcurses = { path = "../lib/bcurses" }
 
 [profile.dev]
 opt-level = "s"
@@ -71,6 +72,10 @@ path = "e2info/src/main.rs"
 [[bin]]
 name = "fdisk"
 path = "fdisk/src/main.rs"
+
+[[bin]]
+name = "bed"
+path = "bed/src/main.rs"
 
 [[bin]]
 name = "skel"

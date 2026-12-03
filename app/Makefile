@@ -5,13 +5,14 @@ RUST_BIN_DIR=${RUST_TARGET_DIR}/i486-unknown-none/release
 OBJCOPY=objcopy
 OBJCOPY_FLAGS=-O binary -R .note -R .comment -R .stab -R .stabstr
 
-.PHONY: all clean rust bed
+.PHONY: all clean rust
 
-all: rust bed
+all: rust
 	@mkdir -p ${BUILD_DIR}/app/init ${BUILD_DIR}/app/shell ${BUILD_DIR}/app/colors \
 	          ${BUILD_DIR}/app/compteur ${BUILD_DIR}/app/pagetest ${BUILD_DIR}/app/testjb \
 	          ${BUILD_DIR}/app/ping ${BUILD_DIR}/app/calc ${BUILD_DIR}/app/loadkeys \
-	          ${BUILD_DIR}/app/loadkeys2 ${BUILD_DIR}/app/e2info ${BUILD_DIR}/app/fdisk
+	          ${BUILD_DIR}/app/loadkeys2 ${BUILD_DIR}/app/e2info ${BUILD_DIR}/app/fdisk \
+	          ${BUILD_DIR}/app/bed
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/init ${BUILD_DIR}/app/init/initbin
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/login ${BUILD_DIR}/app/shell/loginbin
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/shell ${BUILD_DIR}/app/shell/shellbin
@@ -25,16 +26,13 @@ all: rust bed
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/keys ${BUILD_DIR}/app/loadkeys2/loadkeys2bin
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/e2info ${BUILD_DIR}/app/e2info/e2infobin
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/fdisk ${BUILD_DIR}/app/fdisk/fdiskbin
+	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/bed ${BUILD_DIR}/app/bed/bed
 
 rust:
 	@mkdir -p ${RUST_TARGET_DIR}
 	CARGO_TARGET_DIR=${RUST_TARGET_DIR} cargo +nightly build --release
 
-bed:
-	${MAKE} -C bed
-
 clean:
-	${MAKE} -C bed clean
 	rm -rf ${RUST_TARGET_DIR} \
 	       ${BUILD_DIR}/app/init/initbin \
 	       ${BUILD_DIR}/app/shell/loginbin \
@@ -48,4 +46,5 @@ clean:
 	       ${BUILD_DIR}/app/loadkeys/loadkeysbin \
 	       ${BUILD_DIR}/app/loadkeys2/loadkeys2bin \
 	       ${BUILD_DIR}/app/e2info/e2infobin \
-	       ${BUILD_DIR}/app/fdisk/fdiskbin
+	       ${BUILD_DIR}/app/fdisk/fdiskbin \
+	       ${BUILD_DIR}/app/bed/bed

@@ -1,26 +1,14 @@
 include ../../mk/build.mk
 
-CC=gcc
-CFLAGS=-m32 -march=i486 -fno-pie -fno-pic -fno-stack-protector -fcf-protection=none -fno-asynchronous-unwind-tables -fcommon -O2 -W -Wall -Werror -fno-builtin -Wno-unused
-INCLUDE=-nostdinc -I./include/ -I../LibB/include/
-OBJECTS=$(patsubst src/%.c, ${OBJ_DIR}/%.o, $(wildcard src/*.c))
-LIB=${OBJ_DIR}/bcurses.a
+RUST_TARGET_DIR=${BUILD_DIR}/lib/bcurses/rust-target
 
-.PHONY: all
-all: ${LIB}
+.PHONY: all clean rust
 
-${LIB}: ${OBJECTS}
-	@echo "	[AR]	${LIB}"
-	@mkdir -p $(dir $@)
-	@ar r ${LIB} ${OBJECTS} 
+all: rust
 
-${OBJ_DIR}/%.o: src/%.c
-	@echo "	[CC]	$*.o"
-	@mkdir -p $(dir $@)
-	@${CC} ${CFLAGS} ${INCLUDE} -c src/$*.c -o $@
+rust:
+	@mkdir -p ${RUST_TARGET_DIR}
+	CARGO_TARGET_DIR=${RUST_TARGET_DIR} cargo +nightly build --lib --release
 
-.PHONY: clean
 clean:
-	@echo "	[CLR]	."
-	@rm -f ${OBJECTS}
-	@rm -f ${LIB}
+	rm -rf ${RUST_TARGET_DIR}

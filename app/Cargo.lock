@@ -6,6 +6,14 @@ version = 4
 name = "barbux_apps"
 version = "0.1.0"
 dependencies = [
+ "barbux_bcurses",
+ "barbux_libb",
+]
+
+[[package]]
+name = "barbux_bcurses"
+version = "0.1.0"
+dependencies = [
  "barbux_libb",
 ]
 
