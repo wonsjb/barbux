@@ -5,9 +5,17 @@
 #![allow(dead_code)]
 
 pub mod arch;
+pub mod bkdb;
+pub mod core_drivers;
 pub mod cpu;
 pub mod error;
+pub mod exec;
 pub mod ffi;
 pub mod kmain;
+pub mod list;
 pub mod mem_builtins;
+pub mod module;
 pub mod panic;
+pub mod process;
+pub mod scheduler;
+pub mod syms;

@@ -1,7 +1,11 @@
 pub mod boot;
 pub mod cpuid;
 pub mod debug;
+pub mod entry;
 pub mod features;
+pub mod i386_cpu;
+pub mod interrupt;
+pub mod traps;
 
 use core::arch::asm;
 use core::ffi::{c_char, c_void};
@@ -9,13 +13,18 @@ use core::mem::size_of;
 use core::ptr;
 
 use crate::ffi::{
-    barbux_pg_dir_addr, cpu0_init, init_interrupt, mb_load_modules, memset, mm_get_phys_cr3,
-    mm_init, schedule_finish, traps_init, Cpu, CpuInfo, I386CpuData, IdtEntry, MultibootInfo,
-    Process, TrapFrame, CPU_VENDOR_UNKNOWN, DEFAULT_EFLAGS, KERNEL_CS, KERNEL_DS,
-    MULTIBOOT_BOOTLOADER_MAGIC, USER_CS, USER_DS,
+    barbux_pg_dir_addr, get_eflags, memset, mm_get_phys_cr3, mm_init, set_eflags, Cpu, CpuInfo,
+    I386CpuData, IdtEntry, MultibootInfo, Process, TrapFrame, CPU_VENDOR_UNKNOWN, DEFAULT_EFLAGS,
+    KERNEL_CS, KERNEL_DS, MULTIBOOT_BOOTLOADER_MAGIC, USER_CS, USER_DS,
 };
 use crate::kmain::command_line;
+use crate::module::mb_load_modules;
 use crate::panic::panic;
+
+use self::entry::schedule_finish;
+use self::i386_cpu::cpu0_init;
+use self::interrupt::init_interrupt;
+use self::traps::traps_init;
 
 unsafe extern "C" {
     static mut idtstore: IdtEntry;
@@ -62,10 +71,66 @@ pub unsafe fn cli() {
 }
 
 #[inline(always)]
+pub unsafe fn sti() {
+    unsafe {
+        asm!("sti", options(nomem, nostack, preserves_flags));
+    }
+}
+
+#[inline(always)]
 pub unsafe fn hlt() {
     unsafe {
         asm!("hlt", options(nomem, nostack, preserves_flags));
     }
+}
+
+#[inline(always)]
+pub unsafe fn outb(val: u8, port: u16) {
+    unsafe {
+        asm!(
+            "outb %al, %dx",
+            in("al") val,
+            in("dx") port,
+            options(att_syntax, nomem, nostack, preserves_flags)
+        );
+    }
+}
+
+#[inline(always)]
+pub unsafe fn outb_p(val: u8, port: u16) {
+    unsafe {
+        asm!(
+            "outb %al, %dx\n\tjmp 1f\n1:\tjmp 1f\n1:",
+            in("al") val,
+            in("dx") port,
+            options(att_syntax, nomem, nostack, preserves_flags)
+        );
+    }
+}
+
+#[inline(always)]
+pub unsafe fn ltr(sel: u16) {
+    unsafe {
+        asm!("ltr {0:x}", in(reg) sel, options(att_syntax, nomem, nostack, preserves_flags));
+    }
+}
+
+#[inline(always)]
+pub unsafe fn get_cr2() -> u32 {
+    let cr2: u32;
+    unsafe {
+        asm!("movl %cr2, {0:e}", out(reg) cr2, options(att_syntax, nomem, nostack, preserves_flags));
+    }
+    cr2
+}
+
+#[inline(always)]
+pub unsafe fn get_cr3() -> u32 {
+    let cr3: u32;
+    unsafe {
+        asm!("movl %cr3, {0:e}", out(reg) cr3, options(att_syntax, nomem, nostack, preserves_flags));
+    }
+    cr3
 }
 
 #[inline(always)]
@@ -80,6 +145,52 @@ pub unsafe fn get_system_cr3() {
     unsafe {
         let dir = &raw const barbux_pg_dir_addr as usize as u32;
         set_cr3(dir);
+    }
+}
+
+#[inline(always)]
+pub unsafe fn irq_disable() -> u32 {
+    unsafe {
+        let flags = get_eflags();
+        cli();
+        flags
+    }
+}
+
+#[inline(always)]
+pub unsafe fn irq_restore(flags: u32) {
+    unsafe {
+        set_eflags(flags);
+    }
+}
+
+#[inline]
+pub unsafe fn set_gate(n: usize, gate_type: u32, dpl: u32, addr: u32) {
+    unsafe {
+        let entry = idt.add(n);
+        (*entry).a = (KERNEL_CS << 16) | (addr & 0x0000_ffff);
+        (*entry).b = (addr & 0xffff_0000) | 0x8000 | ((dpl & 0x3) << 13) | ((gate_type & 0xf) << 8);
+    }
+}
+
+#[inline]
+pub unsafe fn set_intr_gate(n: usize, addr: unsafe extern "C" fn()) {
+    unsafe {
+        set_gate(n, 0xe, 0, addr as usize as u32);
+    }
+}
+
+#[inline]
+pub unsafe fn set_trap_gate(n: usize, addr: unsafe extern "C" fn()) {
+    unsafe {
+        set_gate(n, 0xf, 0, addr as usize as u32);
+    }
+}
+
+#[inline]
+pub unsafe fn set_system_gate(n: usize, addr: unsafe extern "C" fn()) {
+    unsafe {
+        set_gate(n, 0xf, 3, addr as usize as u32);
     }
 }
 
@@ -132,7 +243,7 @@ pub unsafe extern "C" fn init_hardware_context(p: *mut Process, code_addr: u32, 
             (*tf).fs = USER_DS;
             (*tf).gs = USER_DS;
             (*tf).ss = USER_DS;
-            *ptr_slot = mm_get_phys_cr3((*p).space) as u32;
+            *ptr_slot = mm_get_phys_cr3((*p).space);
         }
 
         ptr_slot = ptr_slot.sub(1);

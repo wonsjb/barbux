@@ -2,15 +2,19 @@ use core::ffi::c_char;
 use core::ptr;
 
 use crate::arch::x86_32::{bmodules_startup, hlt};
+use crate::core_drivers::init_all_core_drivers;
 use crate::cpu::cpus_print;
+use crate::exec::fork_exec;
 use crate::ffi::{
-    bmodules_init, clear, current, fork_exec, get_block_driver_by_name, get_fs_by_name,
-    init_all_block_drivers, init_all_char_drivers, init_all_core_drivers, init_all_fs_drivers,
-    init_all_network_drivers, init_clavier, init_console, init_scheduling, init_video, kalloc_init,
-    kernel_thread, kschedule, minfo, print_mem_infos, printk, process_exit, vfs_init, vfs_mount,
-    BARBUX_MAJOR_VERSION, BARBUX_MINOR_VERSION, BARBUX_PATCH_VERSION,
+    clear, get_block_driver_by_name, get_fs_by_name, init_all_block_drivers, init_all_char_drivers,
+    init_all_fs_drivers, init_all_network_drivers, init_clavier, init_console, init_video,
+    kalloc_init, minfo, print_mem_infos, printk, vfs_init, vfs_mount, BARBUX_MAJOR_VERSION,
+    BARBUX_MINOR_VERSION, BARBUX_PATCH_VERSION,
 };
+use crate::module::bmodules_init;
 use crate::panic::panic;
+use crate::process::{kernel_thread, process_exit};
+use crate::scheduler::{current, init_scheduling, kschedule};
 
 #[unsafe(no_mangle)]
 pub static mut command_line: [c_char; 256] = [0; 256];

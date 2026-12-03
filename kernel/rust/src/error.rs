@@ -1,6 +1,6 @@
 use core::ffi::{c_char, c_int};
 
-use crate::ffi::current;
+use crate::scheduler::current;
 
 #[unsafe(no_mangle)]
 pub static mut string_erreur: [c_char; 500] = [0; 500];

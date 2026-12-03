@@ -1,6 +1,8 @@
 use core::ffi::{c_char, c_int, c_uint, c_void, VaList};
 use core::mem::{offset_of, size_of};
 
+use crate::list::ListHead;
+
 pub type c_long = i32;
 pub type c_ulong = u32;
 
@@ -14,6 +16,23 @@ pub const MULTIBOOT_BOOTLOADER_MAGIC: u32 = 0x2BADB002;
 pub const MAX_E820_ENTRIES: usize = 32;
 pub const MAX_CPUS: usize = 1;
 
+pub const HZ: c_ulong = 100;
+pub const PAGE_SIZE: usize = 4096;
+pub const KSTACK_SZ: u32 = 0x4000;
+
+pub const RUNNING: c_int = 0;
+pub const STOPPED: c_int = 1;
+pub const SLEEPING: c_int = 2;
+pub const UNINTERRUPTIBLE: c_int = 3;
+pub const MORT: c_int = 4;
+
+pub const LOCKED: c_int = 0;
+pub const UNLOCKED: c_int = 1;
+pub const O_RDONLY: c_int = 1;
+
+pub const BMODULE_MAGIC: u32 = 0x444f4d42;
+pub const BM_SYMTABLE_MAGIC: u32 = 0x534d5953;
+
 pub const BARBUX_MAJOR_VERSION: c_int = 1;
 pub const BARBUX_MINOR_VERSION: c_int = 0;
 pub const BARBUX_PATCH_VERSION: c_int = 42;
@@ -22,9 +41,20 @@ pub const CPU_VENDOR_UNKNOWN: c_uint = 0;
 pub const CPU_VENDOR_INTEL: c_uint = 1;
 pub const CPU_VENDOR_AMD: c_uint = 2;
 
+pub const INTEL_FEAT_MASK: u32 = 0xbfeffbff;
+pub const AMD_FEAT_MASK: u32 = 0x078ffbff;
+pub const INTEL_FEAT2_MASK: u32 = 0x00004599;
+pub const AMD_FEAT2_MASK: u32 = 0xe0500000;
+pub const CPUID_FEAT_HTT: u32 = 28;
+
+pub const CORE_NOT_INIT: c_uint = 0;
+pub const CORE_SUCCES: c_uint = 1;
+pub const CORE_FAILED: c_uint = 2;
+
 pub enum Space {}
 pub enum BlockDev {}
 pub enum FsDriver {}
+pub enum Stat {}
 
 #[repr(C)]
 #[derive(Copy, Clone)]
@@ -53,6 +83,27 @@ pub struct TrapFrame {
     pub eflags: u32,
     pub esp: u32,
     pub ss: u32,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct EarlyTrapFrame {
+    pub ebx: u32,
+    pub ecx: u32,
+    pub edx: u32,
+    pub esi: u32,
+    pub edi: u32,
+    pub ebp: u32,
+    pub ds: u32,
+    pub es: u32,
+    pub fs: u32,
+    pub gs: u32,
+    pub eax: u32,
+    pub vector: u32,
+    pub code: u32,
+    pub eip: u32,
+    pub cs: u32,
+    pub eflags: u32,
 }
 
 #[repr(C)]
@@ -89,7 +140,7 @@ pub struct Process {
     pub timeout: c_int,
     pub console: c_int,
     pub meminfo: *mut c_void,
-    pub fichier: *mut *mut c_void,
+    pub fichier: *mut *mut Fichier,
     pub semaphore: c_int,
     pub vengence: Option<unsafe extern "C" fn()>,
     pub parent: *mut Process,
@@ -108,6 +159,48 @@ pub struct Process {
     pub fifo: *mut c_void,
     pub _errno: c_int,
     pub error_desc: *mut c_char,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct Tss {
+    pub ret: c_int,
+    pub esp0: c_int,
+    pub ss0: i16,
+    pub dummy0: i16,
+    pub esp1: c_int,
+    pub ss1: i16,
+    pub dummy1: i16,
+    pub esp2: c_int,
+    pub ss2: i16,
+    pub dummy2: i16,
+    pub reserved: c_int,
+    pub eip: c_int,
+    pub eflags: c_int,
+    pub eax: c_int,
+    pub ecx: c_int,
+    pub edx: c_int,
+    pub ebx: c_int,
+    pub esp: c_int,
+    pub ebp: c_int,
+    pub esi: c_int,
+    pub edi: c_int,
+    pub es: i16,
+    pub dummy4: i16,
+    pub cs: i16,
+    pub dummy5: i16,
+    pub ss: i16,
+    pub dummy6: i16,
+    pub ds: i16,
+    pub dummy7: i16,
+    pub fs: i16,
+    pub dummy8: i16,
+    pub gs: i16,
+    pub dummy9: i16,
+    pub gdt: i16,
+    pub dummy10: i16,
+    pub t_flag: i16,
+    pub carte_es: i16,
 }
 
 #[repr(C)]
@@ -167,6 +260,15 @@ pub struct MultibootInfo {
 
 #[repr(C)]
 #[derive(Copy, Clone)]
+pub struct MultibootModule {
+    pub mod_start: c_ulong,
+    pub mod_end: c_ulong,
+    pub string: c_ulong,
+    pub reserved: c_ulong,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
 pub struct E820Entry {
     pub start: u64,
     pub size: u64,
@@ -201,11 +303,107 @@ pub struct BlockDriver {
     pub next: *mut BlockDriver,
 }
 
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct BmoduleHeader {
+    pub magic: u32,
+    pub model: u32,
+    pub size: u32,
+    pub cksum: u32,
+}
+
+#[repr(C)]
+pub struct BmoduleHandler {
+    pub link: ListHead,
+    pub modules: ListHead,
+    pub init: Option<unsafe extern "C" fn()>,
+    pub match_fn: Option<unsafe extern "C" fn(*mut BmoduleHeader) -> c_int>,
+    pub attach: Option<unsafe extern "C" fn(*mut Bmodule) -> c_int>,
+    pub detach: Option<unsafe extern "C" fn(*mut Bmodule) -> c_int>,
+    pub destroy: Option<unsafe extern "C" fn()>,
+}
+
+unsafe impl Sync for BmoduleHandler {}
+
+#[repr(C)]
+pub struct Bmodule {
+    pub link: ListHead,
+    pub header: *mut BmoduleHeader,
+    pub handler: *mut BmoduleHandler,
+    pub addr: u32,
+}
+
+#[repr(C)]
+pub struct Symbol {
+    pub link: ListHead,
+    pub name: *const c_char,
+    pub addr: u32,
+    pub typ: c_char,
+}
+
+#[repr(C)]
+pub struct CoreDriver {
+    pub name: *const c_char,
+    pub deps: *const *const c_char,
+    pub usage_nb: c_int,
+    pub init: Option<unsafe extern "C" fn(*mut CoreDriver) -> c_int>,
+    pub close: Option<unsafe extern "C" fn(*mut CoreDriver) -> c_int>,
+    pub state: c_uint,
+    pub next: *mut CoreDriver,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct ProcIn {
+    pub num_process: c_int,
+    pub nb_code_page: c_int,
+    pub code_entry: *mut c_void,
+    pub nb_data_pages: c_int,
+    pub data_entry: *mut c_void,
+    pub nb_stack_pages: c_int,
+    pub stack_entry: *mut c_void,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct ProcOut {
+    pub code_entry: *mut c_void,
+    pub data_entry: *mut c_void,
+    pub stack_entry: *mut c_void,
+    pub cr3: c_ulong,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct MemProc {
+    pub in_cfg: ProcIn,
+    pub out: ProcOut,
+}
+
+#[repr(C)]
+pub struct Fichier {
+    pub write: Option<unsafe extern "C" fn(*const c_char, c_int, *mut Fichier) -> c_int>,
+    pub read: Option<unsafe extern "C" fn(*mut c_char, c_int, *mut Fichier) -> c_int>,
+    pub close: Option<unsafe extern "C" fn(*mut Fichier) -> c_int>,
+    pub ioctl: Option<unsafe extern "C" fn(c_int, *mut c_void, *mut Fichier) -> c_int>,
+    pub fstat: Option<unsafe extern "C" fn(*mut Stat, *mut Fichier) -> c_int>,
+    pub data: *mut c_void,
+    pub param: c_int,
+    pub block: c_int,
+    pub pos: c_int,
+    pub state: c_int,
+    pub timeout: c_int,
+    pub owner: *mut Process,
+    pub nb: c_int,
+    pub size: c_int,
+}
+
 const _: () = {
     assert!(size_of::<*const u8>() == 4);
     assert!(size_of::<c_int>() == 4);
     assert!(size_of::<c_long>() == 4);
     assert!(size_of::<TrapFrame>() == 68);
+    assert!(size_of::<EarlyTrapFrame>() == 64);
     assert!(size_of::<Process>() == 156);
     assert!(offset_of!(Process, context) == 0);
     assert!(offset_of!(Process, stack) == 4);
@@ -221,32 +419,61 @@ const _: () = {
     assert!(offset_of!(Cpu, data) == 124);
     assert!(size_of::<MultibootInfo>() == 52);
     assert!(offset_of!(MultibootInfo, cmdline) == 16);
+    assert!(size_of::<MultibootModule>() == 16);
     assert!(size_of::<E820Entry>() == 20);
     assert!(size_of::<MemInfo>() == 668);
     assert!(offset_of!(MemInfo, heap_pages) == 656);
     assert!(offset_of!(MemInfo, used_pages) == 660);
     assert!(size_of::<BlockDriver>() == 20);
     assert!(offset_of!(BlockDriver, get_device) == 12);
+    assert!(size_of::<ListHead>() == 8);
+    assert!(size_of::<BmoduleHeader>() == 16);
+    assert!(size_of::<Bmodule>() == 20);
+    assert!(offset_of!(Bmodule, link) == 0);
+    assert!(size_of::<BmoduleHandler>() == 36);
+    assert!(offset_of!(BmoduleHandler, link) == 0);
+    assert!(size_of::<Symbol>() == 20);
+    assert!(offset_of!(Symbol, link) == 0);
+    assert!(size_of::<CoreDriver>() == 28);
+    assert!(offset_of!(CoreDriver, state) == 20);
+    assert!(offset_of!(CoreDriver, next) == 24);
+    assert!(size_of::<MemProc>() == 44);
+    assert!(offset_of!(MemProc, out) == 28);
+    assert!(size_of::<Fichier>() == 56);
+    assert!(offset_of!(Fichier, read) == 4);
+    assert!(offset_of!(Fichier, close) == 8);
+    assert!(offset_of!(Fichier, owner) == 44);
+    assert!(offset_of!(Fichier, size) == 52);
+    assert!(size_of::<Tss>() == 104);
+    assert!(offset_of!(Tss, esp0) == 4);
+    assert!(offset_of!(Tss, ss0) == 8);
     assert!(size_of::<VaList<'_>>() == size_of::<*mut c_char>());
 };
 
 pub type PrintFn = unsafe extern "C" fn(fmt: *const c_char, ...) -> c_int;
 
 unsafe extern "C" {
-    pub static mut current: *mut Process;
     pub static console_initialized: c_int;
     pub static minfo: MemInfo;
+
     pub static barbux_pg_dir_addr: [u8; 0];
+    pub static stext: [u8; 0];
+    pub static ebss: [u8; 0];
+    pub static mut piletss_end: [c_int; 0];
+    pub static mut tss_systeme: Tss;
+    pub static user_text_addr: [u8; 0];
+    pub static user_data_addr: [u8; 0];
+    pub static user_const_data_addr: [u8; 0];
+    pub static user_stack_addr: [u8; 0];
+    pub static user_env_addr: [u8; 0];
+    pub static mut core_drivers_beg: CoreDriver;
+    pub static mut core_drivers_end: CoreDriver;
 
     pub fn mm_init();
-    pub fn traps_init();
-    pub fn init_interrupt();
-    pub fn cpu0_init(cpu: *mut Cpu);
-    pub fn cpu_print(cpu: *mut Cpu);
-    pub fn mb_load_modules(mbi: *mut MultibootInfo) -> c_int;
-
-    pub fn bmodules_init();
     pub fn kalloc_init() -> c_int;
+    pub fn kalloc(size: c_int) -> *mut c_void;
+    pub fn kfree(p: *mut c_void);
+
     pub fn init_video();
     pub fn clear();
     pub fn init_console();
@@ -254,13 +481,9 @@ unsafe extern "C" {
     pub fn printk_r(fmt: *const c_char, ...) -> c_int;
     pub fn early_printk(fmt: *const c_char, ...) -> c_int;
     pub fn print_mem_infos();
-    pub fn init_scheduling();
-    pub fn kernel_thread(func: unsafe extern "C" fn()) -> c_int;
-    pub fn kschedule();
 
     pub fn init_clavier();
     pub fn vfs_init() -> c_int;
-    pub fn init_all_core_drivers();
     pub fn init_all_fs_drivers();
     pub fn init_all_block_drivers();
     pub fn init_all_network_drivers();
@@ -268,13 +491,34 @@ unsafe extern "C" {
     pub fn get_fs_by_name(name: *const c_char) -> *mut FsDriver;
     pub fn get_block_driver_by_name(name: *const c_char) -> *mut BlockDriver;
     pub fn vfs_mount(dest: *const c_char, fs: *mut FsDriver, device: *mut BlockDev) -> c_int;
-    pub fn fork_exec(name: *const c_char, console: c_int, block: c_int) -> c_int;
-    pub fn process_exit(p: *mut Process);
+    pub fn vfs_open(fich: *mut Fichier, name: *const c_char, open_type: c_int) -> c_int;
 
+    pub fn create_fichier(proc_p: *mut Process) -> c_int;
+    pub fn detruire_fichier(dest: *mut Process) -> c_int;
+    pub fn file_remove(f: *mut c_void, p: *mut Process) -> c_int;
+    pub fn mutex_init(mutex: *mut *mut c_void, state: c_int) -> c_int;
+    pub fn mutex_destroy(mutex: *mut c_void) -> c_int;
+
+    pub fn create_mem_process(mem_proc: *mut MemProc, proc_p: *mut Process) -> c_int;
+    pub fn kernel_clean(mem_proc: *mut MemProc) -> c_int;
+    pub fn init_proc0_space() -> *mut Space;
+    pub fn mm_get_cr3(uspace: *mut Space) -> c_ulong;
     pub fn mm_get_phys_cr3(uspace: *mut Space) -> c_ulong;
-    pub fn schedule_finish();
+    pub fn mm_delete_space(space: *mut Space) -> c_int;
+    pub fn page_used(pg_dir: *mut *mut u32, page: *mut c_void) -> c_int;
+    pub fn page_unmap(pg_dir: *mut *mut u32, page: *mut c_void);
 
-    pub fn print_call_trace(ebp: *mut c_void, printfn: PrintFn);
+    pub fn pic_get_base() -> c_int;
+    pub fn pic_enable_interrupt(number: c_uint);
+    pub fn pic_ack_interrupt(number: c_uint);
+
+    pub fn do_cpuid(fn_id: u32, regs: *mut u32);
+    pub fn cpuid_probe() -> c_int;
+    pub fn get_ebp() -> *mut c_void;
+    pub fn get_eflags() -> c_ulong;
+    pub fn set_eflags(flags: c_ulong);
+
     pub fn vsprintf(buf: *mut c_char, fmt: *const c_char, args: VaList<'_>) -> c_int;
+    pub fn memcpy(dest: *mut c_void, src: *const c_void, n: usize) -> *mut c_void;
     pub fn memset(s: *mut c_void, c: c_int, n: usize) -> *mut c_void;
 }

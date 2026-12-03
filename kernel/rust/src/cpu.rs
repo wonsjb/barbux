@@ -1,7 +1,8 @@
 use core::ffi::c_int;
 use core::ptr;
 
-use crate::ffi::{cpu_print, Cpu, MAX_CPUS};
+use crate::arch::x86_32::i386_cpu::cpu_print;
+use crate::ffi::{Cpu, MAX_CPUS};
 
 #[unsafe(no_mangle)]
 pub static mut cpu_table: [*mut Cpu; MAX_CPUS] = [ptr::null_mut(); MAX_CPUS];
