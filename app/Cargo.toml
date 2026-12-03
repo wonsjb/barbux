@@ -80,3 +80,7 @@ path = "bed/src/main.rs"
 [[bin]]
 name = "skel"
 path = "skel/src/main.rs"
+
+[[bin]]
+name = "udpecho"
+path = "udpecho/src/main.rs"

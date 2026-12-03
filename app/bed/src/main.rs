@@ -3,6 +3,7 @@
 
 mod event;
 mod file;
+mod layout;
 mod print;
 mod sl;
 

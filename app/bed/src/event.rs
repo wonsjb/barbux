@@ -4,6 +4,7 @@ use barbux_bcurses::{
 };
 
 use crate::file::BedFile;
+use crate::layout::{parse_status_cmd, StatusCmd};
 use crate::print::clear_scr;
 use crate::sl::StatusLine;
 
@@ -32,63 +33,40 @@ fn handle_status_cmd(
     current: &mut Option<BedFile>,
     cur_pos: &mut usize,
 ) -> bool {
-    let mut quit = false;
-    let mut do_write = false;
-    let mut force = false;
-    let mut junk: Option<u8> = None;
-
-    let mut i = 0usize;
-    while i < cmd.len() {
-        match cmd[i] {
-            b':' => {}
-            b'q' => quit = true,
-            b'w' => do_write = true,
-            b'!' => force = true,
-            b'o' => {
-                if i != 1 {
-                    sl.draw();
-                    sl.left_str("o option is only compatible with itself, not with other options");
-                    return false;
-                }
-                i += 1;
-                while i < cmd.len() && cmd[i] == b' ' {
-                    i += 1;
-                }
-                let path = &cmd[i..];
-                if let Some(opened) = BedFile::open(path) {
-                    *current = Some(opened);
-                    clear_scr();
-                    if let Some(f) = current.as_ref() {
-                        *cur_pos = f.aff_file();
-                        sl.draw();
-                        sl.left_fmt(format_args!(
-                            "{} {}/{}",
-                            f.name_str(),
-                            f.cur_1based(),
-                            f.nbli()
-                        ));
-                    }
-                } else {
-                    sl.draw();
-                    let pstr = core::str::from_utf8(path).unwrap_or("?");
-                    sl.left_fmt(format_args!("Can't open {}", pstr));
-                }
-                return false;
-            }
-            other => {
-                if junk.is_none() {
-                    junk = Some(other);
-                }
-            }
+    let (quit, do_write, force) = match parse_status_cmd(cmd) {
+        StatusCmd::OpenCompatError => {
+            sl.draw();
+            sl.left_str("o option is only compatible with itself, not with other options");
+            return false;
         }
-        i += 1;
-    }
-
-    if let Some(ch) = junk {
-        sl.draw();
-        sl.left_fmt(format_args!("unknown meaning of {}", ch as char));
-        return false;
-    }
+        StatusCmd::Open(path) => {
+            if let Some(opened) = BedFile::open(path) {
+                *current = Some(opened);
+                clear_scr();
+                if let Some(f) = current.as_ref() {
+                    *cur_pos = f.aff_file();
+                    sl.draw();
+                    sl.left_fmt(format_args!(
+                        "{} {}/{}",
+                        f.name_str(),
+                        f.cur_1based(),
+                        f.nbli()
+                    ));
+                }
+            } else {
+                sl.draw();
+                let pstr = core::str::from_utf8(path).unwrap_or("?");
+                sl.left_fmt(format_args!("Can't open {}", pstr));
+            }
+            return false;
+        }
+        StatusCmd::Unknown(ch) => {
+            sl.draw();
+            sl.left_fmt(format_args!("unknown meaning of {}", ch as char));
+            return false;
+        }
+        StatusCmd::Flags { quit, write, force } => (quit, write, force),
+    };
 
     let modified = current.as_ref().map(|f| f.is_modified()).unwrap_or(false);
     if !force && quit && !do_write && modified {

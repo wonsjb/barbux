@@ -2,6 +2,7 @@
 #![no_main]
 
 mod commands;
+mod parse;
 
 use core::ffi::c_char;
 
@@ -11,10 +12,9 @@ use barbux_libb::print;
 use barbux_libb::println;
 use barbux_libb::process::setuid;
 use barbux_libb::string::crypt;
+use parse::{match_passwd_entry, trim_cmd, CMD_CAP};
 
 barbux_libb::entry!(main);
-
-const CMD_CAP: usize = 255;
 
 pub struct ShellState {
     pub cur_dir: [u8; 255],
@@ -85,20 +85,6 @@ fn read_line(buf: &mut [u8; CMD_CAP], hidden: bool) -> usize {
     }
 }
 
-fn parse_uid(bytes: &[u8]) -> Option<i32> {
-    if bytes.is_empty() {
-        return None;
-    }
-    let mut val = 0i32;
-    for &b in bytes {
-        if !b.is_ascii_digit() {
-            return None;
-        }
-        val = val.wrapping_mul(10).wrapping_add((b - b'0') as i32);
-    }
-    Some(val)
-}
-
 fn login(state: &mut ShellState) {
     let f = unsafe { open(c"/floppy/passwd".as_ptr(), O_RDONLY) };
     if f < 0 {
@@ -135,25 +121,7 @@ fn login(state: &mut ShellState) {
 
         let want_user = &user_buf[..ulen];
         let want_hash = &pass_buf[..plen];
-        let mut matched_uid: Option<i32> = None;
-
-        for line in passwd_data.split(|&b| b == b'\n') {
-            let line = line.strip_suffix(b"\r").unwrap_or(line);
-            if line.is_empty() {
-                continue;
-            }
-            let mut parts = line.splitn(3, |&b| b == b':');
-            let (Some(u), Some(h), Some(uid_bytes)) = (parts.next(), parts.next(), parts.next())
-            else {
-                continue;
-            };
-            if u == want_user && h == want_hash {
-                if let Some(uid) = parse_uid(uid_bytes) {
-                    matched_uid = Some(uid);
-                    break;
-                }
-            }
-        }
+        let matched_uid = match_passwd_entry(passwd_data, want_user, want_hash);
 
         if let Some(uid) = matched_uid {
             print!("\n\n");
@@ -168,33 +136,6 @@ fn login(state: &mut ShellState) {
         }
         print!("\n\nAcces refuse\n");
     }
-}
-
-fn trim_cmd(src: &[u8], out: &mut [u8; CMD_CAP]) -> usize {
-    let mut pt = 0usize;
-    let mut need_space = false;
-    for &b in src {
-        if b == 0 {
-            break;
-        }
-        if b == b' ' {
-            if pt > 0 {
-                need_space = true;
-            }
-        } else {
-            if need_space && pt < CMD_CAP - 1 {
-                out[pt] = b' ';
-                pt += 1;
-                need_space = false;
-            }
-            if pt < CMD_CAP - 1 {
-                out[pt] = b;
-                pt += 1;
-            }
-        }
-    }
-    out[pt] = 0;
-    pt
 }
 
 fn write_prompt(state: &ShellState) {

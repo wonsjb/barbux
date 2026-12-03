@@ -128,20 +128,13 @@ pub unsafe extern "C" fn stringcat(str1: *mut c_char, str2: *const c_char) {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn crypt(s: *mut c_char) {
-    const CODES: &[u8; 52] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    let mut copystr: [i8; 16] = [27, 0, 17, 1, 20, 23, 42, 20, 11, 4, 25, 26, 31, 14, 13, 3];
+    if s.is_null() {
+        return;
+    }
     unsafe {
         let len = stringnlen(16, s) as usize;
-        for _ in 0..29 {
-            for j in 0..len {
-                let prod = (copystr[j] as c_int).wrapping_mul(*s.add(j) as c_int);
-                copystr[j] = (prod % 52) as i8;
-            }
-        }
-        for i in 0..len {
-            let idx = copystr[i].rem_euclid(52) as usize;
-            *s.add(i) = CODES[idx] as c_char;
-        }
+        let slice = core::slice::from_raw_parts_mut(s as *mut u8, len);
+        crate::crypt::crypt_bytes(slice);
     }
 }
 

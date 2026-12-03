@@ -120,19 +120,8 @@ struct FatFile {
     data: *mut FatData,
 }
 
-fn fat_log2(mut x: c_uint) -> c_int {
-    if x == 0 {
-        return -1;
-    }
-    let mut i = 0;
-    while (x & 1) == 0 {
-        x >>= 1;
-        i += 1;
-    }
-    if x != 1 {
-        return -1;
-    }
-    i
+fn fat_log2(x: c_uint) -> c_int {
+    super::vfat_util::fat_log2(x as u32) as c_int
 }
 
 unsafe extern "C" fn fat_init(_driver: *mut FsDriver) -> c_int {
@@ -473,25 +462,20 @@ unsafe fn fat_read_data(
 }
 
 fn fat_decode_time(t: u16) -> Heure {
+    let (h, m, s) = super::vfat_util::decode_fat_time(t);
     Heure {
-        heures: ((t >> 11) & 0x1f) as c_char,
-        minutes: ((t >> 5) & 0x3f) as c_char,
-        secondes: ((t & 0x1f) * 2) as c_char,
+        heures: h as c_char,
+        minutes: m as c_char,
+        secondes: s as c_char,
     }
 }
 
 fn fat_decode_date(d: u16) -> Date {
-    if d == 0 {
-        return Date {
-            jour: 19,
-            mois: 2,
-            annee: 1981,
-        };
-    }
+    let (j, m, a) = super::vfat_util::decode_fat_date(d);
     Date {
-        jour: (d & 0x1f) as c_char,
-        mois: ((d >> 5) & 0x0f) as c_char,
-        annee: 1980 + ((d >> 9) & 0x7f) as c_int,
+        jour: j as c_char,
+        mois: m as c_char,
+        annee: a as c_int,
     }
 }
 
@@ -563,10 +547,7 @@ unsafe fn fat_process_dir_entry(
 
         let mut has_lfn = false;
         if *checksum != -1 && *slot == 0 {
-            let mut sum: u8 = 0;
-            for &b in dir.name.iter() {
-                sum = sum.rotate_right(1).wrapping_add(b);
-            }
+            let sum = super::vfat_util::lfn_short_checksum(&dir.name);
             if (sum as c_int) == *checksum {
                 let count = (*slots as usize) * 13;
                 for u in 0..count {

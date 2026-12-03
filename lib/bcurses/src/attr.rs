@@ -1,4 +1,5 @@
 use crate::color::color_pair;
+use crate::color_logic::{ATTR_BLINK, ATTR_BOLD, ATTR_INVIS, ATTR_REVERSE};
 use crate::move_ops::wmove;
 use crate::wins::{stdscr, Win, Window};
 use crate::{ERR, OK};
@@ -6,12 +7,12 @@ use crate::{ERR, OK};
 pub const A_NORMAL: i16 = 0;
 pub const A_STANDOUT: i16 = 1 << 0;
 pub const A_UNDERLINE: i16 = 1 << 1;
-pub const A_REVERSE: i16 = 1 << 2;
-pub const A_BLINK: i16 = 1 << 3;
+pub const A_REVERSE: i16 = ATTR_REVERSE;
+pub const A_BLINK: i16 = ATTR_BLINK;
 pub const A_DIM: i16 = 1 << 4;
-pub const A_BOLD: i16 = 1 << 5;
+pub const A_BOLD: i16 = ATTR_BOLD;
 pub const A_PROTECT: i16 = 1 << 6;
-pub const A_INVIS: i16 = 1 << 7;
+pub const A_INVIS: i16 = ATTR_INVIS;
 pub const A_ALTCHARSET: i16 = 1 << 8;
 pub const A_CHARTEXT: i16 = 1 << 9;
 

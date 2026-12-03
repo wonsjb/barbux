@@ -12,7 +12,7 @@ all: rust
 	          ${BUILD_DIR}/app/compteur ${BUILD_DIR}/app/pagetest ${BUILD_DIR}/app/testjb \
 	          ${BUILD_DIR}/app/ping ${BUILD_DIR}/app/calc ${BUILD_DIR}/app/loadkeys \
 	          ${BUILD_DIR}/app/loadkeys2 ${BUILD_DIR}/app/e2info ${BUILD_DIR}/app/fdisk \
-	          ${BUILD_DIR}/app/bed
+	          ${BUILD_DIR}/app/bed ${BUILD_DIR}/app/udpecho
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/init ${BUILD_DIR}/app/init/initbin
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/login ${BUILD_DIR}/app/shell/loginbin
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/shell ${BUILD_DIR}/app/shell/shellbin
@@ -27,6 +27,7 @@ all: rust
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/e2info ${BUILD_DIR}/app/e2info/e2infobin
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/fdisk ${BUILD_DIR}/app/fdisk/fdiskbin
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/bed ${BUILD_DIR}/app/bed/bed
+	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/udpecho ${BUILD_DIR}/app/udpecho/udpechobin
 
 rust:
 	@mkdir -p ${RUST_TARGET_DIR}
@@ -47,4 +48,5 @@ clean:
 	       ${BUILD_DIR}/app/loadkeys2/loadkeys2bin \
 	       ${BUILD_DIR}/app/e2info/e2infobin \
 	       ${BUILD_DIR}/app/fdisk/fdiskbin \
-	       ${BUILD_DIR}/app/bed/bed
+	       ${BUILD_DIR}/app/bed/bed \
+	       ${BUILD_DIR}/app/udpecho/udpechobin

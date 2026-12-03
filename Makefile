@@ -5,9 +5,10 @@ include mk/build.mk
 SUBDIRS=utils lib app kernel
 IMAGE=${BUILD_DIR}/barbux.img
 QEMU?=qemu-system-i386
-QEMU_FLAGS?=-cpu 486 -m 32 -boot a -device ne2k_isa,iobase=0x220,irq=5,netdev=net0 -netdev user,id=net0
+QEMU_FLAGS?=-cpu 486 -m 32 -boot a -device ne2k_isa,iobase=0x220,irq=5,netdev=net0 -netdev user,id=net0,net=192.168.16.0/24,host=192.168.16.8,hostfwd=udp:127.0.0.1:5555-192.168.16.11:5555
+UV?=/home/wons/.local/bin/uv
 
-.PHONY: all subdirs ${SUBDIRS} barbux bochs qemu
+.PHONY: all subdirs ${SUBDIRS} barbux bochs qemu test test-unit test-integration test-regression
 
 all: ${IMAGE}
 
@@ -56,6 +57,7 @@ barbux: subdirs
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/pagetest/testpag ::testpag
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/e2info/e2infobin ::e2info
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/fdisk/fdiskbin ::fdisk
+	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/udpecho/udpechobin ::udpecho
 
 bochs: ${IMAGE}
 	cp ${IMAGE} ~/.bochs/kernelimage.fd0
@@ -63,6 +65,18 @@ bochs: ${IMAGE}
 
 qemu: ${IMAGE}
 	${QEMU} ${QEMU_FLAGS} -drive format=raw,file=${IMAGE},if=floppy
+
+test: ${IMAGE}
+	${UV} run --no-project python tests/run_tests.py --mode all
+
+test-unit:
+	${UV} run --no-project python tests/run_tests.py --mode unit
+
+test-integration: ${IMAGE}
+	${UV} run --no-project python tests/run_tests.py --mode integration
+
+test-regression: ${IMAGE}
+	${UV} run --no-project python tests/run_tests.py --mode regression
 
 CLEANOBJS+=${BUILD_DIR}/d7 ${BUILD_DIR}/vmbarbux.sym ${IMAGE}
 RM=rm

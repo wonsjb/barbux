@@ -14,11 +14,8 @@ use barbux_libb::print;
 use barbux_libb::println;
 use barbux_libb::process::{exec, getprocesses, kill, quit, ProcInfo};
 
+use crate::parse::{cd_parent_len, format_u32, get_param, join_path, parse_i32};
 use crate::ShellState;
-
-fn get_param(cmd: &[u8], idx: usize) -> Option<&[u8]> {
-    cmd.split(|&b| b == b' ').filter(|s| !s.is_empty()).nth(idx)
-}
 
 fn c_bytes_as_str(buf: &[c_char]) -> &str {
     let mut len = 0;
@@ -27,52 +24,6 @@ fn c_bytes_as_str(buf: &[c_char]) -> &str {
     }
     let bytes = unsafe { core::slice::from_raw_parts(buf.as_ptr() as *const u8, len) };
     core::str::from_utf8(bytes).unwrap_or("")
-}
-
-fn parse_i32(bytes: &[u8]) -> Option<i32> {
-    if bytes.is_empty() {
-        return None;
-    }
-    let (neg, digits) = if let Some(rest) = bytes.strip_prefix(b"-") {
-        (true, rest)
-    } else {
-        (false, bytes)
-    };
-    if digits.is_empty() {
-        return None;
-    }
-    let mut val = 0i32;
-    for &b in digits {
-        if !b.is_ascii_digit() {
-            return None;
-        }
-        val = val.wrapping_mul(10).wrapping_add((b - b'0') as i32);
-    }
-    Some(if neg { val.wrapping_neg() } else { val })
-}
-
-fn join_path(cur_dir: &[u8], param: &[u8], out: &mut [u8; 255]) -> usize {
-    let mut pos = 0usize;
-    if param.starts_with(b"/") {
-        let len = param.len().min(254);
-        out[..len].copy_from_slice(&param[..len]);
-        out[len] = 0;
-        return len;
-    }
-    let dlen = cur_dir.len().min(254);
-    out[..dlen].copy_from_slice(&cur_dir[..dlen]);
-    pos += dlen;
-    if pos == 0 || out[pos - 1] != b'/' {
-        if pos < 254 {
-            out[pos] = b'/';
-            pos += 1;
-        }
-    }
-    let plen = param.len().min(254 - pos);
-    out[pos..pos + plen].copy_from_slice(&param[..plen]);
-    pos += plen;
-    out[pos] = 0;
-    pos
 }
 
 fn make_cstr(bytes: &[u8], out: &mut [u8; 255]) -> *const c_char {
@@ -238,46 +189,19 @@ pub fn cls(state: &ShellState, line: &[u8]) {
     println!("            {} octets", total_size);
 }
 
-fn format_u32(mut v: u32, out: &mut [u8; 24]) -> usize {
-    if v == 0 {
-        out[0] = b'0';
-        return 1;
-    }
-    let mut tmp = [0u8; 24];
-    let mut i = 0usize;
-    while v > 0 {
-        tmp[i] = b'0' + (v % 10) as u8;
-        v /= 10;
-        i += 1;
-    }
-    for j in 0..i {
-        out[j] = tmp[i - 1 - j];
-    }
-    i
-}
-
 pub fn ccd(state: &mut ShellState, line: &[u8]) {
     let Some(param) = get_param(line, 1) else {
         return;
     };
 
     if param == b".." {
-        let mut n = state.cur_dir_len;
-        if n > 1 {
-            loop {
-                n -= 1;
-                if state.cur_dir[n] == b'/' || n == 0 {
-                    break;
-                }
-            }
-            if n == 0 {
+        let new_len = cd_parent_len(&state.cur_dir, state.cur_dir_len);
+        if new_len != state.cur_dir_len {
+            if new_len == 1 {
                 state.cur_dir[0] = b'/';
-                state.cur_dir[1] = 0;
-                state.cur_dir_len = 1;
-            } else {
-                state.cur_dir[n] = 0;
-                state.cur_dir_len = n;
             }
+            state.cur_dir[new_len] = 0;
+            state.cur_dir_len = new_len;
         }
         return;
     }

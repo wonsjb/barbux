@@ -1,4 +1,5 @@
 pub mod block;
+pub mod block_math;
 pub mod char_dev;
 pub mod clavier;
 pub mod console;

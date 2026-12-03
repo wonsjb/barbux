@@ -2,7 +2,7 @@ use core::ffi::{c_int, c_uint, c_void};
 use core::ptr;
 
 use crate::arch::x86_32::interrupt::register_irq;
-use crate::arch::x86_32::{inb, inb_p, insw, inw, outb, outb_p, outsw};
+use crate::arch::x86_32::{inb, inb_p, insw, inw, irq_disable, irq_restore, outb, outb_p, outsw};
 use crate::drivers::console::printk;
 use crate::drivers::net::netcore::{decode_paquet, get_net_buffer};
 use crate::drivers::pic::pic_ack_interrupt;
@@ -161,7 +161,7 @@ pub unsafe extern "C" fn init_ne2k(dev: *mut EthDev) {
         outb(E8390_NODMA + E8390_PAGE0 + E8390_STOP, ioaddr + E8390_CMD);
         outb(0x50, ioaddr + EN0_STARTPG);
         outb(0xa0, ioaddr + EN0_STOPPG);
-        outb(0xa0, ioaddr + EN0_BOUNDARY);
+        outb(0x50, ioaddr + EN0_BOUNDARY);
 
         DEV_IRQ = dev;
         register_irq(irq, Some(network_interrupt));
@@ -180,8 +180,7 @@ pub unsafe extern "C" fn init_ne2k(dev: *mut EthDev) {
         (*dev).start_page = 0x40;
         (*dev).write = Some(ne2k_pci_block_output);
 
-        let dummy = b"ceci est un paquet debile contenant au moins 42 octets\0";
-        ne2k_pci_block_output(dev, 42, dummy.as_ptr());
+        outb(E8390_NODMA + E8390_PAGE0 + E8390_START, ioaddr + E8390_CMD);
 
         printk(
             c"Carte Ne2k initialisée\nAdresse mac : %x:%x:%x:%x:%x:%x\n".as_ptr(),
@@ -208,6 +207,8 @@ unsafe extern "C" fn ne2k_pci_block_output(
             count += 1;
         }
 
+        let flags = irq_disable();
+
         outb(E8390_PAGE0 + E8390_START + E8390_NODMA, nic_base + NE_CMD);
         outb(ENISR_RDC, nic_base + EN0_ISR);
 
@@ -223,18 +224,14 @@ unsafe extern "C" fn ne2k_pci_block_output(
             (count >> 1) as u32,
         );
 
-        let dma_start = ptr::read_volatile(&raw const jiffies);
-        while (inb(nic_base + EN0_ISR) & ENISR_RDC) == 0 {
-            printk(c"%d\n".as_ptr(), 0 as c_int);
-            let now = ptr::read_volatile(&raw const jiffies);
-            if now.wrapping_sub(dma_start) > 2 {
-                printk(c"net0: timeout waiting for Tx RDC.\n".as_ptr());
-                break;
-            }
+        let mut spins: u32 = 0;
+        while (inb(nic_base + EN0_ISR) & ENISR_RDC) == 0 && spins < 100_000 {
+            spins += 1;
         }
 
         outb(ENISR_RDC, nic_base + EN0_ISR);
         ns8390_trigger_send(nic_base, count as u32, 0x40);
+        irq_restore(flags);
     }
     0
 }
@@ -291,9 +288,9 @@ pub unsafe extern "C" fn network_interrupt(interrupt: c_uint, _tf: *mut TrapFram
         let dev = DEV_IRQ;
         let ioaddr = (*dev).iobase as u16;
 
-        outb(E8390_NODMA + E8390_PAGE1 + E8390_STOP, ioaddr + E8390_CMD);
+        outb(E8390_NODMA + E8390_PAGE1 + E8390_START, ioaddr + E8390_CMD);
         let curr_page = inb(ioaddr + EN1_CURPAG) as c_int;
-        outb(E8390_NODMA + E8390_PAGE0 + E8390_STOP, ioaddr + E8390_CMD);
+        outb(E8390_NODMA + E8390_PAGE0 + E8390_START, ioaddr + E8390_CMD);
         outb(curr_page as u8, ioaddr + EN0_BOUNDARY);
 
         if curr_page == OLD_CURR_PAGE || !(0x50..0xa0).contains(&curr_page) {

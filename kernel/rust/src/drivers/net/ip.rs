@@ -200,6 +200,7 @@ pub unsafe extern "C" fn send_over_ip(
         if dev.is_null() || (*dev).eth.is_null() || taille <= 0 {
             return -1;
         }
+        let dest_mac = ip2mac(ip, (*dev).eth);
         let copy_len = min(1000, taille);
 
         let mut tmp: PaquetIp = zeroed();
@@ -225,7 +226,6 @@ pub unsafe extern "C" fn send_over_ip(
             buf as *const c_void,
             copy_len as usize,
         );
-        let dest_mac = ip2mac(ip, (*dev).eth);
         send_paquet(
             (*dev).eth,
             BUFFER_IP,

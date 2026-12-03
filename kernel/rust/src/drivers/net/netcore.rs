@@ -8,8 +8,8 @@ use crate::drivers::net::arp::{arp_new, kill_arp, taille_arp};
 use crate::drivers::net::ip::{init_ip, ip_new_safe, kill_ip, taille_ip};
 use crate::drivers::net::lo::init_lo;
 use crate::drivers::net::ne2k::init_ne2k;
-use crate::ffi::{AdresseMac, EthDev, PaquetEthernet};
-use crate::klib::mem::memcpy;
+use crate::ffi::{AdresseMac, EthDev, NetworkDriver, PaquetEthernet};
+use crate::klib::mem::{memcpy, memset};
 use crate::list::{c_strcpy, c_strncmp};
 use crate::mm::kalloc::kalloc;
 
@@ -75,7 +75,17 @@ pub unsafe extern "C" fn decode_paquet(dev: *mut EthDev, buf: *mut u8, taille: c
                 ptr_off += i as usize;
                 continue;
             }
-            break;
+            let raw_len =
+                u16::from_le_bytes([*buf.add(ptr_off + 2), *buf.add(ptr_off + 3)]) as c_int;
+            if raw_len < 18 {
+                break;
+            }
+            let step = ((raw_len + 255) & !255).max(256);
+            if step > nb {
+                break;
+            }
+            nb -= step;
+            ptr_off += step as usize;
         }
     }
 }
@@ -104,12 +114,19 @@ pub unsafe extern "C" fn send_paquet(
             buf as *const c_void,
             to_send as usize,
         );
-        if let Some(write_fn) = (*dev).write {
-            write_fn(
-                dev,
-                to_send + (size_of::<PaquetEthernet>() as c_int),
-                PAQUET_TMP,
+        let frame_len = to_send + (size_of::<PaquetEthernet>() as c_int);
+        let wire_len = if frame_len < 60 {
+            memset(
+                PAQUET_TMP.add(frame_len as usize) as *mut c_void,
+                0,
+                (60 - frame_len) as usize,
             );
+            60
+        } else {
+            frame_len
+        };
+        if let Some(write_fn) = (*dev).write {
+            write_fn(dev, wire_len, PAQUET_TMP);
         }
     }
     to_send
@@ -207,3 +224,18 @@ pub unsafe extern "C" fn add_eth(name: *mut c_char, id: c_int, eth: *mut EthDev)
     }
     -1
 }
+
+unsafe extern "C" fn netcore_driver_init(_driver: *mut NetworkDriver) -> c_int {
+    unsafe { init_net() }
+}
+
+#[used]
+#[unsafe(no_mangle)]
+#[unsafe(link_section = ".driver.net")]
+pub static mut netcore_driver: NetworkDriver = NetworkDriver {
+    name: c"ne2k".as_ptr(),
+    init: Some(netcore_driver_init),
+    close: None,
+    get_device: None,
+    next: ptr::null_mut(),
+};

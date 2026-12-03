@@ -154,9 +154,14 @@ pub unsafe extern "C" fn ip2mac(ip: c_uint, dev: *mut EthDev) -> AdresseMac {
         while arp.is_null() {
             irq_restore(flags);
             who_has(ip, dev);
-            go_to_sleep(1000);
             flags = irq_disable();
             arp = get_by_ip(ip);
+            if arp.is_null() {
+                irq_restore(flags);
+                go_to_sleep(1000);
+                flags = irq_disable();
+                arp = get_by_ip(ip);
+            }
         }
         let res = (*arp).mac;
         irq_restore(flags);
@@ -241,6 +246,11 @@ pub unsafe extern "C" fn gestion_arp() {
             if (*demande).demande == ARP2IP {
                 let dev = (*demande).dev;
                 if !dev.is_null() && !(*dev).ip.is_null() && (*demande).ip == (*(*dev).ip).ip {
+                    let f2 = irq_disable();
+                    let now = ptr::read_volatile(&raw const jiffies);
+                    put_in_table((*demande).ip2, (*demande).mac, now + HZ * 60 * 2);
+                    irq_restore(f2);
+
                     let mut arp: PaquetArp = zeroed();
                     arp.materiel = MAT_ETHERNET;
                     arp.typ = TYPE_IP;

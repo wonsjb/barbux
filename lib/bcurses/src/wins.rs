@@ -6,8 +6,9 @@ use barbux_libb::console::{setxy, writestring};
 use barbux_libb::file::{ioctl, write, NOSCROLL, SCROLL};
 use barbux_libb::malloc::{free, malloc};
 
-use crate::attr::{A_BLINK, A_BOLD, A_INVIS, A_NORMAL, A_REVERSE};
+use crate::attr::A_NORMAL;
 use crate::color::color_pair;
+use crate::color_logic::{compute_vga_mode, sanitize_console_byte};
 use crate::{ERR, OK};
 
 #[repr(C)]
@@ -170,25 +171,6 @@ pub fn refresh() -> i32 {
     wrefresh(stdscr())
 }
 
-fn compute_vga_mode(color: u8, attr: i16) -> u8 {
-    if (attr & A_INVIS) != 0 {
-        return 0;
-    }
-    let mut mode = color;
-    if (attr & A_REVERSE) != 0 {
-        let low = mode & 0x0f;
-        let high = (mode >> 4) & 0x0f;
-        mode = (low << 4) | high;
-    }
-    if (attr & A_BLINK) != 0 {
-        mode |= 0x80;
-    }
-    if (attr & A_BOLD) != 0 {
-        mode |= 0x08;
-    }
-    mode
-}
-
 pub fn wrefresh(win: *mut Window) -> i32 {
     if win.is_null() {
         return ERR;
@@ -223,10 +205,7 @@ pub fn wrefresh(win: *mut Window) -> i32 {
                 if cell.attr != first.attr || cell.color != first.color {
                     break;
                 }
-                let ch = match cell.c {
-                    0 | b'\n' | 27 | 127 => b' ',
-                    other => other,
-                };
+                let ch = sanitize_console_byte(cell.c);
                 *w.line.add(n) = ch;
                 n += 1;
             }

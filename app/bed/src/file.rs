@@ -9,6 +9,8 @@ use barbux_bcurses::{
 use barbux_libb::file::{close, open, read, write, O_RDONLY, O_WRONLY};
 use barbux_libb::malloc::{free, malloc, realloc};
 
+use crate::layout::{find_subslice, fit_byte_end, visual_col_at};
+
 pub const MAX_LINE_LENGTH: usize = 1024;
 
 #[repr(C)]
@@ -44,43 +46,6 @@ impl Drop for BedFile {
                 free(self.lines as *mut c_void);
             }
         }
-    }
-}
-
-fn advance_vis_col(col: usize, b: u8) -> usize {
-    if b == b'\t' {
-        col + (8 - (col % 8))
-    } else {
-        col + 1
-    }
-}
-
-fn visual_col_at(bytes: &[u8], byte_idx: usize, start_col: usize) -> usize {
-    let mut col = start_col;
-    for &b in bytes.iter().take(byte_idx) {
-        col = advance_vis_col(col, b);
-    }
-    col
-}
-
-fn fit_byte_end(bytes: &[u8], start_col: usize, max_col: usize) -> usize {
-    let mut col = start_col;
-    let mut count = 0usize;
-    for &b in bytes {
-        let next = advance_vis_col(col, b);
-        if next > max_col && count > 0 {
-            break;
-        }
-        col = next;
-        count += 1;
-        if col >= max_col {
-            break;
-        }
-    }
-    if count == 0 && !bytes.is_empty() {
-        1
-    } else {
-        count
     }
 }
 
@@ -249,10 +214,7 @@ impl BedFile {
                 cur_line.pos + 1
             };
             if start_off < cur_bytes.len() {
-                if let Some(pos) = cur_bytes[start_off..]
-                    .windows(pat.len())
-                    .position(|w| w == pat)
-                {
+                if let Some(pos) = find_subslice(&cur_bytes[start_off..], pat) {
                     cur_line.pos = start_off + pos;
                     return true;
                 }
@@ -262,7 +224,7 @@ impl BedFile {
             while idx < self.nbli {
                 let line = &mut *self.lines.add(idx);
                 let bytes = core::slice::from_raw_parts(line.data, line.len);
-                if let Some(pos) = bytes.windows(pat.len()).position(|w| w == pat) {
+                if let Some(pos) = find_subslice(bytes, pat) {
                     line.pos = pos;
                     self.cur = idx;
                     return true;

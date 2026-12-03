@@ -6,6 +6,7 @@ pub mod addstr;
 pub mod attr;
 pub mod beep;
 pub mod color;
+pub mod color_logic;
 pub mod getch;
 pub mod inopts;
 pub mod kernel;

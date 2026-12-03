@@ -8,6 +8,7 @@ pub type c_long = i32;
 pub type c_ulong = u32;
 
 pub mod console;
+pub mod crypt;
 pub mod error;
 pub mod fichier;
 pub mod file;

@@ -1,29 +1,16 @@
 use core::ffi::{c_int, c_uint, c_void};
-use core::ptr;
 
 use crate::drivers::console::printk;
 use crate::drivers::net::ip::add_to_ip;
 use crate::ffi::{IpDev, ICMP_PROTOCOL};
 use crate::klib::mem::memcpy;
 
-pub unsafe fn inet_cksum(addr: *const u8, mut nleft: usize) -> u16 {
-    let mut sum: u32 = 0;
-    let mut w = addr;
-
-    unsafe {
-        while nleft > 1 {
-            sum += ptr::read_unaligned(w as *const u16) as u32;
-            w = w.add(2);
-            nleft -= 2;
-        }
-        if nleft == 1 {
-            sum += (*w) as u32;
-        }
+pub unsafe fn inet_cksum(addr: *const u8, nleft: usize) -> u16 {
+    if addr.is_null() || nleft == 0 {
+        return super::cksum::inet_cksum_slice(&[]);
     }
-
-    sum = (sum >> 16) + (sum & 0xffff);
-    sum += sum >> 16;
-    (!sum) as u16
+    let slice = unsafe { core::slice::from_raw_parts(addr, nleft) };
+    super::cksum::inet_cksum_slice(slice)
 }
 
 #[unsafe(no_mangle)]

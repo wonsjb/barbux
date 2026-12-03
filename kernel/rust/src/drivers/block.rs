@@ -77,35 +77,21 @@ pub unsafe extern "C" fn compute_block_offset(
     olast_byte_size: *mut c_int,
 ) {
     unsafe {
-        if device.is_null() || (*device).bloc_size == 0 {
-            *olast_byte_size = 0;
-            *oblock_number = 0;
-            *obyte_offset = 0;
-            *oblock_offset = block_offset;
-            return;
-        }
-        let blk_size = (*device).bloc_size as c_int;
-        let blk_bits = (*device).bloc_size_bit;
-        let a_byte_offset = byte_offset % blk_size;
-        let a_block_offset = block_offset + (byte_offset >> blk_bits);
-        let a_last_byte_size: c_int;
-        let a_block_number: c_int;
-
-        if a_byte_offset == 0 {
-            a_last_byte_size = byte_size % blk_size;
-            a_block_number = byte_size >> blk_bits;
-        } else if byte_size < (blk_size - a_byte_offset) {
-            a_last_byte_size = byte_size;
-            a_block_number = 0;
+        let (blk_size, blk_bits) = if device.is_null() {
+            (0, 0)
         } else {
-            let rem = byte_size - (blk_size - a_byte_offset);
-            a_last_byte_size = rem % blk_size;
-            a_block_number = rem >> blk_bits;
-        }
-
-        *olast_byte_size = a_last_byte_size;
-        *oblock_number = a_block_number;
-        *obyte_offset = a_byte_offset;
-        *oblock_offset = a_block_offset;
+            ((*device).bloc_size, (*device).bloc_size_bit)
+        };
+        let plan = super::block_math::compute_block_offset_pure(
+            block_offset as i32,
+            byte_offset as i32,
+            byte_size as i32,
+            blk_size as u32,
+            blk_bits as i32,
+        );
+        *olast_byte_size = plan.last_byte_size as c_int;
+        *oblock_number = plan.block_number as c_int;
+        *obyte_offset = plan.byte_offset as c_int;
+        *oblock_offset = plan.block_offset as c_int;
     }
 }
