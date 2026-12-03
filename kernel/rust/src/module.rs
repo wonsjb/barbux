@@ -3,10 +3,11 @@ use core::mem::size_of;
 use core::ptr;
 
 use crate::ffi::{
-    kalloc, printk, Bmodule, BmoduleHandler, BmoduleHeader, MultibootInfo, MultibootModule,
+    printk, Bmodule, BmoduleHandler, BmoduleHeader, MultibootInfo, MultibootModule,
     BMODULE_MAGIC,
 };
 use crate::list::{list_empty, list_head, list_init, list_insert_tail, list_move_tail, list_remove, ListHead};
+use crate::mm::kalloc::kalloc;
 use crate::panic::panic;
 use crate::syms::symtable_bmh;
 

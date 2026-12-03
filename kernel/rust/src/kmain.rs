@@ -8,9 +8,11 @@ use crate::exec::fork_exec;
 use crate::ffi::{
     clear, get_block_driver_by_name, get_fs_by_name, init_all_block_drivers, init_all_char_drivers,
     init_all_fs_drivers, init_all_network_drivers, init_clavier, init_console, init_video,
-    kalloc_init, minfo, print_mem_infos, printk, vfs_init, vfs_mount, BARBUX_MAJOR_VERSION,
-    BARBUX_MINOR_VERSION, BARBUX_PATCH_VERSION,
+    printk, vfs_init, vfs_mount, BARBUX_MAJOR_VERSION, BARBUX_MINOR_VERSION,
+    BARBUX_PATCH_VERSION,
 };
+use crate::mm::kalloc::kalloc_init;
+use crate::mm::mem::{minfo, print_mem_infos};
 use crate::module::bmodules_init;
 use crate::panic::panic;
 use crate::process::{kernel_thread, process_exit};

@@ -7,7 +7,7 @@ include ${TOPDIR}/../mk/build.mk
 
 TARGET=kernel.o
 # Remaining C kernel sources (the rest of kernel/kernel lives in kernel/rust)
-SOURCES=kalloc.c syscall.c
+SOURCES=syscall.c
 
 include ${TOPDIR}/../mk/kern.vars.mk
 include ${TOPDIR}/../mk/rules.mk

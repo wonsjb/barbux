@@ -5,11 +5,15 @@ use core::ptr;
 
 use crate::arch::x86_32::{init_hardware_context, irq_disable, irq_restore};
 use crate::ffi::{
-    c_ulong, detruire_fichier, file_remove, init_proc0_space, kalloc, kfree, memcpy, memset,
-    mm_delete_space, mm_get_cr3, mutex_destroy, mutex_init, page_unmap, page_used, printk, Process,
-    ProcMem, ProcessContext, HZ, KSTACK_SZ, LOCKED, MORT, PAGE_SIZE, RUNNING, SLEEPING, STOPPED,
-    UNINTERRUPTIBLE, UNLOCKED,
+    c_ulong, detruire_fichier, printk, Process, ProcMem, ProcessContext, HZ, KSTACK_SZ, LOCKED,
+    MORT, PAGE_SIZE, RUNNING, SLEEPING, STOPPED, UNINTERRUPTIBLE, UNLOCKED,
 };
+use crate::klib::file::file_remove;
+use crate::klib::mem::{memcpy, memset};
+use crate::klib::mutex::{mutex_destroy, mutex_init};
+use crate::mm::kalloc::{kalloc, kfree};
+use crate::mm::memzone::{init_proc0_space, mm_delete_space, mm_get_cr3};
+use crate::mm::pagination::{page_unmap, page_used};
 use crate::panic::panic;
 use crate::scheduler::{current, jiffies, kschedule};
 

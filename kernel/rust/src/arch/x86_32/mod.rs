@@ -13,11 +13,14 @@ use core::mem::size_of;
 use core::ptr;
 
 use crate::ffi::{
-    barbux_pg_dir_addr, get_eflags, memset, mm_get_phys_cr3, mm_init, set_eflags, Cpu, CpuInfo,
-    I386CpuData, IdtEntry, MultibootInfo, Process, TrapFrame, CPU_VENDOR_UNKNOWN, DEFAULT_EFLAGS,
-    KERNEL_CS, KERNEL_DS, MULTIBOOT_BOOTLOADER_MAGIC, USER_CS, USER_DS,
+    barbux_pg_dir_addr, get_eflags, set_eflags, Cpu, CpuInfo, I386CpuData, IdtEntry,
+    MultibootInfo, Process, TrapFrame, CPU_VENDOR_UNKNOWN, DEFAULT_EFLAGS, KERNEL_CS, KERNEL_DS,
+    MULTIBOOT_BOOTLOADER_MAGIC, USER_CS, USER_DS,
 };
+use crate::klib::mem::memset;
 use crate::kmain::command_line;
+use crate::mm::memzone::mm_get_phys_cr3;
+use crate::mm::pagination::mm_init;
 use crate::module::mb_load_modules;
 use crate::panic::panic;
 

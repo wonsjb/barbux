@@ -4,9 +4,10 @@ use core::ptr;
 
 use crate::cpu::cpu_add;
 use crate::ffi::{
-    cpuid_probe, do_cpuid, memcpy, memset, printk, Cpu, CpuInfo, AMD_FEAT2_MASK, AMD_FEAT_MASK,
-    CPUID_FEAT_HTT, CPU_VENDOR_AMD, CPU_VENDOR_INTEL, INTEL_FEAT2_MASK, INTEL_FEAT_MASK,
+    cpuid_probe, do_cpuid, printk, Cpu, CpuInfo, AMD_FEAT2_MASK, AMD_FEAT_MASK, CPUID_FEAT_HTT,
+    CPU_VENDOR_AMD, CPU_VENDOR_INTEL, INTEL_FEAT2_MASK, INTEL_FEAT_MASK,
 };
+use crate::klib::mem::{memcpy, memset};
 use crate::list::{c_strcmp, c_strlen};
 
 static FEATURES: [Option<&'static [u8]>; 32] = [

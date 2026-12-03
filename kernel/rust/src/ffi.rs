@@ -18,7 +18,43 @@ pub const MAX_CPUS: usize = 1;
 
 pub const HZ: c_ulong = 100;
 pub const PAGE_SIZE: usize = 4096;
+pub const PAGE_SIZE_LOG: u32 = 12;
+pub const PAGE_MASK: u32 = 0xffff_f000;
 pub const KSTACK_SZ: u32 = 0x4000;
+
+pub const PG_DIR_ENTRIES: usize = PAGE_SIZE / 4;
+pub const PG_TABLE_ENTRIES: usize = PAGE_SIZE / 4;
+pub const PG_MAP_CACHE_DIR: usize = 1000;
+pub const PG_MAP_CACHE_ADDR: u32 = (PG_MAP_CACHE_DIR as u32) << 22;
+
+pub const PG_DIR_PRESENT: u32 = 1;
+pub const PG_DIR_RW: u32 = 1 << 1;
+pub const PG_DIR_US: u32 = 1 << 2;
+pub const PG_DIR_ADDR: u32 = 0xffff_f000;
+
+pub const PG_TABLE_PRESENT: u32 = 1;
+pub const PG_TABLE_RW: u32 = 1 << 1;
+pub const PG_TABLE_US: u32 = 1 << 2;
+pub const PG_TABLE_ALLOC: u32 = 1 << 9;
+pub const PG_TABLE_CACHE: u32 = 1 << 10;
+pub const PG_TABLE_ADDR: u32 = 0xffff_f000;
+
+pub const E820_RAM: u32 = 1;
+pub const E820_RESERVED: u32 = 2;
+pub const E820_ACPI: u32 = 3;
+pub const E820_NVS: u32 = 4;
+
+pub const FREE_BY_UNLOCK: c_int = 1;
+pub const FREE_BY_LOCK: c_int = 2;
+
+pub const ALL_READ: c_int = 0x0000_0001;
+pub const ONE_READ: c_int = 0x0000_0002;
+pub const WRITE_NO_BLOC: c_int = 0x0000_0004;
+pub const READ_NO_BLOC: c_int = 0x0000_0008;
+pub const STATIC_FILE: c_int = 0x0000_0010;
+
+pub const HEAP_VIRT_ADDR: u32 = 0xD000_0000;
+pub const MAX_HEAP_SIZE: u32 = 16 << 20;
 
 pub const RUNNING: c_int = 0;
 pub const STOPPED: c_int = 1;
@@ -51,7 +87,6 @@ pub const CORE_NOT_INIT: c_uint = 0;
 pub const CORE_SUCCES: c_uint = 1;
 pub const CORE_FAILED: c_uint = 2;
 
-pub enum Space {}
 pub enum BlockDev {}
 pub enum FsDriver {}
 pub enum Stat {}
@@ -149,14 +184,14 @@ pub struct Process {
     pub nb_fils: c_int,
     pub fils_waiting: *mut Process,
     pub wait_fils: c_int,
-    pub mutex_wait: *mut c_void,
-    pub mutex_wait2: *mut c_void,
-    pub mutex_wait3: *mut c_void,
+    pub mutex_wait: *mut MutexStruct,
+    pub mutex_wait2: *mut MutexStruct,
+    pub mutex_wait3: *mut MutexStruct,
     pub ret_val: c_int,
     pub wait_for_wait: c_int,
     pub value: *mut c_void,
     pub space: *mut Space,
-    pub fifo: *mut c_void,
+    pub fifo: *mut FileStruct,
     pub _errno: c_int,
     pub error_desc: *mut c_char,
 }
@@ -381,6 +416,134 @@ pub struct MemProc {
 }
 
 #[repr(C)]
+#[derive(Copy, Clone)]
+pub struct MemoryMap {
+    pub size: c_ulong,
+    pub base_addr_low: c_ulong,
+    pub base_addr_high: c_ulong,
+    pub length_low: c_ulong,
+    pub length_high: c_ulong,
+    pub typ: c_ulong,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct KallocHeader {
+    pub prev: *mut KallocHeader,
+    pub next: *mut KallocHeader,
+    pub flags: c_int,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct HeapDesc {
+    pub start: *mut KallocHeader,
+    pub end: *mut KallocHeader,
+    pub size: u32,
+    pub max_free_size: u32,
+    pub mutex: *mut MutexStruct,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct FiletMutex {
+    pub tete: *mut Process,
+    pub corps: *mut FiletMutex,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct FileMutex {
+    pub deb: *mut FiletMutex,
+    pub fin: *mut FiletMutex,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct MutexStruct {
+    pub sem: c_int,
+    pub state: c_int,
+    pub wait: *mut FileMutex,
+    pub mode: c_int,
+    pub free: *mut c_void,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct Filet {
+    pub tete: *mut c_void,
+    pub corps: *mut Filet,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct FileStruct {
+    pub mutex: *mut MutexStruct,
+    pub queue: *mut MutexStruct,
+    pub deb: *mut Filet,
+    pub fin: *mut Filet,
+    pub mode: c_int,
+    pub waiting: c_int,
+    pub size_max: c_int,
+    pub size: c_int,
+    pub static_tab: *mut *mut c_void,
+    pub static_deb: c_int,
+    pub static_fin: c_int,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct VarTab {
+    pub size: c_int,
+    pub cellsize: c_int,
+    pub occuped: c_int,
+    pub increment: c_int,
+    pub data: *mut c_void,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct SSection {
+    pub base: *mut c_void,
+    pub size: c_int,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct DSection {
+    pub base: *mut c_void,
+    pub size: c_int,
+    pub next: *mut DSection,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct Cr3Stack {
+    pub cr3place: c_int,
+    pub next: *mut Cr3Stack,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub union SpaceSections {
+    pub mem: *mut SSection,
+    pub first: *mut DSection,
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct Space {
+    pub max_section: c_int,
+    pub cur_section: c_int,
+    pub numprocess: c_int,
+    pub cr3place: c_int,
+    pub cr3: c_ulong,
+    pub phys_cr3: c_ulong,
+    pub phys_meminfo: c_ulong,
+    pub sections: SpaceSections,
+}
+
+#[repr(C)]
 pub struct Fichier {
     pub write: Option<unsafe extern "C" fn(*const c_char, c_int, *mut Fichier) -> c_int>,
     pub read: Option<unsafe extern "C" fn(*mut c_char, c_int, *mut Fichier) -> c_int>,
@@ -447,6 +610,33 @@ const _: () = {
     assert!(size_of::<Tss>() == 104);
     assert!(offset_of!(Tss, esp0) == 4);
     assert!(offset_of!(Tss, ss0) == 8);
+    assert!(size_of::<MemoryMap>() == 24);
+    assert!(offset_of!(MemoryMap, base_addr_low) == 4);
+    assert!(offset_of!(MemoryMap, typ) == 20);
+    assert!(size_of::<KallocHeader>() == 12);
+    assert!(offset_of!(KallocHeader, flags) == 8);
+    assert!(size_of::<HeapDesc>() == 20);
+    assert!(offset_of!(HeapDesc, mutex) == 16);
+    assert!(size_of::<FiletMutex>() == 8);
+    assert!(offset_of!(FiletMutex, corps) == 4);
+    assert!(size_of::<FileMutex>() == 8);
+    assert!(offset_of!(FileMutex, fin) == 4);
+    assert!(size_of::<MutexStruct>() == 20);
+    assert!(offset_of!(MutexStruct, free) == 16);
+    assert!(size_of::<Filet>() == 8);
+    assert!(offset_of!(Filet, corps) == 4);
+    assert!(size_of::<FileStruct>() == 44);
+    assert!(offset_of!(FileStruct, mode) == 16);
+    assert!(offset_of!(FileStruct, static_tab) == 32);
+    assert!(offset_of!(FileStruct, static_fin) == 40);
+    assert!(size_of::<VarTab>() == 20);
+    assert!(offset_of!(VarTab, data) == 16);
+    assert!(size_of::<Space>() == 32);
+    assert!(offset_of!(Space, cr3) == 16);
+    assert!(offset_of!(Space, sections) == 28);
+    assert!(size_of::<SSection>() == 8);
+    assert!(size_of::<DSection>() == 12);
+    assert!(size_of::<Cr3Stack>() == 8);
     assert!(size_of::<VaList<'_>>() == size_of::<*mut c_char>());
 };
 
@@ -454,10 +644,14 @@ pub type PrintFn = unsafe extern "C" fn(fmt: *const c_char, ...) -> c_int;
 
 unsafe extern "C" {
     pub static console_initialized: c_int;
-    pub static minfo: MemInfo;
 
     pub static barbux_pg_dir_addr: [u8; 0];
+    pub static barbux_pg_table0_addr: [u8; 0];
+    pub static barbux_pg_map_cache: [u8; 0];
+    pub static ram_bitmap_entry0_addr: [u8; 0];
+    pub static dynam_ram_offset_addr: [u8; 0];
     pub static stext: [u8; 0];
+    pub static sbss: [u8; 0];
     pub static ebss: [u8; 0];
     pub static mut piletss_end: [c_int; 0];
     pub static mut tss_systeme: Tss;
@@ -469,18 +663,12 @@ unsafe extern "C" {
     pub static mut core_drivers_beg: CoreDriver;
     pub static mut core_drivers_end: CoreDriver;
 
-    pub fn mm_init();
-    pub fn kalloc_init() -> c_int;
-    pub fn kalloc(size: c_int) -> *mut c_void;
-    pub fn kfree(p: *mut c_void);
-
     pub fn init_video();
     pub fn clear();
     pub fn init_console();
     pub fn printk(fmt: *const c_char, ...) -> c_int;
     pub fn printk_r(fmt: *const c_char, ...) -> c_int;
     pub fn early_printk(fmt: *const c_char, ...) -> c_int;
-    pub fn print_mem_infos();
 
     pub fn init_clavier();
     pub fn vfs_init() -> c_int;
@@ -495,18 +683,6 @@ unsafe extern "C" {
 
     pub fn create_fichier(proc_p: *mut Process) -> c_int;
     pub fn detruire_fichier(dest: *mut Process) -> c_int;
-    pub fn file_remove(f: *mut c_void, p: *mut Process) -> c_int;
-    pub fn mutex_init(mutex: *mut *mut c_void, state: c_int) -> c_int;
-    pub fn mutex_destroy(mutex: *mut c_void) -> c_int;
-
-    pub fn create_mem_process(mem_proc: *mut MemProc, proc_p: *mut Process) -> c_int;
-    pub fn kernel_clean(mem_proc: *mut MemProc) -> c_int;
-    pub fn init_proc0_space() -> *mut Space;
-    pub fn mm_get_cr3(uspace: *mut Space) -> c_ulong;
-    pub fn mm_get_phys_cr3(uspace: *mut Space) -> c_ulong;
-    pub fn mm_delete_space(space: *mut Space) -> c_int;
-    pub fn page_used(pg_dir: *mut *mut u32, page: *mut c_void) -> c_int;
-    pub fn page_unmap(pg_dir: *mut *mut u32, page: *mut c_void);
 
     pub fn pic_get_base() -> c_int;
     pub fn pic_enable_interrupt(number: c_uint);
@@ -517,8 +693,4 @@ unsafe extern "C" {
     pub fn get_ebp() -> *mut c_void;
     pub fn get_eflags() -> c_ulong;
     pub fn set_eflags(flags: c_ulong);
-
-    pub fn vsprintf(buf: *mut c_char, fmt: *const c_char, args: VaList<'_>) -> c_int;
-    pub fn memcpy(dest: *mut c_void, src: *const c_void, n: usize) -> *mut c_void;
-    pub fn memset(s: *mut c_void, c: c_int, n: usize) -> *mut c_void;
 }

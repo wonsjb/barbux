@@ -16,10 +16,10 @@ RUST_DIR=rust
 RUST_TARGET_DIR=${BUILD_DIR}/rust-target
 RUST_LIB=${RUST_TARGET_DIR}/i486-unknown-none/release/libbarbux_kernel.a
 
-KERN_MODULES=kernel drivers fs mm
+KERN_MODULES=kernel drivers fs
 LD_SCRIPT=barbux.lds
 
-KERN_LIBS=lib
+KERN_LIBS=
 MODULES=${KERN_LIBS} ${KERN_MODULES}
 #KERN_OBJECTS=boot/setup.o
 KERN_OBJECTS=$(foreach module,${KERN_MODULES},${OBJ_DIR}/${module}/${module}.o)

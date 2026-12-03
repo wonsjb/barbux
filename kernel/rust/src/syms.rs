@@ -2,10 +2,9 @@ use core::ffi::{c_char, c_int};
 use core::mem::size_of;
 use core::ptr;
 
-use crate::ffi::{
-    ebss, kalloc, printk, stext, Bmodule, BmoduleHeader, Symbol, BM_SYMTABLE_MAGIC,
-};
+use crate::ffi::{ebss, printk, stext, Bmodule, BmoduleHeader, Symbol, BM_SYMTABLE_MAGIC};
 use crate::list::{c_strcmp, list_head, list_init, list_insert_tail, list_tail, ListHead};
+use crate::mm::kalloc::kalloc;
 
 static mut SYMS_BY_ADDR: ListHead = ListHead::new();
 static mut SYMS_FIRST_VA: u32 = 0;
