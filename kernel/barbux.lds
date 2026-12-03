@@ -30,6 +30,8 @@ SECTIONS {
     stext = . ;
 	/* Actual code */
     .text : {
+        KEEP(*(.multiboot))
+        *(.text.boot)
         *(.text)
         *(.text.*)
         . = ALIGN(16);
@@ -92,6 +94,7 @@ SECTIONS {
     }
     . = ALIGN(16);
     ebss = .;
+    ASSERT(ebss <= 0x180000, "Kernel image exceeds 512KB before stack_begin")
 	
 	/* Various barbux stacks (hacked by rmp, need space for modules) */
 	. = 0x180000;

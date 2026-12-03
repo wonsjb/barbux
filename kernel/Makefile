@@ -12,6 +12,10 @@ KERNEL_MAP=${OBJ_DIR}/${KERNEL}.map
 CLEANOBJS=${VMBARBUX} ${KERNEL_ELF} ${KERNEL_MAP} ${CONFIG_MK}
 MAKEFLAGS=
 
+RUST_DIR=rust
+RUST_TARGET_DIR=${BUILD_DIR}/rust-target
+RUST_LIB=${RUST_TARGET_DIR}/i486-unknown-none/release/libbarbux_kernel.a
+
 KERN_MODULES=kernel drivers fs mm
 LD_SCRIPT=barbux.lds
 
@@ -28,7 +32,7 @@ ifneq ($(MAKECMDGOALS),clean)
 include ${CONFIG_MK}
 endif
 
-.PHONY: all ${MODULES} modules config
+.PHONY: all ${MODULES} modules config rust
 
 all: config all2
 
@@ -45,9 +49,13 @@ ${VMBARBUX}: ${KERNEL_ELF}
 	@mkdir -p $(dir $@)
 	strip -s ${KERNEL_ELF} -o ${VMBARBUX}
 
-${KERNEL_ELF}: modules
+${KERNEL_ELF}: modules rust
 	@mkdir -p $(dir $@)
-	${LD} ${LDFLAGS} ${KERN_OBJECTS} -o $@
+	${LD} ${LDFLAGS} -u _start --start-group ${RUST_LIB} ${KERN_OBJECTS} --end-group -o $@
+
+rust:
+	@mkdir -p ${RUST_TARGET_DIR}
+	(cd ${RUST_DIR} && CARGO_TARGET_DIR=${RUST_TARGET_DIR} cargo +nightly build --release)
 
 ${KERNEL_MAP}: ${KERNEL_ELF}
 	@mkdir -p $(dir $@)
@@ -64,6 +72,7 @@ CLEAN_MODULES=$(addsuffix _clean_,${MODULES})
 
 clean: ${CLEAN_MODULES}
 	${MAKE} -C config/src clean
+	${RM} -rf ${RUST_TARGET_DIR}
 	${RM} -f *.core ${CLEANOBJS}
 
 ${CLEAN_MODULES}:

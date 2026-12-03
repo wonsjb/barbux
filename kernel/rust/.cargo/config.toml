@@ -1,0 +1,6 @@
+[build]
+target = "i486-unknown-none.json"
+
+[unstable]
+build-std = ["core"]
+json-target-spec = true
