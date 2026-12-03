@@ -6,8 +6,8 @@ use crate::arch::x86_32::{get_system_cr3, set_cr3};
 use crate::drivers::console::printk;
 use crate::error::error;
 use crate::ffi::{
-    BlockDev, Fichier, FsDriver, Process, Stat, VfsRep, ERR_BAD_FILE_TYPE, ERR_BAD_FS,
-    ERR_FILE_NOT_FOUND, ERR_NONE,
+    BlockDev, Date, Fichier, FsDriver, Heure, Process, Stat, VfsFichier, VfsRep,
+    ERR_BAD_FILE_TYPE, ERR_BAD_FS, ERR_FILE_NOT_FOUND, ERR_NONE,
 };
 use crate::klib::ctype::{isspace, tolower};
 use crate::klib::mem::memcpy;
@@ -430,7 +430,6 @@ unsafe fn fat_read_data(
                 }
 
                 if next_cluster >= (*data).cluster_eof_mark {
-                    printk(c"here ?\n".as_ptr());
                     return ret;
                 }
 
@@ -473,8 +472,143 @@ unsafe fn fat_read_data(
     ret
 }
 
+fn fat_decode_time(t: u16) -> Heure {
+    Heure {
+        heures: ((t >> 11) & 0x1f) as c_char,
+        minutes: ((t >> 5) & 0x3f) as c_char,
+        secondes: ((t & 0x1f) * 2) as c_char,
+    }
+}
+
+fn fat_decode_date(d: u16) -> Date {
+    if d == 0 {
+        return Date {
+            jour: 19,
+            mois: 2,
+            annee: 1981,
+        };
+    }
+    Date {
+        jour: (d & 0x1f) as c_char,
+        mois: ((d >> 5) & 0x0f) as c_char,
+        annee: 1980 + ((d >> 9) & 0x7f) as c_int,
+    }
+}
+
+enum FatEntryStep {
+    Skip,
+    Ready { has_lfn: bool },
+}
+
+unsafe fn fat_process_dir_entry(
+    dir: &mut FatDirEntry,
+    lfn_buf: *mut c_char,
+    short_buf: &mut [c_char; 16],
+    unibuf: *mut u16,
+    slot: &mut c_int,
+    slots: &mut c_int,
+    checksum: &mut c_int,
+) -> FatEntryStep {
+    unsafe {
+        if dir.attr == FAT_ATTR_LONG_NAME {
+            let long_name = (dir as *const FatDirEntry) as *const FatLongNameEntry;
+            let mut id = (*long_name).id;
+            let ln_checksum = (*long_name).checksum;
+
+            if (id & 0x40) != 0 {
+                id &= 0x3f;
+                *slots = id as c_int;
+                *slot = id as c_int;
+                *checksum = ln_checksum as c_int;
+            }
+
+            if (id as c_int) != *slot
+                || *slot == 0
+                || *slots > 0x40
+                || *checksum != (ln_checksum as c_int)
+            {
+                *checksum = -1;
+                return FatEntryStep::Skip;
+            }
+
+            *slot -= 1;
+            let base = (*slot as usize) * 13;
+            memcpy(
+                unibuf.add(base) as *mut c_void,
+                (&raw const (*long_name).name1) as *const c_void,
+                5 * 2,
+            );
+            memcpy(
+                unibuf.add(base + 5) as *mut c_void,
+                (&raw const (*long_name).name2) as *const c_void,
+                6 * 2,
+            );
+            memcpy(
+                unibuf.add(base + 11) as *mut c_void,
+                (&raw const (*long_name).name3) as *const c_void,
+                2 * 2,
+            );
+            return FatEntryStep::Skip;
+        }
+
+        if dir.name[0] == 0xe5 || (dir.attr & !FAT_ATTR_VALID) != 0 {
+            *checksum = -1;
+            *slot = -1;
+            return FatEntryStep::Skip;
+        }
+
+        if dir.name[0] == 0x05 {
+            dir.name[0] = 0xe5;
+        }
+
+        let mut has_lfn = false;
+        if *checksum != -1 && *slot == 0 {
+            let mut sum: u8 = 0;
+            for &b in dir.name.iter() {
+                sum = sum.rotate_right(1).wrapping_add(b);
+            }
+            if (sum as c_int) == *checksum {
+                let count = (*slots as usize) * 13;
+                for u in 0..count {
+                    *unibuf.add(u) = u16::from_le(*unibuf.add(u));
+                }
+                let end = utf16_to_utf8(lfn_buf as *mut u8, unibuf, count);
+                *end = 0;
+                has_lfn = *lfn_buf != 0;
+            }
+            *checksum = -1;
+        }
+
+        let mut idx = 0usize;
+        for i in 0..8 {
+            let ch = dir.name[i];
+            if ch == 0 || isspace(ch as c_int) != 0 {
+                break;
+            }
+            short_buf[idx] = tolower(ch as c_int) as c_char;
+            idx += 1;
+        }
+        short_buf[idx] = b'.' as c_char;
+        for i in 8..11 {
+            let ch = dir.name[i];
+            if ch == 0 || isspace(ch as c_int) != 0 {
+                break;
+            }
+            idx += 1;
+            short_buf[idx] = tolower(ch as c_int) as c_char;
+        }
+        if short_buf[idx] != (b'.' as c_char) {
+            idx += 1;
+        }
+        short_buf[idx] = 0;
+
+        FatEntryStep::Ready { has_lfn }
+    }
+}
+
 unsafe fn fat_find_dir(data: *mut FatFile, mut path: *const c_char) -> *mut c_char {
     let mut dir: FatDirEntry = unsafe { zeroed() };
+    let mut short_buf: [c_char; 16] = [0; 16];
     let mut slot: c_int = -1;
     let mut slots: c_int = -1;
     let mut checksum: c_int = -1;
@@ -533,100 +667,21 @@ unsafe fn fat_find_dir(data: *mut FatFile, mut path: *const c_char) -> *mut c_ch
                 break;
             }
 
-            if dir.attr == FAT_ATTR_LONG_NAME {
-                let long_name = (&raw const dir) as *const FatLongNameEntry;
-                let mut id = (*long_name).id;
-                let ln_checksum = (*long_name).checksum;
-
-                if (id & 0x40) != 0 {
-                    id &= 0x3f;
-                    slots = id as c_int;
-                    slot = id as c_int;
-                    checksum = ln_checksum as c_int;
-                }
-
-                if (id as c_int) != slot || slot == 0 || checksum != (ln_checksum as c_int) {
-                    checksum = -1;
-                    continue;
-                }
-
-                slot -= 1;
-                let base = (slot as usize) * 13;
-                memcpy(
-                    unibuf.add(base) as *mut c_void,
-                    (&raw const (*long_name).name1) as *const c_void,
-                    5 * 2,
-                );
-                memcpy(
-                    unibuf.add(base + 5) as *mut c_void,
-                    (&raw const (*long_name).name2) as *const c_void,
-                    6 * 2,
-                );
-                memcpy(
-                    unibuf.add(base + 11) as *mut c_void,
-                    (&raw const (*long_name).name3) as *const c_void,
-                    2 * 2,
-                );
-                continue;
-            }
-
-            if dir.name[0] == 0xe5 || (dir.attr & !FAT_ATTR_VALID) != 0 {
-                continue;
-            }
-
-            if dir.name[0] == 0x05 {
-                dir.name[0] = 0xe5;
-            }
-
-            if checksum != -1 && slot == 0 {
-                let mut sum: u8 = 0;
-                for &b in dir.name.iter() {
-                    sum = sum.rotate_right(1).wrapping_add(b);
-                }
-
-                if (sum as c_int) == checksum {
-                    let count = (slots as usize) * 13;
-                    for u in 0..count {
-                        *unibuf.add(u) = u16::from_le(*unibuf.add(u));
-                    }
-                    let end = utf16_to_utf8(filename as *mut u8, unibuf, count);
-                    *end = 0;
-
-                    if c_strcmp(dirname, filename) == 0 {
-                        break;
-                    }
-                }
-                checksum = -1;
-            }
-
-            let mut filep = filename;
-            for i in 0..8 {
-                let ch = dir.name[i];
-                if ch == 0 || isspace(ch as c_int) != 0 {
+            if let FatEntryStep::Ready { has_lfn } = fat_process_dir_entry(
+                &mut dir,
+                filename,
+                &mut short_buf,
+                unibuf,
+                &mut slot,
+                &mut slots,
+                &mut checksum,
+            ) {
+                if has_lfn && c_strcmp(dirname, filename) == 0 {
                     break;
                 }
-                *filep = tolower(ch as c_int) as c_char;
-                filep = filep.add(1);
-            }
-
-            *filep = b'.' as c_char;
-
-            for i in 8..11 {
-                let ch = dir.name[i];
-                if ch == 0 || isspace(ch as c_int) != 0 {
+                if c_strcmp(dirname, short_buf.as_ptr()) == 0 {
                     break;
                 }
-                filep = filep.add(1);
-                *filep = tolower(ch as c_int) as c_char;
-            }
-
-            if *filep != (b'.' as c_char) {
-                filep = filep.add(1);
-            }
-            *filep = 0;
-
-            if c_strcmp(dirname, filename) == 0 {
-                break;
             }
         }
 
@@ -643,6 +698,103 @@ unsafe fn fat_find_dir(data: *mut FatFile, mut path: *const c_char) -> *mut c_ch
 
         dirp
     }
+}
+
+unsafe extern "C" fn fat_dir_read(dest: *mut c_char, mut nb: c_int, fich: *mut Fichier) -> c_int {
+    let entry_sz = size_of::<VfsFichier>() as c_int;
+    let mut written: c_int = 0;
+    let mut short_buf: [c_char; 16] = [0; 16];
+
+    unsafe {
+        let a_file = (*fich).data as *mut FatFile;
+        let filename = kalloc(0x40 * 13 * 4 + 1) as *mut c_char;
+        let unibuf = kalloc(0x40 * 13 * 2) as *mut u16;
+        if filename.is_null() || unibuf.is_null() {
+            kfree(filename as *mut c_void);
+            kfree(unibuf as *mut c_void);
+            return 0;
+        }
+
+        'outer: while nb >= entry_sz {
+            let mut slot: c_int = -1;
+            let mut slots: c_int = -1;
+            let mut checksum: c_int = -1;
+
+            loop {
+                let mut dir: FatDirEntry = zeroed();
+                let res = fat_read_data(
+                    a_file,
+                    (*fich).pos,
+                    size_of::<FatDirEntry>(),
+                    proc0,
+                    (&raw mut dir) as *mut c_char,
+                );
+                if res != (size_of::<FatDirEntry>() as c_int) || dir.name[0] == 0 {
+                    break 'outer;
+                }
+                (*fich).pos += size_of::<FatDirEntry>() as c_int;
+
+                if let FatEntryStep::Ready { has_lfn } = fat_process_dir_entry(
+                    &mut dir,
+                    filename,
+                    &mut short_buf,
+                    unibuf,
+                    &mut slot,
+                    &mut slots,
+                    &mut checksum,
+                ) {
+                    let display_name = if has_lfn {
+                        filename as *const c_char
+                    } else {
+                        short_buf.as_ptr()
+                    };
+                    if c_strcmp(display_name, c".".as_ptr()) == 0
+                        || c_strcmp(display_name, c"..".as_ptr()) == 0
+                    {
+                        slot = -1;
+                        slots = -1;
+                        checksum = -1;
+                        continue;
+                    }
+
+                    let mut send: VfsFichier = zeroed();
+                    c_strncpy(send.nom.as_mut_ptr(), display_name, send.nom.len() - 1);
+                    send.nom[send.nom.len() - 1] = 0;
+                    send.taille = if (dir.attr & FAT_ATTR_DIRECTORY) != 0 {
+                        0
+                    } else {
+                        u32::from_le(ptr::read_unaligned(&raw const dir.file_size)) as c_int
+                    };
+                    let w_time = u16::from_le(ptr::read_unaligned(&raw const dir.w_time));
+                    let w_date = u16::from_le(ptr::read_unaligned(&raw const dir.w_date));
+                    let a_date = u16::from_le(ptr::read_unaligned(&raw const dir.a_date));
+                    let c_time = u16::from_le(ptr::read_unaligned(&raw const dir.c_time));
+                    let c_date = u16::from_le(ptr::read_unaligned(&raw const dir.c_date));
+                    send.heuremodif = fat_decode_time(w_time);
+                    send.datemodif = fat_decode_date(w_date);
+                    send.dernieraccess = fat_decode_date(a_date);
+                    send.heurecreation = fat_decode_time(c_time);
+                    send.datecreation = fat_decode_date(c_date);
+
+                    set_cr3(mm_get_phys_cr3((*(*fich).owner).space));
+                    memcpy(
+                        dest.add(written as usize) as *mut c_void,
+                        (&raw const send) as *const c_void,
+                        size_of::<VfsFichier>(),
+                    );
+                    get_system_cr3();
+
+                    written += entry_sz;
+                    nb -= entry_sz;
+                    break;
+                }
+            }
+        }
+
+        kfree(unibuf as *mut c_void);
+        kfree(filename as *mut c_void);
+    }
+    written
 }
 
 unsafe extern "C" fn fat_fstat(buf: *mut Stat, fich: *mut Fichier) -> c_int {
@@ -678,7 +830,13 @@ unsafe extern "C" fn fat_open(
                 (*a_file).attr = FAT_ATTR_DIRECTORY;
 
                 let mut p = name;
-                loop {
+                while !p.is_null() {
+                    while *p == b'/' as c_char {
+                        p = p.add(1);
+                    }
+                    if *p == 0 {
+                        break;
+                    }
                     (*current)._errno = ERR_NONE;
                     p = fat_find_dir(a_file, p);
                     if (*current)._errno != ERR_NONE {
@@ -686,19 +844,21 @@ unsafe extern "C" fn fat_open(
                         let err = (*current)._errno;
                         return if err != ERR_NONE { -err } else { -1 };
                     }
-                    if p.is_null() {
-                        break;
-                    }
                 }
 
                 (*fich).data = a_file as *mut c_void;
-                (*fich).read = Some(fat_read);
                 (*fich).write = None;
                 (*fich).ioctl = None;
                 (*fich).close = Some(fat_close);
                 (*fich).fstat = Some(fat_fstat);
-                (*fich).size = (*a_file).file_size;
                 (*fich).pos = 0;
+                if ((*a_file).attr & FAT_ATTR_DIRECTORY) != 0 {
+                    (*fich).read = Some(fat_dir_read);
+                    (*fich).size = 0;
+                } else {
+                    (*fich).read = Some(fat_read);
+                    (*fich).size = (*a_file).file_size;
+                }
                 return ERR_NONE;
             }
             kfree(a_file as *mut c_void);

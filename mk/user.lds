@@ -5,7 +5,8 @@ ENTRY(stext)
 SECTIONS {
     . = 0x1000000;
     .text : {
-        *start.o(.text)
+        KEEP(*start.o(.text))
+        KEEP(*(.text.start))
         *(.text)
         *(.text.*)
     }
