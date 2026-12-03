@@ -25,7 +25,7 @@ use crate::mm::pagination::{page_add_flags, page_alloc, page_free, page_used};
 use crate::process::{get_process, go_to_sleep, process_exit, wake_up};
 use crate::scheduler::{current, jiffies};
 
-unsafe fn is_valid_user_range(ptr: *const c_void, len: usize) -> bool {
+pub(crate) unsafe fn is_valid_user_range(ptr: *const c_void, len: usize) -> bool {
     if ptr.is_null() {
         return false;
     }

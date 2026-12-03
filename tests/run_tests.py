@@ -35,6 +35,7 @@ APP_ELF_DIR = BUILD_DIR / "app" / "rust-target" / "i486-unknown-none" / "release
 COVERAGE_SOURCES = [
     ("kernel/drivers/block_math", ROOT / "kernel" / "rust" / "src" / "drivers" / "block_math.rs"),
     ("kernel/net/cksum", ROOT / "kernel" / "rust" / "src" / "drivers" / "net" / "cksum.rs"),
+    ("kernel/net/tcp_proto", ROOT / "kernel" / "rust" / "src" / "drivers" / "net" / "tcp_proto.rs"),
     ("kernel/fs/vfat_util", ROOT / "kernel" / "rust" / "src" / "fs" / "vfat_util.rs"),
     ("lib/LibB/crypt", ROOT / "lib" / "LibB" / "src" / "crypt.rs"),
     ("lib/bcurses/color_logic", ROOT / "lib" / "bcurses" / "src" / "color_logic.rs"),
@@ -62,6 +63,7 @@ USER_APPS = [
     "bed",
     "skel",
     "udpecho",
+    "tcpecho",
 ]
 
 EXPECTED_ROOT_NAMES = {
@@ -93,6 +95,7 @@ EXPECTED_ROOT_NAMES = {
     "e2info",
     "fdisk",
     "udpecho",
+    "tcpecho",
 }
 
 BANNED_INSN_MNEMONICS = {
@@ -622,8 +625,8 @@ def check_floppy_image() -> str:
         raise RuntimeError("Could not parse file/free counts from mdir output")
     file_count = int(m_cnt.group(1))
     free_bytes = int(m_free.group(1).replace(" ", ""))
-    if file_count != 28:
-        raise RuntimeError(f"Expected 28 root entries, found {file_count}")
+    if file_count != 29:
+        raise RuntimeError(f"Expected 29 root entries, found {file_count}")
     if free_bytes < 1_000_000:
         raise RuntimeError(f"Low free space on floppy: {free_bytes} bytes")
 
@@ -798,11 +801,11 @@ def run_integration_suite() -> SuiteSummary:
     suite_start = time.perf_counter()
 
     checks = [
-        ("FAT12 image geometry & 28-entry layout", check_floppy_image),
+        ("FAT12 image geometry & 29-entry layout", check_floppy_image),
         ("Kernel Multiboot1 header & checksum", check_multiboot_header),
         ("Kernel vmbarbux.sym BMOD/SYMS contract", check_symtable_module),
         ("Kernel i486 ISA compliance (system.elf)", check_kernel_isa),
-        ("All 16 userland ELFs (entry/bss/i486 ISA)", check_user_elfs),
+        ("All 17 userland ELFs (entry/bss/i486 ISA)", check_user_elfs),
         ("Image config cross-checks (menu.lst/init.bs/passwd)", check_image_configs),
     ]
 
@@ -831,6 +834,7 @@ class QemuController:
         work_dir: Path,
         *,
         host_udp_port: int | None = None,
+        host_tcp_port: int | None = None,
     ) -> None:
         self.work_dir = work_dir
         self.sock_path = work_dir / "qmp.sock"
@@ -841,6 +845,8 @@ class QemuController:
         netdev_arg = "user,id=net0,net=192.168.16.0/24,host=192.168.16.8"
         if host_udp_port is not None:
             netdev_arg += f",hostfwd=udp:127.0.0.1:{host_udp_port}-192.168.16.11:5555"
+        if host_tcp_port is not None:
+            netdev_arg += f",hostfwd=tcp:127.0.0.1:{host_tcp_port}-192.168.16.11:5557"
 
         cmd = [
             "qemu-system-i386",
@@ -1003,11 +1009,23 @@ def allocate_ephemeral_udp_port() -> int:
         return int(s.getsockname()[1])
 
 
+def allocate_ephemeral_tcp_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
 def run_session_floppy(steps: list[CheckResult]) -> None:
     s1_dir = TMP_DIR / "session1"
     s1_dir.mkdir(parents=True, exist_ok=True)
     host_udp_port = allocate_ephemeral_udp_port()
-    qemu = QemuController([], s1_dir, host_udp_port=host_udp_port)
+    host_tcp_port = allocate_ephemeral_tcp_port()
+    qemu = QemuController(
+        [],
+        s1_dir,
+        host_udp_port=host_udp_port,
+        host_tcp_port=host_tcp_port,
+    )
 
     def step(name: str, fn: Callable[[], str]) -> None:
         res = timed_check(name, fn)
@@ -1052,7 +1070,8 @@ def run_session_floppy(steps: list[CheckResult]) -> None:
                         r"\bkeys\b",
                         r"\bfdisk\b",
                         r"\budpecho\b",
-                        r"Total:\s+28 fichiers",
+                        r"\btcpecho\b",
+                        r"Total:\s+29 fichiers",
                         r"octets",
                     ],
                 ),
@@ -1246,6 +1265,66 @@ def run_session_floppy(steps: list[CheckResult]) -> None:
             return f"2 UDP round-trips via 127.0.0.1:{host_udp_port} -> 192.168.16.11:5555, killed pid {pid}"
 
         step("S1: exec udpecho new + host UDP echo over NE2000", run_udpecho)
+
+        def run_tcpecho() -> str:
+            qemu.type_text("exec tcpecho new\n")
+            qemu.wait_for(lambda s: "Nouvelle console" in s or "root@barbux/floppy" in s, "tcpecho spawn")
+            time.sleep(0.4)
+            qemu.send_key("f4")
+            qemu.wait_for(
+                lambda s: "tcpecho: listening on TCP port 5557" in s,
+                "tcpecho console f4 listening",
+                timeout_s=8.0,
+            )
+
+            def recv_exact(sock: socket.socket, n: int) -> bytes:
+                buf = bytearray()
+                while len(buf) < n:
+                    chunk = sock.recv(n - len(buf))
+                    if not chunk:
+                        raise RuntimeError(f"TCP closed early after {len(buf)}/{n} bytes")
+                    buf.extend(chunk)
+                return bytes(buf)
+
+            c1_a = b"Hello Barbux over TCP!"
+            c1_b = b"second chunk 0123456789"
+            with socket.create_connection(("127.0.0.1", host_tcp_port), timeout=5.0) as tcp1:
+                tcp1.sendall(c1_a)
+                if recv_exact(tcp1, len(c1_a)) != c1_a:
+                    raise RuntimeError("TCP client #1 chunk A mismatch")
+                tcp1.sendall(c1_b)
+                if recv_exact(tcp1, len(c1_b)) != c1_b:
+                    raise RuntimeError("TCP client #1 chunk B mismatch")
+
+            c2_big = b"B" * 2048
+            with socket.create_connection(("127.0.0.1", host_tcp_port), timeout=5.0) as tcp2:
+                tcp2.sendall(c2_big)
+                if recv_exact(tcp2, len(c2_big)) != c2_big:
+                    raise RuntimeError("TCP client #2 2048-byte echo mismatch")
+
+            qemu.wait_for(
+                lambda s: "tcpecho: closed 192.168.16.8:" in s
+                and f"(echoed {len(c1_a) + len(c1_b)} bytes)" in s
+                and f"(echoed {len(c2_big)} bytes)" in s,
+                "tcpecho console f4 logs",
+                timeout_s=8.0,
+            )
+
+            qemu.send_key("f1")
+            qemu.wait_prompt("/floppy")
+            ps_screen = qemu.run_shell_cmd("ps", cwd_suffix="/floppy", expect_patterns=[r"Liste des processus:"])
+            m = re.search(r"^\s*(\d+)\s+\d+\s+\d+\s+\d+\s+3\s+", ps_screen, re.M)
+            if not m:
+                raise RuntimeError(f"Could not find PID on console 3 in ps output:\n{ps_screen}")
+            pid = m.group(1)
+            qemu.run_shell_cmd(
+                f"kill {pid}",
+                cwd_suffix="/floppy",
+                expect_patterns=[rf"On tue le processus {pid}"],
+            )
+            return f"2 TCP conns (45 B + 2048 B) via 127.0.0.1:{host_tcp_port} -> 192.168.16.11:5557, killed pid {pid}"
+
+        step("S1: exec tcpecho new + host TCP echo over NE2000", run_tcpecho)
 
         def run_fdisk_floppy_only() -> str:
             qemu.type_text("exec fdisk\n")

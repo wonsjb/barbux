@@ -174,7 +174,7 @@ pub unsafe extern "C" fn ip_new(hdev: *mut EthDev, buf: *mut u8) -> c_int {
                     new_icmp(payload, payload_len, dev, (*buf_ip).ip_source as c_int);
                 }
                 TCP_PROTOCOL => {
-                    new_tcp(payload, payload_len);
+                    new_tcp(payload, payload_len, dev, (*buf_ip).ip_source);
                 }
                 UDP_PROTOCOL => {
                     new_udp(payload, payload_len, dev, (*buf_ip).ip_source);
@@ -201,7 +201,7 @@ pub unsafe extern "C" fn send_over_ip(
             return -1;
         }
         let dest_mac = ip2mac(ip, (*dev).eth);
-        let copy_len = min(1000, taille);
+        let copy_len = min(1480, taille);
 
         let mut tmp: PaquetIp = zeroed();
         tmp.ver_ihl = (4 << 4) | 5;

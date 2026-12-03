@@ -4,6 +4,8 @@
 pub mod block_math;
 #[path = "../../../kernel/rust/src/drivers/net/cksum.rs"]
 pub mod cksum;
+#[path = "../../../kernel/rust/src/drivers/net/tcp_proto.rs"]
+pub mod tcp_proto;
 #[path = "../../../kernel/rust/src/fs/vfat_util.rs"]
 pub mod vfat_util;
 
@@ -41,6 +43,10 @@ mod tests {
     use crate::shell_parse::{
         cd_parent_len, format_u32, get_param, join_path, match_passwd_entry, parse_i32, parse_uid,
         trim_cmd, CMD_CAP,
+    };
+    use crate::tcp_proto::{
+        encode_tcp_segment, parse_tcp_segment, seq_ge, seq_gt, seq_le, seq_lt, verify_tcp_checksum,
+        TcpConn, TcpHeader, TcpState, TCP_ACK, TCP_FIN, TCP_MSS, TCP_PSH, TCP_RST, TCP_SYN,
     };
     use crate::vfat_util::{decode_fat_date, decode_fat_time, fat_log2, lfn_short_checksum};
 
@@ -791,5 +797,205 @@ end
                 force: false,
             }
         );
+    }
+
+    // -------------------------------------------------------------------------
+    // Kernel: net/tcp_proto
+    // -------------------------------------------------------------------------
+
+    #[test]
+    fn tcp_proto_seq_wrapping() {
+        assert!(seq_lt(0xffff_fffe, 2));
+        assert!(seq_le(0xffff_fffe, 2));
+        assert!(seq_le(2, 2));
+        assert!(seq_gt(2, 0xffff_fffe));
+        assert!(seq_ge(2, 0xffff_fffe));
+        assert!(seq_ge(0xffff_fffe, 0xffff_fffe));
+        assert!(!seq_lt(2, 0xffff_fffe));
+    }
+
+    #[test]
+    fn tcp_proto_checksum_encode_parse_and_validation() {
+        assert_eq!(parse_tcp_segment(&[0; 19]), None);
+        let mut bad_off = [0u8; 20];
+        bad_off[12] = 0x40; // data_offset = 4 < 5
+        assert_eq!(parse_tcp_segment(&bad_off), None);
+        bad_off[12] = 0x60; // data_offset = 6 -> 24 > 20
+        assert_eq!(parse_tcp_segment(&bad_off), None);
+
+        let src = [192, 168, 16, 11];
+        let dst = [192, 168, 16, 8];
+        let hdr = TcpHeader {
+            src_port: 5557,
+            dst_port: 41000,
+            seq: 0x1234_5678,
+            ack: 0x9abc_def0,
+            data_offset: 6,
+            flags: TCP_SYN | TCP_ACK,
+            window: 8192,
+            checksum: 0,
+            urgent_ptr: 0,
+        };
+        let payload = b"hello"; // odd payload length exercises trailing byte sum
+        let mut out = [0u8; 64];
+        assert_eq!(
+            encode_tcp_segment(src, dst, &hdr, Some(TCP_MSS), payload, &mut out[..10]),
+            None
+        );
+
+        let n = encode_tcp_segment(src, dst, &hdr, Some(TCP_MSS), payload, &mut out).unwrap();
+        assert_eq!(n, 24 + 5);
+        assert!(verify_tcp_checksum(src, dst, &out[..n]));
+
+        let (parsed, parsed_payload) = parse_tcp_segment(&out[..n]).unwrap();
+        assert_eq!(parsed.src_port, 5557);
+        assert_eq!(parsed.dst_port, 41000);
+        assert_eq!(parsed.seq, 0x1234_5678);
+        assert_eq!(parsed.ack, 0x9abc_def0);
+        assert_eq!(parsed.data_offset, 6);
+        assert_eq!(parsed.flags, TCP_SYN | TCP_ACK);
+        assert_eq!(parsed.window, 8192);
+        assert_eq!(parsed_payload, payload);
+
+        let mut corrupt = out;
+        corrupt[n - 1] ^= 0x01;
+        assert!(!verify_tcp_checksum(src, dst, &corrupt[..n]));
+    }
+
+    #[test]
+    fn tcp_proto_passive_and_active_handshakes() {
+        // Passive handshake (SynReceived -> Established + piggybacked payload)
+        let mut passive = TcpConn::new(TcpState::SynReceived);
+        passive.snd_una = 1000;
+        passive.snd_nxt = 1001;
+        passive.rcv_nxt = 501;
+
+        let dup_syn = TcpHeader {
+            src_port: 40000,
+            dst_port: 5557,
+            seq: 500,
+            ack: 0,
+            data_offset: 5,
+            flags: TCP_SYN,
+            window: 4096,
+            checksum: 0,
+            urgent_ptr: 0,
+        };
+        let r_dup = passive.on_segment(&dup_syn, 0, 8192);
+        assert!(r_dup.send_syn_ack);
+        assert_eq!(passive.state, TcpState::SynReceived);
+
+        let mut bad_ack = dup_syn;
+        bad_ack.flags = TCP_ACK;
+        bad_ack.ack = 9999;
+        let mut copy = passive;
+        assert!(copy.on_segment(&bad_ack, 0, 8192).send_rst);
+
+        let ack3 = TcpHeader {
+            src_port: 40000,
+            dst_port: 5557,
+            seq: 501,
+            ack: 1001,
+            data_offset: 5,
+            flags: TCP_ACK | TCP_PSH,
+            window: 16384,
+            checksum: 0,
+            urgent_ptr: 0,
+        };
+        let r_est = passive.on_segment(&ack3, 4, 8192);
+        assert!(r_est.became_established);
+        assert!(r_est.ack_advanced);
+        assert!(r_est.send_ack);
+        assert_eq!(r_est.accept_offset, 0);
+        assert_eq!(r_est.accept_len, 4);
+        assert_eq!(passive.state, TcpState::Established);
+        assert_eq!(passive.rcv_nxt, 505);
+
+        // Active handshake (SynSent -> Established)
+        let mut active = TcpConn::new(TcpState::SynSent);
+        active.snd_una = 2000;
+        active.snd_nxt = 2001;
+        let syn_ack = TcpHeader {
+            src_port: 5557,
+            dst_port: 50000,
+            seq: 7000,
+            ack: 2001,
+            data_offset: 5,
+            flags: TCP_SYN | TCP_ACK,
+            window: 4096,
+            checksum: 0,
+            urgent_ptr: 0,
+        };
+        let r_act = active.on_segment(&syn_ack, 0, 8192);
+        assert!(r_act.became_established);
+        assert!(r_act.send_ack);
+        assert_eq!(active.state, TcpState::Established);
+        assert_eq!(active.rcv_nxt, 7001);
+        assert_eq!(active.snd_una, 2001);
+    }
+
+    #[test]
+    fn tcp_proto_payload_overlap_window_fin_and_rst() {
+        let mut conn = TcpConn::new(TcpState::Established);
+        conn.snd_una = 100;
+        conn.snd_nxt = 100;
+        conn.snd_wnd = 4096;
+        conn.rcv_nxt = 200;
+
+        let make_hdr = |seq: u32, ack: u32, flags: u8| TcpHeader {
+            src_port: 40000,
+            dst_port: 5557,
+            seq,
+            ack,
+            data_offset: 5,
+            flags,
+            window: 4096,
+            checksum: 0,
+            urgent_ptr: 0,
+        };
+
+        // Clamped by small receive window (6 bytes out of 10)
+        let r1 = conn.on_segment(&make_hdr(200, 100, TCP_ACK), 10, 6);
+        assert_eq!(r1.accept_offset, 0);
+        assert_eq!(r1.accept_len, 6);
+        assert_eq!(conn.rcv_nxt, 206);
+
+        // Overlapping retransmit carrying seq 200..210: skips first 6 bytes
+        let r2 = conn.on_segment(&make_hdr(200, 100, TCP_ACK | TCP_FIN), 10, 100);
+        assert_eq!(r2.accept_offset, 6);
+        assert_eq!(r2.accept_len, 4);
+        assert!(r2.peer_closed);
+        assert!(conn.peer_eof);
+        assert_eq!(conn.state, TcpState::CloseWait);
+        assert_eq!(conn.rcv_nxt, 211);
+
+        // Out-of-order and duplicate ACK after CloseWait still trigger ACK
+        let r_dup = conn.on_segment(&make_hdr(200, 100, TCP_ACK), 4, 100);
+        assert!(r_dup.send_ack);
+        assert_eq!(r_dup.accept_len, 0);
+
+        // LastAck transitions to Closed when FIN ACKed
+        conn.state = TcpState::LastAck;
+        conn.snd_nxt = 101;
+        let _ = conn.on_segment(&make_hdr(211, 101, TCP_ACK), 0, 100);
+        assert_eq!(conn.state, TcpState::Closed);
+        assert!(conn.on_segment(&make_hdr(211, 101, TCP_ACK), 0, 100).send_rst);
+
+        // FinWait1 -> FinWait2 -> Closed
+        let mut active = TcpConn::new(TcpState::FinWait1);
+        active.snd_una = 300;
+        active.snd_nxt = 301;
+        active.rcv_nxt = 400;
+        let _ = active.on_segment(&make_hdr(400, 301, TCP_ACK), 0, 100);
+        assert_eq!(active.state, TcpState::FinWait2);
+        let r_fin2 = active.on_segment(&make_hdr(400, 301, TCP_ACK | TCP_FIN), 0, 100);
+        assert!(r_fin2.send_ack);
+        assert_eq!(active.state, TcpState::Closed);
+
+        // RST transitions directly to Reset
+        let mut rst_conn = TcpConn::new(TcpState::Established);
+        let r_rst = rst_conn.on_segment(&make_hdr(1, 1, TCP_RST), 0, 100);
+        assert!(r_rst.peer_closed);
+        assert_eq!(rst_conn.state, TcpState::Reset);
     }
 }

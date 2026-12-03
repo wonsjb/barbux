@@ -96,6 +96,10 @@ pub const UDP_PROTOCOL: c_int = 17;
 pub const TCP_PROTOCOL: c_int = 6;
 pub const ICMP_PROTOCOL: c_int = 1;
 pub const SOCK_UDP: c_int = 10;
+pub const SOCK_TCP_CLIENT: c_int = 11;
+pub const SOCK_TCP_SERVEUR: c_int = 12;
+pub const IOCTL_TCP_ACCEPT: c_int = 20;
+pub const IOCTL_TCP_CONNECT: c_int = 21;
 
 pub const BMODULE_MAGIC: u32 = 0x444f4d42;
 pub const BM_SYMTABLE_MAGIC: u32 = 0x534d5953;
@@ -765,6 +769,14 @@ pub struct PaquetUdp {
     pub port: u16,
     pub ip: c_uint,
     pub data: [c_char; 4],
+}
+
+#[repr(C)]
+#[derive(Copy, Clone)]
+pub struct TcpAddr {
+    pub ip: c_uint,
+    pub port: u16,
+    pub _pad: u16,
 }
 
 #[repr(C)]

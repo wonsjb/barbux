@@ -2,8 +2,9 @@ use core::ffi::{c_int, c_void};
 use core::mem::size_of;
 use core::ptr;
 
+use crate::drivers::net::tcp::{open_sock_tcp_client, open_sock_tcp_server};
 use crate::drivers::net::udp::open_sock_udp;
-use crate::ffi::{Fichier, SOCK_UDP};
+use crate::ffi::{Fichier, SOCK_TCP_CLIENT, SOCK_TCP_SERVEUR, SOCK_UDP};
 use crate::fs::fichier::get_first_libre;
 use crate::klib::mem::memset;
 use crate::mm::kalloc::{kalloc, kfree};
@@ -30,6 +31,22 @@ pub unsafe extern "C" fn socket_create(typ: c_int, port: u16) -> c_int {
         match typ {
             SOCK_UDP => {
                 open_sock_udp(fich, port);
+                i
+            }
+            SOCK_TCP_CLIENT => {
+                if open_sock_tcp_client(fich, port) < 0 {
+                    kfree(fich as *mut c_void);
+                    *(*current).fichier.add(i as usize) = ptr::null_mut();
+                    return -1;
+                }
+                i
+            }
+            SOCK_TCP_SERVEUR => {
+                if open_sock_tcp_server(fich, port) < 0 {
+                    kfree(fich as *mut c_void);
+                    *(*current).fichier.add(i as usize) = ptr::null_mut();
+                    return -1;
+                }
                 i
             }
             _ => {

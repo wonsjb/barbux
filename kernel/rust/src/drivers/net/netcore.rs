@@ -4,8 +4,8 @@ use core::mem::{size_of, zeroed};
 use core::ptr;
 
 use crate::drivers::console::printk;
-use crate::drivers::net::arp::{arp_new, kill_arp, taille_arp};
-use crate::drivers::net::ip::{init_ip, ip_new_safe, kill_ip, taille_ip};
+use crate::drivers::net::arp::{arp_new, kill_arp};
+use crate::drivers::net::ip::{init_ip, ip_new_safe, kill_ip};
 use crate::drivers::net::lo::init_lo;
 use crate::drivers::net::ne2k::init_ne2k;
 use crate::ffi::{AdresseMac, EthDev, NetworkDriver, PaquetEthernet};
@@ -53,28 +53,6 @@ pub unsafe extern "C" fn decode_paquet(dev: *mut EthDev, buf: *mut u8, taille: c
 
     unsafe {
         while nb > 255 {
-            let pack = buf.add(ptr_off + 4) as *const PaquetEthernet;
-            let proto = ptr::read_unaligned(&raw const (*pack).protocol);
-            if proto == 0x0608 {
-                let i = (taille_arp(buf.add(ptr_off)) & 0xff00) + 0x100;
-                if i <= 0 || i > nb {
-                    break;
-                }
-                arp_new(dev, buf.add(ptr_off + 18));
-                nb -= i;
-                ptr_off += i as usize;
-                continue;
-            }
-            if proto == 0x0008 {
-                let i = (taille_ip(buf.add(ptr_off)) & 0xff00) + 0x100;
-                if i <= 0 || i > nb {
-                    break;
-                }
-                ip_new_safe(dev, buf.add(ptr_off + 18), nb - 18);
-                nb -= i;
-                ptr_off += i as usize;
-                continue;
-            }
             let raw_len =
                 u16::from_le_bytes([*buf.add(ptr_off + 2), *buf.add(ptr_off + 3)]) as c_int;
             if raw_len < 18 {
@@ -83,6 +61,13 @@ pub unsafe extern "C" fn decode_paquet(dev: *mut EthDev, buf: *mut u8, taille: c
             let step = ((raw_len + 255) & !255).max(256);
             if step > nb {
                 break;
+            }
+            let pack = buf.add(ptr_off + 4) as *const PaquetEthernet;
+            let proto = ptr::read_unaligned(&raw const (*pack).protocol);
+            if proto == 0x0608 {
+                arp_new(dev, buf.add(ptr_off + 18));
+            } else if proto == 0x0008 {
+                ip_new_safe(dev, buf.add(ptr_off + 18), step - 18);
             }
             nb -= step;
             ptr_off += step as usize;

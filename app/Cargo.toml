@@ -84,3 +84,7 @@ path = "skel/src/main.rs"
 [[bin]]
 name = "udpecho"
 path = "udpecho/src/main.rs"
+
+[[bin]]
+name = "tcpecho"
+path = "tcpecho/src/main.rs"
