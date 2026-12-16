@@ -51,9 +51,9 @@ make qemu QEMU_FLAGS="-cpu 486 -m 32 -boot a -nographic"
 
 ### Default Runtime Environment
 
-- **Login credentials** (from [`app/shell/passwd`](app/shell/passwd)):
-  - `root` / `eaFm` (UID `0`)
-  - `user` / `NaDe` (UID `1`)
+- **Login credentials** (stored hashed with `LibB`'s `crypt()` in [`app/shell/passwd`](app/shell/passwd)):
+  - `root` / `root` (UID `0`, stored hash `eaFm`)
+  - `user` / `user` (UID `1`, stored hash `NaDe`)
 - **Keyboard layout**: French AZERTY by default in [`kernel/drivers/clavier.c`](kernel/drivers/clavier.c); keymaps (`qwerty`, `azerty`, `latin1.fr`, `latin1.us`) are packaged on the floppy image and can be switched with `loadkeys` / `keys`.
 - **Virtual consoles**: Switch between virtual consoles using `F1`–`F10`.
 
