@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import http.client
 import json
 import os
 import re
@@ -44,6 +45,7 @@ COVERAGE_SOURCES = [
     ("app/loadkeys2/keymap", ROOT / "app" / "loadkeys2" / "src" / "keymap.rs"),
     ("app/shell/parse", ROOT / "app" / "shell" / "src" / "parse.rs"),
     ("app/bed/layout", ROOT / "app" / "bed" / "src" / "layout.rs"),
+    ("app/httpd/http", ROOT / "app" / "httpd" / "src" / "http.rs"),
 ]
 
 USER_APPS = [
@@ -64,6 +66,7 @@ USER_APPS = [
     "skel",
     "udpecho",
     "tcpecho",
+    "httpd",
 ]
 
 EXPECTED_ROOT_NAMES = {
@@ -96,6 +99,7 @@ EXPECTED_ROOT_NAMES = {
     "fdisk",
     "udpecho",
     "tcpecho",
+    "httpd",
 }
 
 BANNED_INSN_MNEMONICS = {
@@ -488,7 +492,7 @@ def run_unit_suite() -> SuiteSummary:
         f"test execution {STY.bold(f'{exec_s * 1000:.1f} ms')} ({exec_s:.3f}s) | "
         f"warnings: 0"
     )
-    print("\n  Coverage (10 pure #![no_std] production modules):")
+    print(f"\n  Coverage ({len(COVERAGE_SOURCES)} pure #![no_std] production modules):")
     hdr = (
         f"  {'Module':<28} {'Lines':>11} {'Line %':>8} "
         f"{'Regions':>11} {'Reg %':>8} {'Funcs':>9} {'Func %':>8}"
@@ -625,8 +629,8 @@ def check_floppy_image() -> str:
         raise RuntimeError("Could not parse file/free counts from mdir output")
     file_count = int(m_cnt.group(1))
     free_bytes = int(m_free.group(1).replace(" ", ""))
-    if file_count != 29:
-        raise RuntimeError(f"Expected 29 root entries, found {file_count}")
+    if file_count != 30:
+        raise RuntimeError(f"Expected 30 root entries, found {file_count}")
     if free_bytes < 1_000_000:
         raise RuntimeError(f"Low free space on floppy: {free_bytes} bytes")
 
@@ -801,11 +805,11 @@ def run_integration_suite() -> SuiteSummary:
     suite_start = time.perf_counter()
 
     checks = [
-        ("FAT12 image geometry & 29-entry layout", check_floppy_image),
+        ("FAT12 image geometry & 30-entry layout", check_floppy_image),
         ("Kernel Multiboot1 header & checksum", check_multiboot_header),
         ("Kernel vmbarbux.sym BMOD/SYMS contract", check_symtable_module),
         ("Kernel i486 ISA compliance (system.elf)", check_kernel_isa),
-        ("All 17 userland ELFs (entry/bss/i486 ISA)", check_user_elfs),
+        ("All 18 userland ELFs (entry/bss/i486 ISA)", check_user_elfs),
         ("Image config cross-checks (menu.lst/init.bs/passwd)", check_image_configs),
     ]
 
@@ -835,6 +839,7 @@ class QemuController:
         *,
         host_udp_port: int | None = None,
         host_tcp_port: int | None = None,
+        host_http_port: int | None = None,
     ) -> None:
         self.work_dir = work_dir
         self.sock_path = work_dir / "qmp.sock"
@@ -847,6 +852,8 @@ class QemuController:
             netdev_arg += f",hostfwd=udp:127.0.0.1:{host_udp_port}-192.168.16.11:5555"
         if host_tcp_port is not None:
             netdev_arg += f",hostfwd=tcp:127.0.0.1:{host_tcp_port}-192.168.16.11:5557"
+        if host_http_port is not None:
+            netdev_arg += f",hostfwd=tcp:127.0.0.1:{host_http_port}-192.168.16.11:80"
 
         cmd = [
             "qemu-system-i386",
@@ -1020,11 +1027,13 @@ def run_session_floppy(steps: list[CheckResult]) -> None:
     s1_dir.mkdir(parents=True, exist_ok=True)
     host_udp_port = allocate_ephemeral_udp_port()
     host_tcp_port = allocate_ephemeral_tcp_port()
+    host_http_port = allocate_ephemeral_tcp_port()
     qemu = QemuController(
         [],
         s1_dir,
         host_udp_port=host_udp_port,
         host_tcp_port=host_tcp_port,
+        host_http_port=host_http_port,
     )
 
     def step(name: str, fn: Callable[[], str]) -> None:
@@ -1071,7 +1080,8 @@ def run_session_floppy(steps: list[CheckResult]) -> None:
                         r"\bfdisk\b",
                         r"\budpecho\b",
                         r"\btcpecho\b",
-                        r"Total:\s+29 fichiers",
+                        r"\bhttpd\b",
+                        r"Total:\s+30 fichiers",
                         r"octets",
                     ],
                 ),
@@ -1325,6 +1335,90 @@ def run_session_floppy(steps: list[CheckResult]) -> None:
             return f"2 TCP conns (45 B + 2048 B) via 127.0.0.1:{host_tcp_port} -> 192.168.16.11:5557, killed pid {pid}"
 
         step("S1: exec tcpecho new + host TCP echo over NE2000", run_tcpecho)
+
+        def run_httpd() -> str:
+            qemu.type_text("exec httpd new\n")
+            qemu.wait_for(lambda s: "Nouvelle console" in s or "root@barbux/floppy" in s, "httpd spawn")
+            time.sleep(0.4)
+            qemu.send_key("f5")
+            qemu.wait_for(
+                lambda s: "httpd: listening on HTTP port 80" in s,
+                "httpd console f5 listening",
+                timeout_s=8.0,
+            )
+
+            expected_html = (ROOT / "app" / "httpd" / "index.html").read_bytes()
+
+            def http_request(method: str, path: str) -> tuple[int, http.client.HTTPMessage, bytes]:
+                conn = http.client.HTTPConnection("127.0.0.1", host_http_port, timeout=5.0)
+                try:
+                    conn.request(method, path)
+                    resp = conn.getresponse()
+                    body = resp.read()
+                    return resp.status, resp.headers, body
+                finally:
+                    conn.close()
+
+            st_get, hdr_get, body_get = http_request("GET", "/")
+            if st_get != 200:
+                raise RuntimeError(f"GET / returned HTTP {st_get}")
+            if not hdr_get.get("Server", "").startswith("Barbux-httpd/0.1"):
+                raise RuntimeError(f"Unexpected Server header: {hdr_get.get('Server')!r}")
+            if "text/html" not in hdr_get.get("Content-Type", ""):
+                raise RuntimeError(f"Unexpected Content-Type: {hdr_get.get('Content-Type')!r}")
+            if int(hdr_get.get("Content-Length", "-1")) != len(expected_html):
+                raise RuntimeError(
+                    f"Content-Length {hdr_get.get('Content-Length')!r} != {len(expected_html)}"
+                )
+            if body_get != expected_html or b"Barbux" not in body_get:
+                raise RuntimeError(
+                    f"GET / body mismatch (got {len(body_get)} B, expected {len(expected_html)} B)"
+                )
+
+            st_head, hdr_head, body_head = http_request("HEAD", "/index.html")
+            if st_head != 200:
+                raise RuntimeError(f"HEAD /index.html returned HTTP {st_head}")
+            if int(hdr_head.get("Content-Length", "-1")) != len(expected_html):
+                raise RuntimeError(
+                    f"HEAD Content-Length {hdr_head.get('Content-Length')!r} != {len(expected_html)}"
+                )
+            if body_head != b"":
+                raise RuntimeError(f"HEAD /index.html returned non-empty body ({len(body_head)} B)")
+
+            st_404, _, body_404 = http_request("GET", "/does-not-exist")
+            if st_404 != 404 or b"404" not in body_404 or b"Barbux" not in body_404:
+                raise RuntimeError(f"GET /does-not-exist returned {st_404} body={body_404!r}")
+
+            st_405, hdr_405, body_405 = http_request("POST", "/")
+            if st_405 != 405 or "GET" not in hdr_405.get("Allow", "") or b"405" not in body_405:
+                raise RuntimeError(
+                    f"POST / returned {st_405}, Allow={hdr_405.get('Allow')!r}, body={body_405!r}"
+                )
+
+            qemu.wait_for(
+                lambda s: "httpd: GET / -> 200" in s
+                and "httpd: HEAD /index.html -> 200" in s
+                and "httpd: GET /does-not-exist -> 404" in s
+                and "httpd: OTHER / -> 405" in s,
+                "httpd console f5 logs",
+                timeout_s=8.0,
+            )
+
+            qemu.send_key("f1")
+            qemu.wait_prompt("/floppy")
+            ps_screen = qemu.run_shell_cmd("ps", cwd_suffix="/floppy", expect_patterns=[r"Liste des processus:"])
+            m = re.search(r"^\s*(\d+)\s+\d+\s+\d+\s+\d+\s+4\s+", ps_screen, re.M)
+            if not m:
+                raise RuntimeError(f"Could not find PID on console 4 in ps output:\n{ps_screen}")
+            pid = m.group(1)
+            qemu.run_shell_cmd(
+                f"kill {pid}",
+                cwd_suffix="/floppy",
+                expect_patterns=[rf"On tue le processus {pid}"],
+            )
+            return f"GET / ({len(body_get)} B), HEAD, 404, 405 via 127.0.0.1:{host_http_port} -> 192.168.16.11:80, killed pid {pid}"
+
+        step("S1: exec httpd new + host HTTP GET/HEAD/404/405", run_httpd)
 
         def run_fdisk_floppy_only() -> str:
             qemu.type_text("exec fdisk\n")

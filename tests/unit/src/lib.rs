@@ -24,6 +24,8 @@ pub mod loadkeys_keymap;
 pub mod shell_parse;
 #[path = "../../../app/bed/src/layout.rs"]
 pub mod bed_layout;
+#[path = "../../../app/httpd/src/http.rs"]
+pub mod httpd_http;
 
 #[cfg(test)]
 mod tests {
@@ -38,6 +40,11 @@ mod tests {
         ATTR_REVERSE, COLOR_BLACK, COLOR_BLUE, COLOR_RED, COLOR_WHITE, COLOR_YELLOW,
     };
     use crate::crypt::crypt_bytes;
+    use crate::httpd_http::{
+        find_header_end, format_response_headers, parse_request_line, route_request, HttpMethod,
+        HttpRequest, HttpResponsePlan, HttpStatus, RouteBody, BAD_REQUEST_HTML, CONTENT_TYPE_HTML,
+        METHOD_NOT_ALLOWED_HTML, NOT_FOUND_HTML, SERVER_HEADER,
+    };
     use crate::init_parser::{pack_ipv4, parse_init_script, parse_u32, InitAction};
     use crate::loadkeys_keymap::{map_token, name_to_byte, parse_line, KeymapScanner};
     use crate::shell_parse::{
@@ -997,5 +1004,177 @@ end
         let r_rst = rst_conn.on_segment(&make_hdr(1, 1, TCP_RST), 0, 100);
         assert!(r_rst.peer_closed);
         assert_eq!(rst_conn.state, TcpState::Reset);
+    }
+
+    // -------------------------------------------------------------------------
+    // App: httpd_http
+    // -------------------------------------------------------------------------
+
+    #[test]
+    fn httpd_find_header_end_and_html_constants() {
+        assert_eq!(find_header_end(b""), None);
+        assert_eq!(find_header_end(b"GET / HTTP/1.1\r\nHost: x\r\n"), None);
+        assert_eq!(find_header_end(b"GET / HTTP/1.1\r\n\r\nbody"), Some(18));
+        assert_eq!(find_header_end(b"GET / HTTP/1.0\n\nbody"), Some(16));
+        assert_eq!(find_header_end(b"A\n\nB\r\n\r\n"), Some(3));
+        assert_eq!(find_header_end(b"A\r\n\r\nB\n\n"), Some(5));
+
+        for html in [NOT_FOUND_HTML, METHOD_NOT_ALLOWED_HTML, BAD_REQUEST_HTML] {
+            let s = core::str::from_utf8(html).unwrap();
+            assert!(s.contains("Barbux"));
+        }
+    }
+
+    #[test]
+    fn httpd_parse_request_line_valid_and_malformed() {
+        assert_eq!(
+            parse_request_line(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"),
+            Some(HttpRequest {
+                method: HttpMethod::Get,
+                path: b"/",
+            })
+        );
+        assert_eq!(
+            parse_request_line(b"HEAD /index.html?v=2&ok=1 HTTP/1.0\n\n"),
+            Some(HttpRequest {
+                method: HttpMethod::Head,
+                path: b"/index.html",
+            })
+        );
+        assert_eq!(
+            parse_request_line(b"GET /docs#top HTTP/1.1\r\n"),
+            Some(HttpRequest {
+                method: HttpMethod::Get,
+                path: b"/docs",
+            })
+        );
+        assert_eq!(
+            parse_request_line(b"POST /submit HTTP/1.1\r\n"),
+            Some(HttpRequest {
+                method: HttpMethod::Other,
+                path: b"/submit",
+            })
+        );
+
+        assert_eq!(parse_request_line(b""), None);
+        assert_eq!(parse_request_line(b"GET /\r\n"), None);
+        assert_eq!(parse_request_line(b" / HTTP/1.1\r\n"), None);
+        assert_eq!(parse_request_line(b"G\x01T / HTTP/1.1\r\n"), None);
+        assert_eq!(parse_request_line(b"GET  HTTP/1.1\r\n"), None);
+        assert_eq!(parse_request_line(b"GET / HTTP/\r\n"), None);
+        assert_eq!(parse_request_line(b"GET / BAD/1.1\r\n"), None);
+        assert_eq!(parse_request_line(b"GET / HTTP/1.1 extra\r\n"), None);
+        assert_eq!(parse_request_line(b"GET index.html HTTP/1.1\r\n"), None);
+        assert_eq!(parse_request_line(b"GET ?q=1 HTTP/1.1\r\n"), None);
+    }
+
+    #[test]
+    fn httpd_route_and_format_response_headers() {
+        assert_eq!(HttpMethod::Get.as_str(), "GET");
+        assert_eq!(HttpMethod::Head.as_str(), "HEAD");
+        assert_eq!(HttpMethod::Other.as_str(), "OTHER");
+
+        assert_eq!(
+            route_request(None),
+            HttpResponsePlan {
+                status: HttpStatus::BadRequest400,
+                body: RouteBody::BadRequestHtml,
+                send_body: true,
+            }
+        );
+        assert_eq!(
+            route_request(Some(HttpRequest {
+                method: HttpMethod::Other,
+                path: b"/",
+            })),
+            HttpResponsePlan {
+                status: HttpStatus::MethodNotAllowed405,
+                body: RouteBody::MethodNotAllowedHtml,
+                send_body: true,
+            }
+        );
+        assert_eq!(
+            route_request(Some(HttpRequest {
+                method: HttpMethod::Get,
+                path: b"/",
+            })),
+            HttpResponsePlan {
+                status: HttpStatus::Ok200,
+                body: RouteBody::IndexHtml,
+                send_body: true,
+            }
+        );
+        assert_eq!(
+            route_request(Some(HttpRequest {
+                method: HttpMethod::Head,
+                path: b"/index.html",
+            })),
+            HttpResponsePlan {
+                status: HttpStatus::Ok200,
+                body: RouteBody::IndexHtml,
+                send_body: false,
+            }
+        );
+        assert_eq!(
+            route_request(Some(HttpRequest {
+                method: HttpMethod::Get,
+                path: b"/missing",
+            })),
+            HttpResponsePlan {
+                status: HttpStatus::NotFound404,
+                body: RouteBody::NotFoundHtml,
+                send_body: true,
+            }
+        );
+        assert_eq!(
+            route_request(Some(HttpRequest {
+                method: HttpMethod::Head,
+                path: b"/missing",
+            })),
+            HttpResponsePlan {
+                status: HttpStatus::NotFound404,
+                body: RouteBody::NotFoundHtml,
+                send_body: false,
+            }
+        );
+
+        let mut buf = [0u8; 320];
+        let n_ok = format_response_headers(HttpStatus::Ok200, CONTENT_TYPE_HTML, 4567, &mut buf)
+            .unwrap();
+        let ok_str = core::str::from_utf8(&buf[..n_ok]).unwrap();
+        assert_eq!(
+            ok_str,
+            "HTTP/1.0 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: 4567\r\nServer: Barbux-httpd/0.1 (i486; Rust)\r\nConnection: close\r\n\r\n"
+        );
+        assert!(ok_str.contains(SERVER_HEADER));
+
+        let n_405 =
+            format_response_headers(HttpStatus::MethodNotAllowed405, CONTENT_TYPE_HTML, 0, &mut buf)
+                .unwrap();
+        let s_405 = core::str::from_utf8(&buf[..n_405]).unwrap();
+        assert!(s_405.starts_with("HTTP/1.0 405 Method Not Allowed\r\n"));
+        assert!(s_405.contains("\r\nContent-Length: 0\r\n"));
+        assert!(s_405.contains("\r\nAllow: GET, HEAD\r\n"));
+
+        let n_404 =
+            format_response_headers(HttpStatus::NotFound404, CONTENT_TYPE_HTML, 9, &mut buf).unwrap();
+        assert!(core::str::from_utf8(&buf[..n_404])
+            .unwrap()
+            .starts_with("HTTP/1.0 404 Not Found\r\n"));
+
+        let n_400 =
+            format_response_headers(HttpStatus::BadRequest400, CONTENT_TYPE_HTML, 9, &mut buf)
+                .unwrap();
+        assert!(core::str::from_utf8(&buf[..n_400])
+            .unwrap()
+            .starts_with("HTTP/1.0 400 Bad Request\r\n"));
+
+        // Truncated buffer returns None cleanly across all write sites
+        for cap in [0, 8, 12, 30, 80, n_ok - 1] {
+            assert_eq!(
+                format_response_headers(HttpStatus::Ok200, CONTENT_TYPE_HTML, 4567, &mut buf[..cap]),
+                None
+            );
+        }
     }
 }

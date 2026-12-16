@@ -12,7 +12,8 @@ all: rust
 	          ${BUILD_DIR}/app/compteur ${BUILD_DIR}/app/pagetest ${BUILD_DIR}/app/testjb \
 	          ${BUILD_DIR}/app/ping ${BUILD_DIR}/app/calc ${BUILD_DIR}/app/loadkeys \
 	          ${BUILD_DIR}/app/loadkeys2 ${BUILD_DIR}/app/e2info ${BUILD_DIR}/app/fdisk \
-	          ${BUILD_DIR}/app/bed ${BUILD_DIR}/app/udpecho ${BUILD_DIR}/app/tcpecho
+	          ${BUILD_DIR}/app/bed ${BUILD_DIR}/app/udpecho ${BUILD_DIR}/app/tcpecho \
+	          ${BUILD_DIR}/app/httpd
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/init ${BUILD_DIR}/app/init/initbin
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/login ${BUILD_DIR}/app/shell/loginbin
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/shell ${BUILD_DIR}/app/shell/shellbin
@@ -29,6 +30,7 @@ all: rust
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/bed ${BUILD_DIR}/app/bed/bed
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/udpecho ${BUILD_DIR}/app/udpecho/udpechobin
 	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/tcpecho ${BUILD_DIR}/app/tcpecho/tcpechobin
+	${OBJCOPY} ${OBJCOPY_FLAGS} ${RUST_BIN_DIR}/httpd ${BUILD_DIR}/app/httpd/httpdbin
 
 rust:
 	@mkdir -p ${RUST_TARGET_DIR}
@@ -51,4 +53,5 @@ clean:
 	       ${BUILD_DIR}/app/fdisk/fdiskbin \
 	       ${BUILD_DIR}/app/bed/bed \
 	       ${BUILD_DIR}/app/udpecho/udpechobin \
-	       ${BUILD_DIR}/app/tcpecho/tcpechobin
+	       ${BUILD_DIR}/app/tcpecho/tcpechobin \
+	       ${BUILD_DIR}/app/httpd/httpdbin

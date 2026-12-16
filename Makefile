@@ -5,7 +5,7 @@ include mk/build.mk
 SUBDIRS=utils lib app kernel
 IMAGE=${BUILD_DIR}/barbux.img
 QEMU?=qemu-system-i386
-QEMU_FLAGS?=-cpu 486 -m 32 -boot a -device ne2k_isa,iobase=0x220,irq=5,netdev=net0 -netdev user,id=net0,net=192.168.16.0/24,host=192.168.16.8,hostfwd=udp:127.0.0.1:5555-192.168.16.11:5555,hostfwd=tcp:127.0.0.1:5557-192.168.16.11:5557
+QEMU_FLAGS?=-cpu 486 -m 32 -boot a -device ne2k_isa,iobase=0x220,irq=5,netdev=net0 -netdev user,id=net0,net=192.168.16.0/24,host=192.168.16.8,hostfwd=udp:127.0.0.1:5555-192.168.16.11:5555,hostfwd=tcp:127.0.0.1:5557-192.168.16.11:5557,hostfwd=tcp:127.0.0.1:8080-192.168.16.11:80
 UV?=/home/wons/.local/bin/uv
 
 .PHONY: all subdirs ${SUBDIRS} barbux bochs qemu test test-unit test-integration test-regression
@@ -59,6 +59,7 @@ barbux: subdirs
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/fdisk/fdiskbin ::fdisk
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/udpecho/udpechobin ::udpecho
 	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/tcpecho/tcpechobin ::tcpecho
+	mcopy -i ${BUILD_DIR}/d7 ${BUILD_DIR}/app/httpd/httpdbin ::httpd
 
 bochs: ${IMAGE}
 	cp ${IMAGE} ~/.bochs/kernelimage.fd0

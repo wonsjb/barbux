@@ -88,3 +88,7 @@ path = "udpecho/src/main.rs"
 [[bin]]
 name = "tcpecho"
 path = "tcpecho/src/main.rs"
+
+[[bin]]
+name = "httpd"
+path = "httpd/src/main.rs"
